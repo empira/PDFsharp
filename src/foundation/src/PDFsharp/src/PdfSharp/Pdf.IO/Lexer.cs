@@ -823,7 +823,8 @@ namespace PdfSharp.Pdf.IO
                     break;
                 }
 
-                // IMPROVE Handle EOF correctly. Check if other methods must also handle EOF.
+                if (_currChar == Chars.EOF)
+                    ParserDiagnostics.ThrowParserException("Unexpected EOF in hexadecimal string.");
 
                 var hex = _currChar switch
                 {
@@ -875,7 +876,8 @@ namespace PdfSharp.Pdf.IO
                 // Some fool may add a line-break between the hex digits.
                 MoveToNonWhiteSpace();
 
-                // IMPROVE Handle EOF correctly.
+                if (_currChar == Chars.EOF)
+                    ParserDiagnostics.ThrowParserException("Unexpected EOF in hexadecimal string.");
 
                 hex = (hex << 4) + _currChar switch
                 {

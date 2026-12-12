@@ -1389,8 +1389,16 @@ namespace PdfSharp.Pdf.IO
 
             // Read all trailers.
             PdfTrailer? newerTrailer = null;
+            var visitedPositions = new HashSet<SizeType>();
             while (true)
             {
+                // Stop if a /Prev entry points to a cross-reference section that was already read.
+                if (!visitedPositions.Add(_lexer.Position))
+                {
+                    PdfSharpLogHost.Logger.LogError("Cyclic /Prev reference to position {Position} found in trailer chain.", _lexer.Position);
+                    break;
+                }
+
                 var trailer = ReadXRefTableAndTrailer(_document.IrefTable);
 
                 // Return the first found trailer, which is the one 'startxref' points to.
