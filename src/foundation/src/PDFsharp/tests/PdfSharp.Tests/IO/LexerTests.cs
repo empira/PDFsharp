@@ -253,6 +253,36 @@ namespace PdfSharp.Tests.IO
             }
         }
 
+        [Theory]
+        [InlineData("<48656C6C6F>", "Hello")]
+        [InlineData("<48 65 6c\n6c 6f>", "Hello")]
+        [InlineData("<901FA>", "\u0090\u001F\u00A0")]  // Missing final digit is assumed to be 0.
+        public void ScanHexadecimalString_Tests(string text, string expected)
+        {
+            var lexer = CreateLexer(text);
+            var symbol = lexer.ScanHexadecimalString();
+            symbol.Should().Be(Symbol.HexString);
+            lexer.Token.Should().Be(expected);
+        }
+
+        [Theory]
+        [InlineData("<")]
+        [InlineData("<9293\n")]
+        [InlineData("<929")]
+        [InlineData("<92 93 ")]
+        public async Task ScanHexadecimalString_unterminated_at_EOF_Tests(string text)
+        {
+            // From https://github.com/empira/PDFsharp/issues/266
+            // An unterminated hex string at EOF caused an endless loop.
+            var lexer = CreateLexer(text);
+            var task = Task.Run(() => lexer.ScanHexadecimalString());
+            var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(10)));
+            completed.Should().BeSameAs(task, "the lexer must not hang at EOF");
+
+            Func<Task> scan = () => task;
+            await scan.Should().ThrowAsync<PdfReaderException>();
+        }
+
         public void Scan_ObjRef_Tests(string text, (int, int) objID/*, bool testAsLong, bool testAsReal*/)
         {
 
