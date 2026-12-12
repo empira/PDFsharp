@@ -748,7 +748,23 @@ namespace PdfSharp.Pdf
         /// <param name="treeNode">The tree node.</param>
         /// <param name="inheritedValues">The values.</param>
         void TraversePageTree(List<PdfPage> pages, PdfPageTreeNode treeNode, PdfPageTreeNode.InheritedValues inheritedValues)
+            => TraversePageTree(pages, treeNode, inheritedValues, [], 0);
+
+        /// <summary>
+        /// The maximum nesting depth of the page tree. Real-world page trees are only a few levels deep.
+        /// </summary>
+        const int MaxPageTreeDepth = 1000;
+
+        void TraversePageTree(List<PdfPage> pages, PdfPageTreeNode treeNode, PdfPageTreeNode.InheritedValues inheritedValues,
+            HashSet<PdfReference> visitedNodes, int depth)
         {
+            // A malformed page tree may contain cycles or may be nested extremely deep.
+            // Both would end in a StackOverflowException that cannot be caught.
+            if (depth > MaxPageTreeDepth)
+                throw new PdfReaderException($"The page tree is nested deeper than {MaxPageTreeDepth} levels. The file may be corrupted.");
+            if (treeNode.Reference != null)
+                visitedNodes.Add(treeNode.Reference);
+
             // TODO inherit inheritable keys...
             _ = typeof(int);
             var kids = treeNode.Elements.GetArray<PdfPageTreeNodes>(Keys.Kids);
@@ -778,6 +794,8 @@ namespace PdfSharp.Pdf
                         else if (type == "/Pages")
                         {
                             //Debug.Assert(type == "/Pages");
+                            if (visitedNodes.Contains((PdfReference)item))
+                                throw new PdfReaderException($"The page tree contains a cycle: page tree node {((PdfReference)item).ObjectID.ToString()} is its own ancestor or is referenced more than once. The file may be corrupted.");
 #if DEBUG
                             var oldKid = kid;
                             var oldRef = kid.RequiredReference;
@@ -790,7 +808,7 @@ namespace PdfSharp.Pdf
 #endif
                             // Note that inheritedValues are not changed by the recursive invocation
                             // because it is a value type that it is passed by value.
-                            TraversePageTree(pages, node, inheritedValues);
+                            TraversePageTree(pages, node, inheritedValues, visitedNodes, depth + 1);
                         }
                         else
                         {
