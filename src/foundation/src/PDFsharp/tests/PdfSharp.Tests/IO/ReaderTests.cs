@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 #if WPF
 using System.IO;
 #endif
@@ -50,6 +51,68 @@ namespace PdfSharp.Tests.IO
             // ReSharper disable once AccessToDisposedClosure
             Action open = () => PdfReader.Open(stream, PdfDocumentOpenMode.Modify);
             open.Should().Throw<InvalidOperationException>();
+        }
+
+        [Fact]
+        public async Task Read_file_with_unterminated_hex_string_after_startxref()
+        {
+            // From https://github.com/empira/PDFsharp/issues/266
+            // The value after 'startxref' is an unterminated hex string. This caused an endless loop.
+            var pdf = CreateMinimalPdf(null);
+            pdf = pdf.Substring(0, pdf.LastIndexOf("startxref", StringComparison.Ordinal)) + "startxref\n<9293\n%%EOF";
+            using var stream = new MemoryStream(Encoding.ASCII.GetBytes(pdf));
+
+            // ReSharper disable once AccessToDisposedClosure
+            var task = Task.Run(() => PdfReader.Open(stream, PdfDocumentOpenMode.Import));
+            var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(10)));
+            completed.Should().BeSameAs(task, "the parser must not hang at EOF");
+
+            Func<Task> open = () => task;
+            await open.Should().ThrowAsync<PdfReaderException>();
+        }
+
+        [Fact]
+        public async Task Read_file_with_cyclic_trailer_Prev()
+        {
+            // The /Prev entry of the trailer points to its own cross-reference table. This caused an endless loop.
+            var pdf = CreateMinimalPdf("/Prev {xref}");
+            using var stream = new MemoryStream(Encoding.ASCII.GetBytes(pdf));
+
+            // ReSharper disable once AccessToDisposedClosure
+            var task = Task.Run(() => PdfReader.Open(stream, PdfDocumentOpenMode.Import));
+            var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(10)));
+            completed.Should().BeSameAs(task, "the parser must not loop through a cyclic /Prev chain");
+
+            var doc = await task;
+            doc.PageCount.Should().Be(1);
+        }
+
+        /// <summary>
+        /// Creates a minimal one-page PDF file. "{xref}" in additionalTrailerEntries is replaced by the position of the cross-reference table.
+        /// </summary>
+        static string CreateMinimalPdf(string? additionalTrailerEntries)
+        {
+            var objects = new[]
+            {
+                "<< /Type /Catalog /Pages 2 0 R >>",
+                "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>"
+            };
+            var pdf = new StringBuilder("%PDF-1.4\n");
+            var offsets = new List<int>();
+            for (int idx = 0; idx < objects.Length; idx++)
+            {
+                offsets.Add(pdf.Length);
+                pdf.Append(Invariant($"{idx + 1} 0 obj\n{objects[idx]}\nendobj\n"));
+            }
+            var xref = pdf.Length;
+            pdf.Append(Invariant($"xref\n0 {objects.Length + 1}\n0000000000 65535 f\r\n"));
+            foreach (var offset in offsets)
+                pdf.Append(Invariant($"{offset:D10} 00000 n\r\n"));
+            var trailerEntries = (additionalTrailerEntries ?? "").Replace("{xref}", Invariant($"{xref}"));
+            pdf.Append(Invariant($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R {trailerEntries} >>\n"));
+            pdf.Append(Invariant($"startxref\n{xref}\n%%EOF\n"));
+            return pdf.ToString();
         }
 
         [Fact]
