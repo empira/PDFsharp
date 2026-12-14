@@ -168,9 +168,12 @@ namespace PdfSharp.Pdf.Filters
                 //    Crypt = new Crypt();
                 //  return Crypt;
 
-                
                 case PdfFilterNames.RunLengthDecode:
+                case PdfFilterNames.RunLengthDecodeAbbreviation:
+                    return _runLengthDecode ??= new RunLengthDecode();
+
                 case PdfFilterNames.CcittFaxDecode:
+                case PdfFilterNames.CcittFaxDecodeAbbreviation:
                 case PdfFilterNames.Jbig2Decode:
                 case PdfFilterNames.JpxDecode:
                 case PdfFilterNames.Crypt:
@@ -209,7 +212,13 @@ namespace PdfSharp.Pdf.Filters
 
         static FlateDecode? _flateDecode;
 
-        //runLengthDecode
+        /// <summary>
+        /// Gets the filter singleton.
+        /// </summary>
+        public static RunLengthDecode RunLengthDecode => _runLengthDecode ??= new();
+
+        static RunLengthDecode? _runLengthDecode;
+
         //ccittFaxDecode
         //jbig2Decode
 

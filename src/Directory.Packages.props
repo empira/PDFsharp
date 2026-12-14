@@ -3,11 +3,11 @@
   <PropertyGroup>
     <Logging_Abstractions_PackageVersion>8.0.3</Logging_Abstractions_PackageVersion>
     <Logging_PackageVersion>8.0.1</Logging_PackageVersion>
-    <Cryptography_PackageVersion>8.0.1</Cryptography_PackageVersion>
+    <Cryptography_PackageVersion>8.0.2</Cryptography_PackageVersion>
+    <empiraLicense_PackageVersion>$(EmpiraLicenseVersion)</empiraLicense_PackageVersion>
   </PropertyGroup>
 
   <ItemGroup>
-
     <!-- Logging packages used by all PDFsharp projects -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Logging_Abstractions_PackageVersion)" />
     <!-- Logging packages only used by PDFsharp sample projects and tests -->
@@ -18,6 +18,9 @@
     <!-- Digital signature packages used by PdfSharp.Cryptography and for testing -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(Cryptography_PackageVersion)" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.5.0" />
+
+    <!-- Used empira internal only -->
+    <PackageVersion Include="empira.License" Version="$(empiraLicense_PackageVersion)" />
 
     <!-- Unit test packages used for testing only-->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- In 7.0 this is part of SemVersion.props. -->
-    <PdfSharpLicenseVersion>6.5.0</PdfSharpLicenseVersion>
+    <!-- CHECK_BEFORE_RELEASE Version of empira.License. -->
+    <EmpiraLicenseVersion>7.0.0</EmpiraLicenseVersion>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -32,7 +32,9 @@
 
     <Product>PDFsharp</Product>
     <Company>empira Software</Company>
-    <Copyright>© 2026 empira</Copyright>
+    <Copyright>© 2026 empira Software GmbH</Copyright>
+    <CopyrightPdfSharp>© 2005-2026 empira Software GmbH</CopyrightPdfSharp>
+    <CopyrightMigraDoc>© 2001-2026 empira Software GmbH</CopyrightMigraDoc>
     <Authors>PDFsharp Team</Authors>
     <Owners>empira Software GmbH</Owners>
   </PropertyGroup>

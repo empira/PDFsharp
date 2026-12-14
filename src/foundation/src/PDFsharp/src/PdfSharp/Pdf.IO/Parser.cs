@@ -1379,7 +1379,7 @@ namespace PdfSharp.Pdf.IO
 
             // Implementation note 18 Appendix  H:
             // Acrobat viewers require only that the %%EOF marker appear somewhere within the last 1024 bytes of the file.
-            int idx;
+            long idx;
             if (length <= 1030)
             {
                 // Reading the final 30 bytes should work for all files. But often it does not.
@@ -1398,6 +1398,10 @@ namespace PdfSharp.Pdf.IO
             // SAP sometimes creates files with a size of several MByte and places 'startxref' somewhere in the middle...
             if (idx == -1)
             {
+#if true
+                idx = _lexer.FindLastMarker("startxref");
+#else
+// Delete after 2026-12-31.
                 PdfSharpLogHost.Logger.LogError("Cannot find 'startxref' within the last 1024 bytes of the PDF file.");
                 // If 'startxref' was still not found yet, read the file completely.
                 if (length > int.MaxValue)
@@ -1409,6 +1413,7 @@ namespace PdfSharp.Pdf.IO
                 string trail = _lexer.ScanRawString(0, (int)length);
 
                 idx = trail.LastIndexOf("startxref", StringComparison.Ordinal);
+#endif
 
                 if (idx == -1)
                     throw new Exception("The StartXRef table could not be found, the file cannot be opened.");

@@ -276,6 +276,7 @@
     <Compile Include="..\PdfSharp\Pdf.Filters\LzwDecode.cs" Link="Pdf.Filters\LzwDecode.cs" />
     <Compile Include="..\PdfSharp\Pdf.Filters\NoOpFilter.cs" Link="Pdf.Filters\NoOpFilter.cs" />
     <Compile Include="..\PdfSharp\Pdf.Filters\PngFilter.cs" Link="Pdf.Filters\PngFilter.cs" />
+    <Compile Include="..\PdfSharp\Pdf.Filters\RunLengthDecode.cs" Link="Pdf.Filters\RunLengthDecode.cs" />
     <Compile Include="..\PdfSharp\Pdf.Filters\StreamDecoder.cs" Link="Pdf.Filters\StreamDecoder.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\AnsiEncoding.cs" Link="Pdf.Internal\AnsiEncoding.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\ColorSpaceHelper.cs" Link="Pdf.Internal\ColorSpaceHelper.cs" />
@@ -417,10 +418,8 @@
     <ProjectReference Include="..\..\..\shared\src\PdfSharp.System\PdfSharp.System.csproj" />
   </ItemGroup>
 
-  <ItemGroup >
-    <Reference Include="PdfSharp.License">
-      <HintPath>..\..\..\..\..\..\assets\license\bin\$(PdfSharpLicenseVersion)\PdfSharp.License.dll</HintPath>
-    </Reference>
+  <ItemGroup>
+    <PackageReference Include="empira.License" />
   </ItemGroup>
 
   <ItemGroup>

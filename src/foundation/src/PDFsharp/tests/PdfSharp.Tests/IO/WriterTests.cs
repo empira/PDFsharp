@@ -11,7 +11,10 @@ using PdfSharp.Pdf.IO;
 using PdfSharp.Quality;
 using PdfSharp.Snippets.Font;
 using PdfSharp.TestHelper;
+using System.Xml.Linq;
+using PdfSharp.Pdf.Advanced;
 using Xunit;
+using static PdfSharp.Pdf.PdfPage;
 
 namespace PdfSharp.Tests.IO
 {
@@ -24,7 +27,6 @@ namespace PdfSharp.Tests.IO
         public void Test_issues()
         {
             var document = CreateDocument("CompactLayout-IssuesXXX");
-            //var dict = new PdfDictionary();
             document.Options.Layout = PdfWriterLayout.Compact;
 
             var catalog = document.Catalog;
@@ -37,11 +39,6 @@ namespace PdfSharp.Tests.IO
             catalog.Elements.Add("/TestStream", dict);
 
             Save(document);
-            //Reload();
-            //ReloadedDocument.Options.Layout = PdfWriterLayout.Compact;
-            //Resave();
-
-            //CreateDocument("CompactLayout-Issues");
         }
         protected PdfDocument CreateDocument(string name)
         {
@@ -61,6 +58,44 @@ namespace PdfSharp.Tests.IO
         }
 #endif
 
+        [Fact]
+        public void Test_ObjectReferences()
+        {
+            var _document = PdfDocUtility.CreateNewPdfDocument("ObjectReferences");
+            _document.Info.Title = ((DocTag)_document.Tag!).Title;
+            var _page = _document.AddPage();
+            //document.Options.Layout = PdfWriterLayout.Compact;
+
+            var catalog = _document.Catalog;
+            var _100 = new PdfIntegerObject(_document, 100);
+            var _0 = new PdfIntegerObject(_document, 0);
+            _document.Internals.AddObject(_100);
+            _document.Internals.AddObject(_0);
+
+            var mediaBox = new PdfArray(_document);
+            mediaBox.Elements.Add(new PdfInteger(0));
+            mediaBox.Elements.Add(new PdfInteger(0));
+            mediaBox.Elements.Add(PdfInternals.GetReference(_100)!);
+            mediaBox.Elements.Add(new PdfInteger(100));
+            _page.Elements.SetObject(InheritablePageKeys.MediaBox, mediaBox);
+
+            _page.Elements.SetReference(InheritablePageKeys.Rotate, PdfInternals.GetReference(_0)!);
+
+            var filename = _document.Info.Title;
+            var _fullFilename = PdfFileUtility.GetTempPdfFullFileName("Pdf-ObjectModel/" + filename);
+            _document.Save(_fullFilename);
+
+            var text = File.ReadAllText(_fullFilename);
+            // Simple test to get started.
+            text.Should().Contain("/MediaBox[0 0 5 0 R 100]");
+            text.Should().Contain("/Rotate 6 0 R");
+
+            var input = PdfReader.Open(File.OpenRead(_fullFilename), PdfDocumentOpenMode.Import);
+            var outDoc = new PdfDocument();
+            outDoc.AddPage(input.Pages[0]);
+            outDoc.Save(_fullFilename.Replace(".pdf", "_output.pdf"));
+            // Check the file manually.
+        }
 
         [Fact]
         public void Write_import_file()

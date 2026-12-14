@@ -116,6 +116,14 @@ namespace PdfSharp.Pdf.Filters
             // Works with .NET 6 even without Close. But when adding support for .NET 4.6.2, we searched a while until we found that only the Close was needed.
             zip.Close();
 
+            // Write Checksum of raw data.
+            var checksum = Adler32Checksum.Calculate(data, data.Length);
+
+            ms.WriteByte((byte)(checksum >> 24));
+            ms.WriteByte((byte)(checksum >> 16));
+            ms.WriteByte((byte)(checksum >> 8));
+            ms.WriteByte((byte)(checksum >> 0));
+
             ms.Capacity = (int)ms.Length;
             return ms.GetBuffer();
         }
@@ -151,6 +159,44 @@ namespace PdfSharp.Pdf.Filters
             }
 
             return msOutput.GetBuffer();
+        }
+    }
+
+    /// <summary>
+    /// Used to calculate the Adler-32 checksum used for ZLIB data in accordance with 
+    /// RFC 1950: ZLIB Compressed Data Format Specification.
+    /// </summary>
+    static class Adler32Checksum
+    {
+        // Both sums (s1 and s2) are done modulo 65521.
+        const int AdlerModulus = 65521;
+
+        /// <summary>
+        /// Calculate the Adler-32 checksum for some data.
+        /// </summary>
+        public static int Calculate(IEnumerable<byte> data, int length = -1)
+        {
+            // s1 is the sum of all bytes.
+            var s1 = 1;
+
+            // s2 is the sum of all s1 values.
+            var s2 = 0;
+
+            var count = 0;
+            foreach (var b in data)
+            {
+                if (length > 0 && count == length)
+                {
+                    break;
+                }
+
+                s1 = (s1 + b) % AdlerModulus;
+                s2 = (s1 + s2) % AdlerModulus;
+                count++;
+            }
+
+            // The Adler-32 checksum is stored as s2*65536 + s1.
+            return (s2 << 16) + s1;
         }
     }
 }

@@ -51,10 +51,15 @@ namespace PdfSharp.Pdf
         {
             if (setupSizeFromMediaBox)
             {
-                // Setup page size from MediaBox.
+                // Setup page size from MediaBox or use default size.
+                // Adobe Reader shows pages without MediaBox in size 612 x 792.
                 var rectangle = Elements.GetRectangle(InheritablePageKeys.MediaBox, false);
                 if (rectangle.IsZero)
-                    throw new InvalidOperationException("Page has no MediaBox.");
+                {
+                    // Use same default size as used by Adobe Reader.
+                    rectangle = new(0, 0, 612, 792);
+                    Elements.SetRectangle(InheritablePageKeys.MediaBox, rectangle);
+                }
 
                 _width = XUnit.FromPoint(rectangle.X2 - rectangle.X1);
                 _height = XUnit.FromPoint(rectangle.Y2 - rectangle.Y1);

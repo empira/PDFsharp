@@ -1,10 +1,11 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using System.Text;
 using Microsoft.Extensions.Logging;
 using PdfSharp.Logging;
 using PdfSharp.Pdf.Internal;
+using System.Text;
+using static PdfSharp.Pdf.PdfDictionary;
 
 namespace PdfSharp.Pdf.IO
 {
@@ -1390,6 +1391,51 @@ namespace PdfSharp.Pdf.IO
                 Debug.Assert(Symbol == Symbol.ObjRef);
                 return _tokenAsObjectID;
             }
+        }
+
+        /// <summary>
+        /// Gets the position of the last occurrence of the marker given, or -1 when the file does not
+        /// contain it. The marker is matched against the raw bytes, one character to one byte, the way
+        /// the rest of the lexer reads them.
+        /// </summary>
+        /// <remarks>
+        /// The file is read backwards a chunk at a time and no part of it is ever turned into a string,
+        /// so looking for a marker costs one fixed buffer however long the file is. Reading the whole
+        /// file in to search it - which is what this replaced - cannot work at all beyond 1,073,741,791
+        /// bytes, because that is as long as a <see cref="string" /> gets.
+        /// </remarks>
+        internal long FindLastMarker(string marker)
+        {
+            const int backwardScanChunkSize = 64 * 1024;
+
+            Debug.Assert(marker.Length is > 0 and < backwardScanChunkSize);
+
+            var pattern = new byte[marker.Length];
+            for (var i = 0; i < marker.Length; i++)
+                pattern[i] = (byte)marker[i];
+
+            // A marker straddling a chunk boundary is in neither chunk, so each chunk reaches the
+            // length of the marker less one byte into the chunk already searched.
+            var overlap = pattern.Length - 1;
+            var buffer = new byte[backwardScanChunkSize + overlap];
+            var end = _pdfLength;
+
+            while (end >= marker.Length)
+            {
+                var start = Math.Max(0, end - backwardScanChunkSize);
+                var count = (int)(Math.Min(end + overlap, _pdfLength) - start);
+
+                _pdfStream.Position = start;
+                var read = _pdfStream.Read(buffer, 0, count);
+
+                var idx = buffer.AsSpan(0, read).LastIndexOf(pattern.AsSpan());
+                if (idx >= 0)
+                    return start + idx;
+
+                end = start;
+            }
+
+            return -1;
         }
 
         /// <summary>

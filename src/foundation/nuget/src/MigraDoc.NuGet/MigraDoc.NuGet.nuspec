@@ -2,7 +2,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
     <metadata>
         <id>$id$</id>
-        <version>$version$</version>
+        <version>0</version> <!-- The version given here will be overwritten by MSBUILD, but a non-empty entry is required here. -->
         <description>$description$</description>
         <summary>$summary$</summary>
         <authors>$authors$</authors>
@@ -13,7 +13,7 @@
         <readme>README.md</readme>
         <requireLicenseAcceptance>true</requireLicenseAcceptance>
         <releaseNotes>$releaseNotes$</releaseNotes>
-        <copyright>$copyright$</copyright>
+        <copyright>$copyrightmigradoc$</copyright>
         <tags>$tags$</tags>
         <repository type="git" url="https://github.com/empira/PDFsharp" branch="release/6.5" commit="" />
         <title>$title$</title>

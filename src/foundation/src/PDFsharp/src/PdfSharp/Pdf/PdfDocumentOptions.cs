@@ -75,6 +75,22 @@ namespace PdfSharp.Pdf
         bool _enableCcittCompressionForBilevelImages = false;
 
         /// <summary>
+        /// Gets or sets a value indicating whether an image mask will be created
+        /// for images with an alpha mask.
+        /// As of PDF 1.3, images can have a Mask that is either opaque or transparent.
+        /// As of PDF 1.4, images can have an SMask which is an alpha mask.
+        /// PDF viewer should ignore Mask if SMask is also present.
+        /// PDFsharp up to 6.5.0 always created Mask and SMask.
+        /// Set this value to true to get the old behavior.
+        /// </summary>
+        public bool CreateImageMaskFromAlphaMask
+        {
+            get => _createImageMaskFromAlphaMask;
+            set => _createImageMaskFromAlphaMask = value;
+        }
+        bool _createImageMaskFromAlphaMask = false;
+
+        /// <summary>
         /// Gets or sets a value indicating whether to compress JPEG images with the FlateDecode filter.
         /// </summary>
         public PdfUseFlateDecoderForJpegImages UseFlateDecoderForJpegImages

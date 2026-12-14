@@ -646,7 +646,7 @@ namespace PdfSharp.Pdf.Advanced
                     }
                     else
                     {
-                        // The image provides an alpha mask (requires Arcrobat 5.0 or higher).
+                        // The image provides an alpha mask (requires Acrobat 5.0 or higher).
                         byte[] alphaMaskCompressed = fd.Encode(idb.AlphaMask, _document.Options.FlateEncodeMode);
                         var smask = new PdfDictionary(_document);
                         smask.Elements.SetName(Keys.Type, "/XObject");
@@ -787,7 +787,8 @@ namespace PdfSharp.Pdf.Advanced
             bool hasMask = idb.AlphaMaskLength > 0 || idb.BitmapMaskLength > 0;
             bool hasAlphaMask = idb.AlphaMaskLength > 0;
 
-            if (hasMask && idb.BitmapMask != null!)
+            if (hasMask && idb.BitmapMask != null! &&
+                (_document.Options.CreateImageMaskFromAlphaMask || pdfVersion <= 13 || !hasAlphaMask))
             {
                 // Monochrome mask is either sufficient or
                 // provided for compatibility with older reader versions.
@@ -806,6 +807,7 @@ namespace PdfSharp.Pdf.Advanced
                 pdfMask.Elements[Keys.ImageMask] = new PdfBoolean(true);
                 Elements[Keys.Mask] = pdfMask.Reference;
             }
+
             if (hasMask && hasAlphaMask && pdfVersion >= 14)
             {
                 // #PDF-A
@@ -1004,7 +1006,8 @@ namespace PdfSharp.Pdf.Advanced
                 }
 
                 var fd = new FlateDecode();
-                if (hasMask && mask != null && mask.MaskUsed)
+                if (hasMask && mask != null && mask.MaskUsed &&
+                    (_document.Options.CreateImageMaskFromAlphaMask || pdfVersion <= 13 || !hasAlphaMask))
                 {
                     // Monochrome mask is either sufficient or
                     // provided for compatibility with older reader versions.
@@ -1023,6 +1026,7 @@ namespace PdfSharp.Pdf.Advanced
                     pdfMask.Elements[Keys.ImageMask] = new PdfBoolean(true);
                     Elements[Keys.Mask] = pdfMask.Reference;
                 }
+
                 if (hasMask && hasAlphaMask && pdfVersion >= 14 && alphaMask != null)
                 {
                     // #PDF-A

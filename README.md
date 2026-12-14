@@ -6,8 +6,8 @@
 
 # PDFsharp & MigraDoc 6
 
-Version **6.5.0**  
-Published **2026-10-13**
+Version **6.5.1**  
+Published **2026-12-14**
 
 This is a final version of the **PDFsharp** project, the main project of PDFsharp & MigraDoc 6 with updates for C# 12 and .NET 8, .NET 9, and .NET 10.
 

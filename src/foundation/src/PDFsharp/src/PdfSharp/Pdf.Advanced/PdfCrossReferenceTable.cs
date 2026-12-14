@@ -560,7 +560,9 @@ namespace PdfSharp.Pdf.Advanced
 #endif
             // Initialize the stack.
             Stack<PdfObject> stack = [];
-            FindReferencedItems(pdfObject);
+            // If we have a dictionary or array, trace the contents.
+            if (pdfObject is PdfDictionary or PdfArray)
+                FindReferencedItems(pdfObject);
 
             // Loop until no more new references are found.
             while (stack.Count > 0)

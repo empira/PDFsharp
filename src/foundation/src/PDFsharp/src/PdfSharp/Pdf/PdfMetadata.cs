@@ -2,8 +2,8 @@
 // See the LICENSE file in the solution root for more information.
 
 using System;
+using System.Net;
 using System.Text;
-using PdfSharp.Pdf.Internal;
 
 namespace PdfSharp.Pdf
 {
@@ -91,15 +91,15 @@ namespace PdfSharp.Pdf
                   <x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="3.1-701">
                     <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
                       <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
-                        <pdf:Producer>{producer}</pdf:Producer><pdf:Keywords>{keywords}</pdf:Keywords>
+                        <pdf:Producer>{Escape(producer)}</pdf:Producer><pdf:Keywords>{Escape(keywords)}</pdf:Keywords>
                       </rdf:Description>
                       <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
-                        <dc:title><rdf:Alt><rdf:li xml:lang="x-default">{title}</rdf:li></rdf:Alt></dc:title>
-                        <dc:creator><rdf:Seq><rdf:li>{author}</rdf:li></rdf:Seq></dc:creator>
+                        <dc:title><rdf:Alt><rdf:li xml:lang="x-default">{Escape(title)}</rdf:li></rdf:Alt></dc:title>
+                        <dc:creator><rdf:Seq><rdf:li>{Escape(author)}</rdf:li></rdf:Seq></dc:creator>
                         <dc:description><rdf:Alt><rdf:li xml:lang="x-default">{subject}</rdf:li></rdf:Alt></dc:description>
                       </rdf:Description>
                       <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-                        <xmp:CreatorTool>{creator}</xmp:CreatorTool>
+                        <xmp:CreatorTool>{Escape(creator)}</xmp:CreatorTool>
                         <xmp:CreateDate>{creationDate}</xmp:CreateDate>
                         <xmp:ModifyDate>{modificationDate}</xmp:ModifyDate>
                       </rdf:Description>
@@ -113,6 +113,7 @@ namespace PdfSharp.Pdf
                 <?xpacket end="w"?>
                 """;
 #else
+#warning Needs HTML Escaping.
             // Does not exist anymore.
             // XMP Documentation: http://wwwimages.adobe.com/content/dam/Adobe/en/devnet/xmp/pdfs/XMP%20SDK%20Release%20cc-2016-08/XMPSpecificationPart1.pdf
 
@@ -159,6 +160,14 @@ namespace PdfSharp.Pdf
 #endif
 
             return str;
+        }
+
+        static string Escape(string str)
+        {
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+            if (str is null)
+                return "";
+            return WebUtility.HtmlEncode(str);
         }
 
         void Foo()
