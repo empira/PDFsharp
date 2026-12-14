@@ -183,7 +183,7 @@ namespace PdfSharp.Pdf.Advanced
 #if GDI
                 {
                     // Use ImageImporter to get meta information about JPEG image. GDI does not return correct information for CMYK images.
-                    var ii = ToBeNamed.TryImportImage(memory, out var image);
+                    var ii = ImageImporter.TryImportImage(memory, out var image);
                     if (ii && image is ImportedJpegImage)
                     {
                         _image._importedImage = image;
@@ -203,7 +203,7 @@ namespace PdfSharp.Pdf.Advanced
                     // Use ImageImporter to read the image.
                     string filename = XImage.GetImageFilename(_image._wpfImage);
                     var worker = new StreamReaderWorker(filename);
-                    var success = ToBeNamed.TryImportImage(worker.Data, out var image);
+                    var success = ImageImporter.TryImportImage(worker.Data, out var image);
 
                     imageBits = image!.GetPdfImageData();
                     streamLength = imageBits.Length;
@@ -240,10 +240,6 @@ namespace PdfSharp.Pdf.Advanced
                 Debug.Assert(false, "Internal error? JPEG image, but file not read!");
             }
 #endif
-#if WUI
-            memory = new MemoryStream();
-            ownMemory = true;
-#endif
             if (imageBits == null)
             {
                 streamLength = (int)memory!.Length; // NRT
@@ -254,7 +250,7 @@ namespace PdfSharp.Pdf.Advanced
                 if (ownMemory)
                     memory.Dispose();
             }
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             bool tryFlateDecode = Document.Options.UseFlateDecoderForJpegImages == PdfUseFlateDecoderForJpegImages.Automatic;
             bool useFlateDecode = Document.Options.UseFlateDecoderForJpegImages == PdfUseFlateDecoderForJpegImages.Always;
 
@@ -390,7 +386,7 @@ namespace PdfSharp.Pdf.Advanced
             }
 #endif
 
-#if GDI && !WPF
+#if GDI
             switch (_image!._gdiImage.PixelFormat)
             {
                 case PixelFormat.Format24bppRgb:
@@ -544,7 +540,7 @@ namespace PdfSharp.Pdf.Advanced
                     }
                     else
                     {
-                        // The image provides an alpha mask (requires Arcrobat 5.0 or higher).
+                        // The image provides an alpha mask (requires Acrobat 5.0 or higher).
                         byte[] alphaMaskCompressed = fd.Encode(ii.GetPdfAlphaMaskData()!, Document.Options.FlateEncodeMode);
                         var smask = new PdfDictionary(Document);
                         smask.Elements.SetName(Keys.Type, "/XObject");
@@ -709,7 +705,8 @@ namespace PdfSharp.Pdf.Advanced
             bool hasBitmapMask = ii.BitmapMaskData != null;
             bool hasMask = hasAlphaMask || hasBitmapMask;
 
-            if (hasMask && hasBitmapMask)
+            if (hasMask && hasBitmapMask &&
+                (Document.Options.CreateImageMaskFromAlphaMask || pdfVersion <= 13 || !hasAlphaMask))
             {
                 // Monochrome mask is either sufficient or
                 // provided for compatibility with older reader versions.
@@ -728,6 +725,7 @@ namespace PdfSharp.Pdf.Advanced
                 pdfMask.Elements[Keys.ImageMask] = new PdfBoolean(true);
                 Elements[Keys.Mask] = pdfMask.RequiredReference;
             }
+
             if (hasMask && hasAlphaMask && pdfVersion >= 14)
             {
                 // #PDF-A
@@ -832,23 +830,15 @@ namespace PdfSharp.Pdf.Advanced
             Debug.Assert(streamLength > 0, "Bitmap image encoding failed.");
             if (streamLength > 0)
             {
-#if !WUI
                 // Available with wrt, but not with wrt81.
                 // Note that imageBits.Length can be larger than streamLength. Do not use these extra bytes.
                 byte[] imageBits = memory.GetBuffer();
-#else
-                byte[] imageBits = new byte[streamLength];
-                memory.Seek(0, SeekOrigin.Begin);
-                memory.Read(imageBits, 0, streamLength);
-                memory.Dispose();
-#endif
-
                 int height = _image!.PixelHeight;
                 int width = _image!.PixelWidth;
 
                 // We use TryImportImageBmp here to avoid redundant code.
 
-                var ii = ToBeNamed.TryImportImageBmp(imageBits, out var image);
+                var ii = ImageImporter.TryImportImageBmp(imageBits, out var image);
                 if (!ii)
                     throw new NotSupportedException("ReadTrueColorMemoryBitmap: unsupported format");
                 var bmpImage = image as ImportedBmpImage;
@@ -862,7 +852,8 @@ namespace PdfSharp.Pdf.Advanced
                 var mask = bmpImage.GetPdfBitmapMask();
 
                 var fd = new FlateDecode();
-                if (hasMask && mask != null && mask.MaskUsed)
+                if (hasMask && mask != null && mask.MaskUsed &&
+                    (Document.Options.CreateImageMaskFromAlphaMask || pdfVersion <= 13 || !hasAlphaMask))
                 {
                     // Monochrome mask is either sufficient or
                     // provided for compatibility with older reader versions.
@@ -881,6 +872,7 @@ namespace PdfSharp.Pdf.Advanced
                     pdfMask.Elements[Keys.ImageMask] = new PdfBoolean(true);
                     Elements[Keys.Mask] = pdfMask.RequiredReference;
                 }
+
                 if (/*hasMask &&*/ hasAlphaMask && pdfVersion >= 14 && alphaMask != null)
                 {
                     // #PDF-A
@@ -965,11 +957,7 @@ namespace PdfSharp.Pdf.Advanced
                 byte[] imageBits = new byte[streamLength];
                 memory.Seek(0, SeekOrigin.Begin);
                 _ = memory.Read(imageBits, 0, streamLength);
-#if !WUI
                 memory.Close();
-#else
-                memory.Dispose();
-#endif
 
                 // We use TryImportImageBmp here to avoid redundant code.
 
@@ -977,7 +965,7 @@ namespace PdfSharp.Pdf.Advanced
                 byte[]? imageDataFax = null;
                 int k = 0;
 
-                var ii = ToBeNamed.TryImportImageBmp(imageBits, out var image);
+                var ii = ImageImporter.TryImportImageBmp(imageBits, out var image);
                 if (!ii)
                     throw new NotSupportedException("ReadIndexedMemoryBitmap: unsupported format");
                 var bmpImage = image as ImportedBmpImage;

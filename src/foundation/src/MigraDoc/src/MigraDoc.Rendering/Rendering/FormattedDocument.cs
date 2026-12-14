@@ -423,7 +423,7 @@ namespace MigraDoc.Rendering
         }
 
         XSize CalcPageSize(PageSetup pageSetup)
-            => new((float_)pageSetup.PageWidth.Point, (float_)pageSetup.PageHeight.Point);
+            => new((float)pageSetup.PageWidth.Point, (float)pageSetup.PageHeight.Point);
 
         bool IAreaProvider.PositionHorizontally(LayoutInfo layoutInfo)
         {

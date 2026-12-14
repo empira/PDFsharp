@@ -1,6 +1,8 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+
 namespace PdfSharp.Pdf.Advanced
 {
     /// <summary>
@@ -22,14 +24,11 @@ namespace PdfSharp.Pdf.Advanced
         public PdfResources(PdfDocument document)
             : base(document)
         {
-            //Elements[Keys.ProcSet] = new PdfLiteral("[/PDF/Text/ImageB/ImageC/ImageI]");
-            // #US373 begin Must be a PdfArray.
             Elements[Keys.ProcSet] = new PdfArray(new PdfName("/PDF"),
-                                        new PdfName("/Text"),
-                                        new PdfName("/ImageB"),
-                                        new PdfName("/ImageC"),
-                                        new PdfName("/ImageI"));
-            // #US373 end
+                                                  new PdfName("/Text"),
+                                                  new PdfName("/ImageB"),
+                                                  new PdfName("/ImageC"),
+                                                  new PdfName("/ImageI"));
         }
 
         /// <summary>
@@ -161,39 +160,39 @@ namespace PdfSharp.Pdf.Advanced
         /// <summary>
         /// Gets the fonts map.
         /// </summary>
-        internal PdfResourceMap Fonts => _fonts ??= (PdfResourceMap?)Elements.GetValue(Keys.Font, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap Fonts => _fonts ??= (PdfResourceMap?)Elements.GetValue(Keys.Font, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _fonts;
 
         /// <summary>
         /// Gets the external objects map.
         /// </summary>
-        internal PdfResourceMap XObjects => _xObjects ??= (PdfResourceMap?)Elements.GetValue(Keys.XObject, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap XObjects => _xObjects ??= (PdfResourceMap?)Elements.GetValue(Keys.XObject, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _xObjects;
 
         // TODO_OLD: make own class
-        internal PdfResourceMap ExtGStates => _extGStates ??= (PdfResourceMap?)Elements.GetValue(Keys.ExtGState, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap ExtGStates => _extGStates ??= (PdfResourceMap?)Elements.GetValue(Keys.ExtGState, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _extGStates;
 
         // TODO_OLD: make own class
-        internal PdfResourceMap ColorSpaces => _colorSpaces ??= (PdfResourceMap?)Elements.GetValue(Keys.ColorSpace, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap ColorSpaces => _colorSpaces ??= (PdfResourceMap?)Elements.GetValue(Keys.ColorSpace, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _colorSpaces;
 
         // TODO_OLD: make own class
-        internal PdfResourceMap Patterns => _patterns ??= (PdfResourceMap?)Elements.GetValue(Keys.Pattern, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap Patterns => _patterns ??= (PdfResourceMap?)Elements.GetValue(Keys.Pattern, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _patterns;
 
         // TODO_OLD: make own class
-        internal PdfResourceMap Shadings => _shadings ??= (PdfResourceMap?)Elements.GetValue(Keys.Shading, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap Shadings => _shadings ??= (PdfResourceMap?)Elements.GetValue(Keys.Shading, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _shadings;
 
         // TODO_OLD: make own class
-        internal PdfResourceMap Properties => _properties ??= (PdfResourceMap?)Elements.GetValue(Keys.Properties, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
+        public PdfResourceMap Properties => _properties ??= (PdfResourceMap?)Elements.GetValue(Keys.Properties, VCF.Create) ?? NRT.ThrowOnNull<PdfResourceMap>();
 
         PdfResourceMap? _properties;
 

@@ -17,9 +17,6 @@ namespace PdfSharp.Charting.Renderers
         /// </summary>
         internal static XFont ToXFont(Font? font, XFont defaultFont)
         {
-#if PSGFX
-            return null!;
-#else
             var xFont = defaultFont;
             if (font != null)
             {
@@ -40,7 +37,6 @@ namespace PdfSharp.Charting.Renderers
                 xFont = new XFont(fontFamily, size, fontStyle);
             }
             return xFont;
-#endif
         }
 
         /// <summary>
@@ -52,8 +48,8 @@ namespace PdfSharp.Charting.Renderers
 
         internal static XPen ToXPen(LineFormat? lineFormat, XColor defaultColor, double defaultWidth)
         {
-            return ToXPen(lineFormat,  defaultColor,  defaultWidth,
-#if PSGFX
+            return ToXPen(lineFormat, defaultColor, defaultWidth,
+#if PSG
                 XDashStyles.Solid);
 #else
                 XDashStyle.Solid);
@@ -65,19 +61,19 @@ namespace PdfSharp.Charting.Renderers
         /// will be taken from the defaultColor, defaultWidth and defaultDashStyle parameters.
         /// </summary>
         internal static XPen ToXPen(LineFormat? lineFormat, XColor defaultColor, double defaultWidth,
-#if PSGFX
+#if PSG_
             XDashStyle? defaultDashStyle)
 #else
-            XDashStyle defaultDashStyle )
+            XDashStyle defaultDashStyle)
 #endif
         {
-#if PSGFX
-            return XPens.Black;
+#if PSG_
+            return XPens.DarkOliveGreen;
 #else
             XPen pen;
             if (lineFormat == null)
             {
-                pen = new XPen(defaultColor, defaultWidth)
+                pen = new XPen(defaultColor, (float)defaultWidth)
                 {
                     DashStyle = defaultDashStyle
                 };
@@ -94,9 +90,9 @@ namespace PdfSharp.Charting.Renderers
                 if (lineFormat.Visible && DoubleUtil.IsZero(width))
                     width = defaultWidth;
 
-                pen = new XPen(color, width)
+                pen = new XPen(color, (float)width)
                 {
-#if PSGFX
+#if PSG
                     DashStyle = lineFormat.DashStyle,
 #else
                     DashStyle = lineFormat.DashStyle,
@@ -114,8 +110,8 @@ namespace PdfSharp.Charting.Renderers
         /// </summary>
         internal static XBrush ToXBrush(FillFormat? fillFormat, XColor defaultColor)
         {
-#if PSGFX
-            return XBrushes.Black;
+#if PSG_
+            return XBrushes.DarkOrchid;
 #else
             if (fillFormat == null || fillFormat.Color.IsEmpty)
                 return new XSolidBrush(defaultColor);
@@ -129,7 +125,7 @@ namespace PdfSharp.Charting.Renderers
         /// </summary>
         internal static XBrush ToXBrush(Font? font, XColor defaultColor)
         {
-#if PSGFX
+#if PSG_
             return XBrushes.Black;
 #else
             if (font == null || font.Color.IsEmpty)

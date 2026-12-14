@@ -8,11 +8,6 @@ using System.Runtime.InteropServices;
 using SysPoint = System.Windows.Point;
 using SysSize = System.Windows.Size;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-#endif
 using PdfSharp.Internal;
 
 namespace PdfSharp.Drawing
@@ -131,7 +126,7 @@ namespace PdfSharp.Drawing
         public SizeF ToSizeF() => new((float)_width, (float)_height);
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Converts this XSize to a System.Windows.Size.
         /// </summary>
@@ -151,7 +146,7 @@ namespace PdfSharp.Drawing
         public static implicit operator XSize(Size size) => new(size.Width, size.Height);
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Creates an XSize from a System.Drawing.Size.
         /// </summary>
@@ -257,7 +252,7 @@ namespace PdfSharp.Drawing
         /// </summary>
         public static explicit operator XPoint(XSize size) => new(size._width, size._height);
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Performs an explicit conversion from Size to XSize.
         /// </summary>

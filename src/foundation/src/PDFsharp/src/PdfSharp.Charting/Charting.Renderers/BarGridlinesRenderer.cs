@@ -2,14 +2,11 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Drawing;
-#if PSGFX
-using PdfSharp.Graphics.Media.MatrixExtensions;
-#endif
 
 namespace PdfSharp.Charting.Renderers
 {
     /// <summary>
-    /// Represents gridlines used by bar charts, i. e. X axis grid will be rendered
+    /// Represents gridlines used by bar charts, i.e. X axis grid will be rendered
     /// from left to right and Y axis grid will be rendered from top to bottom of the plot area.
     /// </summary>
     class BarGridlinesRenderer : GridlinesRenderer
@@ -59,10 +56,10 @@ namespace PdfSharp.Charting.Renderers
                 lineFormatRenderer = new LineFormatRenderer(gfx, xari.MinorGridlinesLineFormat);
                 for (double x = xMin + xMinorTick; x < xMax; x += xMinorTick)
                 {
-                    points[0].Y = (float_)x;
-                    points[0].X = (float_)yMin;
-                    points[1].Y = (float_)x;
-                    points[1].X = (float_)yMax;
+                    points[0].Y = (float)x;
+                    points[0].X = (float)yMin;
+                    points[1].Y = (float)x;
+                    points[1].X = (float)yMax;
                     matrix.TransformPoints(points);
                     lineFormatRenderer.DrawLine(points[0], points[1]);
                 }
@@ -73,10 +70,10 @@ namespace PdfSharp.Charting.Renderers
                 lineFormatRenderer = new LineFormatRenderer(gfx, xari.MajorGridlinesLineFormat);
                 for (double x = xMin; x <= xMax; x += xMajorTick)
                 {
-                    points[0].Y = (float_)x;
-                    points[0].X = (float_)yMin;
-                    points[1].Y = (float_)x;
-                    points[1].X = (float_)yMax;
+                    points[0].Y = (float)x;
+                    points[0].X = (float)yMin;
+                    points[1].Y = (float)x;
+                    points[1].X = (float)yMax;
                     matrix.TransformPoints(points);
                     lineFormatRenderer.DrawLine(points[0], points[1]);
                 }
@@ -87,10 +84,10 @@ namespace PdfSharp.Charting.Renderers
                 lineFormatRenderer = new LineFormatRenderer(gfx, yari.MinorGridlinesLineFormat);
                 for (double y = yMin + yMinorTick; y < yMax; y += yMinorTick)
                 {
-                    points[0].Y = (float_)xMin;
-                    points[0].X = (float_)y;
-                    points[1].Y = (float_)xMax;
-                    points[1].X = (float_)y;
+                    points[0].Y = (float)xMin;
+                    points[0].X = (float)y;
+                    points[1].Y = (float)xMax;
+                    points[1].X = (float)y;
                     matrix.TransformPoints(points);
                     lineFormatRenderer.DrawLine(points[0], points[1]);
                 }
@@ -101,10 +98,10 @@ namespace PdfSharp.Charting.Renderers
                 lineFormatRenderer = new LineFormatRenderer(gfx, yari.MajorGridlinesLineFormat);
                 for (double y = yMin; y <= yMax; y += yMajorTick)
                 {
-                    points[0].Y = (float_)xMin;
-                    points[0].X = (float_)y;
-                    points[1].Y = (float_)xMax;
-                    points[1].X = (float_)y;
+                    points[0].Y = (float)xMin;
+                    points[0].X = (float)y;
+                    points[1].Y = (float)xMax;
+                    points[1].X = (float)y;
                     matrix.TransformPoints(points);
                     lineFormatRenderer.DrawLine(points[0], points[1]);
                 }

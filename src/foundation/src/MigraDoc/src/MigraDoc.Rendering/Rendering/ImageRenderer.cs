@@ -186,9 +186,9 @@ namespace MigraDoc.Rendering
                         }
                         // ReSharper restore CompareOfFloatsByEqualityOperator
 
-                        XUnitPt inherentWidth = XUnitPt.FromInch((float_)(xPixels / horzRes));
+                        XUnitPt inherentWidth = XUnitPt.FromInch((float)(xPixels / horzRes));
                         double yPixels = xImage.PixelHeight;
-                        XUnitPt inherentHeight = XUnitPt.FromInch((float_)(yPixels / vertRes));
+                        XUnitPt inherentHeight = XUnitPt.FromInch((float)(yPixels / vertRes));
 
                         //bool lockRatio = _image.IsNull("LockAspectRatio") ? true : _image.LockAspectRatio;
                         bool lockRatio = _image.Values.LockAspectRatio is null || _image.LockAspectRatio;

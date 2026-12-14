@@ -301,7 +301,7 @@ namespace PdfSharp.Pdf.IO
         /// </summary>
         public void WriteBeginObject(PdfObject obj, int childItemCount = 0)
         {
-#if DEBUG
+#if DEBUG_
             if (obj.ObjectID.ObjectNumber == 10)
                 _ = typeof(int);
 #endif
@@ -309,7 +309,7 @@ namespace PdfSharp.Pdf.IO
             if (isIndirect)
                 WriteObjectAddress(obj);
 
-            _stack.Add(new StackItem(obj, childItemCount));
+            _stack.Add(new(obj, childItemCount));
 
             string? suffix = null;
             if (IsVerboseLayout && _stack.Count > 1)
@@ -458,11 +458,7 @@ namespace PdfSharp.Pdf.IO
                     else
                     {
                         WriteSeparator(CharCat.NewLine);
-                        //WriteRaw(">>\n");
-                        if (IsVerboseLayout)
-                            WriteRaw(">>\n");
-                        else
-                            WriteRaw(">>");
+                        WriteRaw(IsVerboseLayout ? ">>\n" : ">>");
                     }
                 }
             }
@@ -553,7 +549,7 @@ namespace PdfSharp.Pdf.IO
             _lastCat = GetCategory(_lastChar);
         }
 
-        void WriteObjectAddress(PdfObject value)
+        internal void WriteObjectAddress(PdfObject value)
         {
             var objID = value.ObjectID;
             if (IsVerboseLayout)
@@ -593,18 +589,18 @@ namespace PdfSharp.Pdf.IO
                 WriteRaw($"% Version  {PdfSharpProductVersionInformation.SemanticVersion} ({Capabilities.Build.BuildName}) under .NET {Capabilities.Build.Framework}\n");
                 // Keep some space for later fix-up.
                 _commentPosition = (int)_stream.Position + 2;
-                WriteRaw("%                                                          \n");  // Title placeholder
-                WriteRaw("%                                                          \n");  // Creation date placeholder
-                WriteRaw("%                                                          \n");  // Creation time placeholder
-                WriteRaw("%                                                          \n");  // File size placeholder
-                WriteRaw("%                                                          \n");  // Pages placeholder
-                WriteRaw("%                                                          \n");  // Objects placeholder
-                WriteRaw("%                                                          \n");  // PDF/A placeholder
-                WriteRaw("%                                                          \n");  // Embedded files placeholder
-                WriteRaw("%                                                          \n");  // Signature type placeholder
-                WriteRaw("%                                                          \n");  // Encryption type placeholder
-                WriteRaw("%                                                          \n");  // User password placeholder
-                WriteRaw("%                                                          \n");  // Owner password placeholder
+                WriteRaw("%                                                                              \n");  // Title placeholder
+                WriteRaw("%                                                                              \n");  // Creation date placeholder
+                WriteRaw("%                                                                              \n");  // Creation time placeholder
+                WriteRaw("%                                                                              \n");  // File size placeholder
+                WriteRaw("%                                                                              \n");  // Pages placeholder
+                WriteRaw("%                                                                              \n");  // Objects placeholder
+                WriteRaw("%                                                                              \n");  // PDF/A placeholder
+                WriteRaw("%                                                                              \n");  // Embedded files placeholder
+                WriteRaw("%                                                                              \n");  // Signature type placeholder
+                WriteRaw("%                                                                              \n");  // Encryption type placeholder
+                WriteRaw("%                                                                              \n");  // User password placeholder
+                WriteRaw("%                                                                              \n");  // Owner password placeholder
 #if DEBUG
                 WriteRaw("% This document is created from a DEBUG build. Do not use a DEBUG build of PDFsharp for production.\n");
 #endif
@@ -633,7 +629,7 @@ namespace PdfSharp.Pdf.IO
                 var now = DateTimeOffset.Now;
                 TimeSpan duration = now - document.CreationDate;
 
-                const int offset = 60;
+                const int offset = 80;
 
                 // Set stream to document comment section.
                 _stream.Position = _commentPosition;
@@ -641,18 +637,18 @@ namespace PdfSharp.Pdf.IO
                 var title = _document.Info.Title;
                 title = (title.Length switch
                 {
-                    > 46 => "'" + title[..43] + "...'",
+                    > 59 - 2 => "'" + title[..(59 - 5)] + "...'",
                     > 0 => "'" + title + "'",
-                    _ => "«not set»" + new String(' ', 39)
-                } + "                                                  ")[..48];
-                WriteRaw(Invariant($"Title    {title}"));
+                    _ => "«not set»"
+                });
+                WriteRaw(Invariant($"Title ··········· {title}"));
 
                 // Always write the real creation date here, i.e. the time on the producing operating system.
                 _stream.Position = _commentPosition + offset;
-                WriteRaw(Invariant($"Creation date: ·· {now:yyyy-MM-dd HH:mm:sszzz}"));
+                WriteRaw(Invariant($"Creation date ··· {now:yyyy-MM-dd HH:mm:sszzz}"));
 
                 _stream.Position = _commentPosition + 2 * offset;
-                WriteRaw(Invariant($"Creation time: ·· {duration.TotalSeconds:0.0##} seconds"));
+                WriteRaw(Invariant($"Creation time ··· {duration.TotalSeconds:0.0##} seconds"));
 
                 _stream.Position = _commentPosition + 3 * offset;
                 WriteRaw(Invariant($"File size ······· {fileSize:#,###} bytes"));
@@ -664,30 +660,30 @@ namespace PdfSharp.Pdf.IO
                 WriteRaw(Invariant($"Ind. objects ···· {document.IrefTable.Count:#,###}"));
 
                 _stream.Position = _commentPosition + 6 * offset;
-                WriteRaw(Invariant($"PDF/A ··········· {document.GetPdfAManager().Format.Name}"));
+                WriteRaw($"PDF/A ··········· {document.GetPdfAManager().Format}");
 
                 _stream.Position = _commentPosition + 7 * offset;
                 WriteRaw(Invariant($"Embedded files ·· {document.GetEmbeddedFilesManager().FileCount}"));
 
                 _stream.Position = _commentPosition + 8 * offset;
-                WriteRaw(Invariant($"Signature type ·· {document.GetSigningManager().SignatureType}"));
-
-                var sm = document.GetSecurityManager();
+                WriteRaw($"Signature type ·· {document.GetDigitalSignatureManager().SignatureType}");
 
                 _stream.Position = _commentPosition + 9 * offset;
-                WriteRaw(Invariant($"Encryption type · {sm.EncryptionType}"));
+                WriteRaw($"Encryption type · {SecurityManager.GetEncryptionTypeString(document)}");
 
                 _stream.Position = _commentPosition + 10 * offset;
-                WriteRaw(Invariant($"User password ··· {sm.UserPassword}"));
+                var userPassword = SecurityManager.GetUserPassword(document);
+                if (String.IsNullOrEmpty(userPassword))
+                    WriteRaw("User password ··· «not set»");
+                else
+                    WriteRaw($"User password ··· {SecurityManager.GetUserPassword(document)}");
 
                 _stream.Position = _commentPosition + 11 * offset;
-                WriteRaw(Invariant($"Owner password ·· {sm.OwnerPassword}"));
-
-                //“” „“ ’ ‘’ ‚‘ »« ›‹ –
-                //· × ² ³ ½ € † …
-                //✔ ✘ ↯ ± − × ÷ ⋅ √ ≠ ≤ ≥ ≡
-                //® © ← ↑ → ↓ ↔ ↕ ∅
-                //✔⇒
+                var ownerPassword = SecurityManager.GetOwnerPassword(document);
+                if (String.IsNullOrEmpty(ownerPassword))
+                    WriteRaw("Owner password ·· «not set»");
+                else
+                    WriteRaw($"Owner password ·· {ownerPassword}");
             }
         }
 
@@ -762,7 +758,7 @@ namespace PdfSharp.Pdf.IO
         /// Writes a space depending on the category of the last character.
         /// </summary>
         /// <param name="cat"></param>
-        void WriteSeparator(CharCat cat)
+        internal void WriteSeparator(CharCat cat)
         {
             if (IsCompactLayout)
             {
@@ -826,7 +822,7 @@ namespace PdfSharp.Pdf.IO
             return CharCat.Character;
         }
 
-        enum CharCat
+        internal enum CharCat
         {
             /// <summary>
             /// A LF character.
@@ -866,13 +862,14 @@ namespace PdfSharp.Pdf.IO
 
         internal PdfStandardSecurityHandler? EffectiveSecurityHandler { get; set; }
 
-        class StackItem(PdfObject value, int childItemCount)
+        internal class StackItem(PdfObject value, int childItemCount)
         {
             public readonly PdfObject Object = value;
             public readonly int ChildItemCount = childItemCount;
             public bool HasStream;
         }
 
+        internal List<StackItem> Stack => _stack;
         readonly List<StackItem> _stack = [];
         int _commentPosition;
     }

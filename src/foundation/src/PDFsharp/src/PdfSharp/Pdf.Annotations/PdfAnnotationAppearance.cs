@@ -62,8 +62,7 @@ namespace PdfSharp.Pdf.Annotations
                 var keys = dict.Elements.Keys;
                 foreach (var key in keys)
                 {
-                    //if (dict.Elements[key] is PdfDictionary stream && PdfFormXObject.IsFormXObject(stream))
-                    if (dict.Elements.GetValue(key) is PdfDictionary stream && PdfFormXObject.IsFormXObject(stream)) // #US373
+                    if (dict.Elements.GetValue(key) is PdfDictionary stream && PdfFormXObject.IsFormXObject(stream))
                     {
                         Transform(key, stream);
                     }

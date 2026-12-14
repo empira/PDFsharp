@@ -20,21 +20,25 @@ namespace PdfSharp.Snippets.Drawing
                 return;
             //Cleanroom = true;
 
-#if !GDI && !WPF
+#if CORE
             var fontSourceSymbol = XFontSource.CreateFromFile("c:/Windows/Fonts/symbol.ttf");
-            var glyphTypefaceSymbol = new XGlyphTypeface(fontSourceSymbol);
+            //var glyphTypefaceSymbol = new XGlyphTypeface(fontSourceSymbol);
+            var glyphTypefaceSymbol = XGlyphTypeface.CreateFrom(fontSourceSymbol);
             var fontSymbol = new XFont(glyphTypefaceSymbol, 10);
 
             var fontSourceWindings = XFontSource.CreateFromFile("c:/Windows/Fonts/wingding.ttf");
-            var glyphTypefaceWindings = new XGlyphTypeface(fontSourceWindings);
+            //var glyphTypefaceWindings = new XGlyphTypeface(fontSourceWindings);
+            var glyphTypefaceWindings = XGlyphTypeface.CreateFrom(fontSourceWindings);
             var fontWindings = new XFont(glyphTypefaceWindings, 8);
 
             var fontSourceWindings2 = XFontSource.CreateFromFile("c:/Windows/Fonts/WINGDNG2.TTF");
-            var glyphTypefaceWindings2 = new XGlyphTypeface(fontSourceWindings2);
+            //var glyphTypefaceWindings2 = new XGlyphTypeface(fontSourceWindings2);
+            var glyphTypefaceWindings2 = XGlyphTypeface.CreateFrom(fontSourceWindings2);
             var fontWindings2 = new XFont(glyphTypefaceWindings2, 8);
 
             var fontSourceWindings3 = XFontSource.CreateFromFile("c:/Windows/Fonts/WINGDNG3.TTF");
-            var glyphTypefaceWindings3 = new XGlyphTypeface(fontSourceWindings3);
+            //var glyphTypefaceWindings3 = new XGlyphTypeface(fontSourceWindings3);
+            var glyphTypefaceWindings3 = XGlyphTypeface.CreateFrom(fontSourceWindings3);
             var fontWindings3 = new XFont(glyphTypefaceWindings3, 8);
 #else
             //var fontSourceSymbol = XFontSource.CreateFromFile("c:/Windows/Fonts/symbol.ttf");

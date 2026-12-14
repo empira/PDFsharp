@@ -39,7 +39,9 @@ namespace PdfSharp.Internal
 
         /// <summary>
         /// Calculates an Adler32 checksum combined with the buffer length
-        /// in a 64-bit unsigned integer.
+        /// in a 64-bit unsigned integer. This is done because a checksum
+        /// can be 0 if the buffer is 0 and PDFsharp uses 0 to identify an
+        /// uninitialized checksum.
         /// </summary>
         public static ulong CalcChecksum(byte[] buffer)
         {
@@ -47,7 +49,7 @@ namespace PdfSharp.Internal
                 throw new ArgumentNullException(nameof(buffer));
 
             const uint prime = 65521; // largest prime smaller than 65536
-            uint s1 = 0;
+            uint s1 = 1;
             uint s2 = 0;
             int length = buffer.Length;
             int offset = 0;

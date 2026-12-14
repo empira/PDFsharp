@@ -8,6 +8,8 @@ namespace PdfSharp
     /// </summary>
     public enum PageOrientation
     {
+        // -1 indicates that the value is not initialized.
+
         /// <summary>
         /// The default page orientation.
         /// The top and bottom width is less than or equal to the

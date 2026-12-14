@@ -95,7 +95,7 @@ namespace PdfSharp.Charting.Renderers
                 if (sri != null && sri.DataLabelRendererInfo != null)
                 {
                     int sectorIndex = 0;
-                    foreach (SectorRendererInfo sector in sri.PointRendererInfos)
+                    foreach (var sector in (SectorRendererInfo[])sri.PointRendererInfos)
                     {
                         // Determine output rectangle
                         double midAngle = sector.StartAngle + sector.SweepAngle / 2;

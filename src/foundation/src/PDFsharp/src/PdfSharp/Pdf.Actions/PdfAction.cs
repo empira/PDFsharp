@@ -41,7 +41,7 @@ namespace PdfSharp.Pdf.Actions
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal class Keys : KeysBase
+        public class Keys : KeysBase
         {
             // Reference 2.0: Table 196 — Entries common to all action dictionaries / Page 506
 

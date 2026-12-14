@@ -35,7 +35,7 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        public new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
             // ReSharper disable InconsistentNaming
 
@@ -115,7 +115,7 @@ namespace PdfSharp.Pdf.Annotations
             /// line.
             /// </summary>
             [KeyInfo(KeyType.Name | KeyType.Optional)]
-            public const string IT = "/IT";
+            public new const string IT = "/IT";
 
             /// <summary>
             /// (Optional; PDF 1.7) A non-negative number that shall represent the length of the leader

@@ -52,7 +52,7 @@ namespace PdfSharp.Quality
         }
 #endif
 
-        //#if NET/FX_CORE || WUI || DNC10
+        //#if NET/FX_CORE || DNC10
         //        static async Task<string> SaveAndShowDocumentAsync(PdfDocument document, string filenameTag)
         //        {
         //            // Save the PDF document...
@@ -64,8 +64,8 @@ namespace PdfSharp.Quality
         //        }
         //#endif
 
-        //#if true && (CORE || GDI || WPF || WUI)
-        //#if true && (NET/FX_CORE || WUI)
+        //#if true && (CORE || GDI || WPF)
+        //#if true && (NET/FX_CORE)
         //        static async Task<string> SaveDocumentAsync(PdfDocument document, string filenameTag)
         //        {
         //            var filename = String.Format("{0:N}_{1}_tempfile.pdf", Guid.NewGuid(), filenameTag);

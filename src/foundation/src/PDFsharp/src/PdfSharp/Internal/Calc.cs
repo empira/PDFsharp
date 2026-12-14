@@ -17,7 +17,7 @@ namespace PdfSharp.Internal
         /// <summary>
         /// Degree to radiant factor.
         /// </summary>
-        public static double Deg2Rad => Math.PI / 180;
+        public const double Deg2Rad = Math.PI / 180;
 
         /// <summary>
         /// Get page size in point from specified PageSize.

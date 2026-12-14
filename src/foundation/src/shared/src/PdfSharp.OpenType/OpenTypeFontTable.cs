@@ -1,7 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+//#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
 
 namespace PdfSharp.Internal.OpenType
 {
@@ -10,7 +10,10 @@ namespace PdfSharp.Internal.OpenType
     /// </summary>
     public class OpenTypeFontTable : ICloneable
     {
-        protected OpenTypeFontTable(OpenTypeFontFace? fontData, string tag)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="OpenTypeFontTable"/> class.
+        /// </summary>
+        protected OpenTypeFontTable(OpenTypeFont? fontData, string tag)
         {
             FontData = fontData;
             if (fontData != null && fontData.TableDictionary.ContainsKey(tag))
@@ -25,6 +28,9 @@ namespace PdfSharp.Internal.OpenType
         /// </summary>
         public object Clone() => DeepCopy();
 
+        /// <summary>
+        /// Creates a copy of this instance.
+        /// </summary>
         protected virtual OpenTypeFontTable DeepCopy()
         {
             var fontTable = (OpenTypeFontTable)MemberwiseClone();
@@ -36,14 +42,15 @@ namespace PdfSharp.Internal.OpenType
         /// <summary>
         /// Gets the font image the table belongs to.
         /// </summary>
-        public OpenTypeFontFace? FontData
+        public OpenTypeFont? FontData
 #if DEBUG__
         { get; set; }
 #endif
             = null; //  => FontData;
 
-        //internal OpenTypeFontFace? FontData = null!;
-
+        /// <summary>
+        /// The directory entry of this instance.
+        /// </summary>
         public TableDirectoryEntry DirectoryEntry;
 
         /// <summary>

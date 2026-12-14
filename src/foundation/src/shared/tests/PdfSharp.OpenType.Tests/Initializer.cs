@@ -3,7 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
-namespace PdfSharp.OpenType.Test
+namespace PdfSharp.OpenType.Tests
 {
     public static class Initializer
     {

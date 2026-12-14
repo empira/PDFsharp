@@ -168,9 +168,10 @@ namespace PdfSharp.Pdf.Filters
                 //    Crypt = new Crypt();
                 //  return Crypt;
 
-
                 case PdfFilterNames.RunLengthDecode:
                 case PdfFilterNames.RunLengthDecodeAbbreviation:
+                    return _runLengthDecode ??= new RunLengthDecode();
+
                 case PdfFilterNames.CcittFaxDecode:
                 case PdfFilterNames.CcittFaxDecodeAbbreviation:
                 case PdfFilterNames.Jbig2Decode:
@@ -211,7 +212,13 @@ namespace PdfSharp.Pdf.Filters
 
         static FlateDecode? _flateDecode;
 
-        //runLengthDecode
+        /// <summary>
+        /// Gets the filter singleton.
+        /// </summary>
+        public static RunLengthDecode RunLengthDecode => _runLengthDecode ??= new();
+
+        static RunLengthDecode? _runLengthDecode;
+
         //ccittFaxDecode
         //jbig2Decode
 
@@ -268,22 +275,58 @@ namespace PdfSharp.Pdf.Filters
         {
             byte[]? result = null;
 
-            // #US373.
-//            // TODO Make sure Decode is never called with a reference.
-//#if true
-//            PdfReference.Dereference(ref filterItem);
-//#else
-//            if (filterItem is PdfReference iref)
-//            {
-//                Debug.Assert(iref.Value != null, "Indirect /Filter value is null");
-//                filterItem = iref.Value;
-//            }
-//#endif
+#if true
+            decodeParms = NormalizeDecodeParms(decodeParms);
 
-//            // TODO Make sure Decode is never called with a reference.
-//            if (decodeParms is not null)
-//                PdfReference.Dereference(ref decodeParms);
+            // Some producers do not obey the specification and mix the single value and the array
+            // form of /Filter and /DecodeParms. Unwrap single element arrays so that such files
+            // can still be processed.
+            if (filterItem is PdfArray { Elements.Count: 1 } singleFilterArray)
+            {
+                var singleFilter = singleFilterArray.Elements[0];
+                PdfReference.Dereference(ref singleFilter);
+                if (singleFilter is PdfName)
+                    filterItem = singleFilter;
+            }
+            if (decodeParms is PdfArray { Elements.Count: 1 } singleParmsArray && filterItem is PdfName)
+                decodeParms = NormalizeDecodeParms(singleParmsArray.Elements[0]);
 
+            if (filterItem is PdfName)
+            {
+                // A /DecodeParms array that does not belong to a single filter is ignored.
+                var filter = GetFilter(filterItem.ToString()!);
+                if (filter != null!)
+                    result = filter.Decode(data, new FilterParms(decodeParms as PdfDictionary));
+            }
+            else if (filterItem is PdfArray itemArray)
+            {
+                var decodeArray = decodeParms as PdfArray;
+                // Parameters that are not an array cannot be assigned to the filters of an array.
+                // Decoding without them would silently produce wrong data - a /Predictor that is
+                // never applied, for instance - so return the data unmodified.
+                if (decodeParms != null && decodeArray == null)
+                    return data;
+                // Array length of filter and decode parms should match. If they don’t, return data unmodified.
+                if (decodeArray != null && decodeArray.Elements.Count != itemArray.Elements.Count)
+                    return data;
+                for (var i = 0; i < itemArray.Elements.Count; i++)
+                {
+                    var item = itemArray.Elements[i];
+                    var parms = decodeArray?.Elements[i];
+                    data = Decode(data, item, parms);
+                }
+                result = data;
+            }
+            else
+            {
+                // Neither a name nor an array: the /Filter entry is broken (e.g. an unresolvable
+                // indirect reference). Return the data unmodified instead of throwing, so that
+                // the caller can decide how to deal with the stream.
+                return data;
+            }
+            return result ?? data;
+#else
+// DELETE 2026-12-31
             if (filterItem is PdfName && decodeParms is null or PdfDictionary)
             {
                 var filter = GetFilter(filterItem.ToString()!);
@@ -305,6 +348,21 @@ namespace PdfSharp.Pdf.Filters
                 result = data;
             }
             return result ?? NRT.ThrowOnNull<byte[]>();
+#endif
+        }
+
+        /// <summary>
+        /// Resolves indirect references and maps null objects to null so that /DecodeParms
+        /// can be checked by type.
+        /// </summary>
+        static PdfItem? NormalizeDecodeParms(PdfItem? decodeParms)
+        {
+            if (decodeParms is null or PdfNull)
+                return null;
+
+            var item = decodeParms;
+            PdfReference.Dereference(ref item);
+            return item is PdfNull ? null : item;
         }
 
         /// <summary>

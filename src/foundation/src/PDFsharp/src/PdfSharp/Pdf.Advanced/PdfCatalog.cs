@@ -3,10 +3,9 @@
 
 using PdfSharp.Pdf.IO;
 using PdfSharp.Pdf.Forms;
-using PdfSharp.Pdf.Metadata;
 using PdfSharp.Pdf.Structure;
 
-// v7.0.0 TODO review and cleanup
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Advanced
 {
@@ -274,7 +273,7 @@ namespace PdfSharp.Pdf.Advanced
             // Create outline objects.
             if (HasOutline && Outline is { Outlines.Count: > 0 } outline)
             {
-                if (!Elements.HasValue(Keys.PageMode)) // #US373 GetValue() not needed, just checking existence.
+                if (!Elements.HasValue(Keys.PageMode))
                     PageMode = PdfPageMode.UseOutlines;
                 outline.PrepareForSave();
             }
@@ -290,7 +289,7 @@ namespace PdfSharp.Pdf.Advanced
             //if (_outline != null && _outline.Outlines.Count > 0)
             if (HasOutline && Outline is { Outlines.Count: > 0 })
             {
-                if (!Elements.HasValue(Keys.PageMode)) // #US373 GetValue() not needed, just checking existence.
+                if (!Elements.HasValue(Keys.PageMode))
                     PageMode = PdfPageMode.UseOutlines;
             }
             base.WriteObject(writer);

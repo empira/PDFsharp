@@ -11,10 +11,9 @@ namespace PdfSharp.Internal.OpenType
             => "Error while parsing an OpenType font.";
     }
 
-
-    public struct OTColor
+    public struct OpenTypeColor
     {
-        public OTColor(uint argb)
+        public OpenTypeColor(uint argb)
         {
             A = (byte)((argb >> 24) & 0xff);
             R = (byte)((argb >> 16) & 0xff);
@@ -22,7 +21,7 @@ namespace PdfSharp.Internal.OpenType
             B = (byte)(argb & 0xff);
         }
 
-        public static OTColor FromArgb(byte alpha, byte red, byte green, byte blue)
+        public static OpenTypeColor FromArgb(byte alpha, byte red, byte green, byte blue)
         {
             return new((uint)(alpha << 24) | (uint)(red << 16) | (uint)(green << 8) | blue);
         }
@@ -36,30 +35,30 @@ namespace PdfSharp.Internal.OpenType
     }
 
 
-    /// <summary>
-    /// Specifies style information applied to text.
-    /// Note that this enum was named XFontStyle in PDFsharp versions prior to 6.0.
-    /// </summary>
-    [Flags]
-    public enum OTFontStyleHack // Same values as System.Drawing.FontStyle.
-    {
-        // Will be renamed to XGdiFontStyle or XWinFontStyle.
+    ///// <summary>
+    ///// Specifies style information applied to text.
+    ///// Note that this enum was named XFontStyle in PDFsharp versions prior to 6.0.
+    ///// </summary>
+    //[Flags]
+    //public enum OTFontStyleHack // Same values as System.Drawing.FontStyle.
+    //{
+    //    // Will be renamed to XGdiFontStyle or XWinFontStyle.
 
-        /// <summary>
-        /// Bold text.
-        /// </summary>
-        Bold = 1,
+    //    /// <summary>
+    //    /// Bold text.
+    //    /// </summary>
+    //    Bold = 1,
 
-        /// <summary>
-        /// Italic text.
-        /// </summary>
-        Italic = 2,
+    //    /// <summary>
+    //    /// Italic text.
+    //    /// </summary>
+    //    Italic = 2,
 
-        /// <summary>
-        /// Bold and italic text.
-        /// </summary>
-        BoldItalic = 3,
-    }
+    //    /// <summary>
+    //    /// Bold and italic text.
+    //    /// </summary>
+    //    BoldItalic = 3,
+    //}
 
     static class NRT
     {
@@ -84,19 +83,5 @@ namespace PdfSharp.Internal.OpenType
         public static TResult ThrowOnNull<TResult>(string? message = null)
             => throw new InvalidOperationException(message ?? $"'{typeof(TResult).Name}' must not be null here.");
     }
-
-    public enum OpenTypeFontEmbedding  // Keep in sync with PdfFontEmbedding.
-    {
-        /// <summary>
-        /// OpenType font files with TrueType outline are embedded as a font subset.
-        /// OpenType font files with PostScript outline are embedded as they are,
-        /// because PDFsharp cannot compute subsets from this type of font files.
-        /// </summary>
-        TryComputeSubset = 0,
-
-        /// <summary>
-        /// The font file is completely embedded. No subset is computed.
-        /// </summary>
-        EmbedCompleteFontFile = 1,
-    }
+   
 }

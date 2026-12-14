@@ -66,7 +66,7 @@ namespace PdfSharp.Pdf.Advanced
 
         internal string GetFontName(string idName, byte[] fontData, out PdfFont pdfFont)
         {
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             pdfFont = Document.FontTable.GetFont(idName, fontData);
             Debug.Assert(pdfFont != null);
             string name = Resources.AddFont(pdfFont);
@@ -83,7 +83,7 @@ namespace PdfSharp.Pdf.Advanced
         /// </summary>
         internal string GetImageName(XImage image)
         {
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             PdfImage pdfImage = Document.ImageTable.GetImage(image);
             Debug.Assert(pdfImage != null);
             string name = Resources.AddImage(pdfImage);

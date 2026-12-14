@@ -3,7 +3,7 @@
 
 using System.Runtime.CompilerServices;
 
-namespace PdfSharp.Fonts.Test
+namespace PdfSharp.Fonts.Tests
 {
     public static class Initializer
     {

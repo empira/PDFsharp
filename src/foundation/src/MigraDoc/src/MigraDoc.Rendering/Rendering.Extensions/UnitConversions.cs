@@ -3,7 +3,7 @@
 
 using MigraDoc.DocumentObjectModel;
 using PdfSharp.Drawing;
-#if PSGFX
+#if PSG
 using PdfSharp.Graphics;
 #endif
 using Unit = MigraDoc.DocumentObjectModel.Unit;
@@ -23,13 +23,13 @@ namespace MigraDoc.Rendering.Extensions
             var xGraphicsUnit = unit.Type.TryGetAsXGraphicsUnit();
             if (xGraphicsUnit != null)
             {
-#if PSGFX
-                return new XUnit((float_)unit.Value, (GraphicsUnit)xGraphicsUnit.Value);
+#if PSG
+                return new XUnit((float)unit.Value, (GraphicsUnit)xGraphicsUnit.Value);
 #else
-                return new XUnit((float_)unit.Value, xGraphicsUnit.Value);
+                return new XUnit((float)unit.Value, xGraphicsUnit.Value);
 #endif
             }
-            return XUnit.FromPoint((float_)unit.Point);
+            return XUnit.FromPoint((float)unit.Point);
         }
 
         static XGraphicsUnit? TryGetAsXGraphicsUnit(this UnitType unitType)
@@ -50,7 +50,7 @@ namespace MigraDoc.Rendering.Extensions
         /// </summary>
         public static Unit ToUnit(this XUnit xUnit)
         {
-#if !PSGFX
+#if !PSG
             var unitType = xUnit.Type.TryGetAsUnitType();
             if (unitType != null)
                 return new Unit(xUnit.Value, unitType.Value);

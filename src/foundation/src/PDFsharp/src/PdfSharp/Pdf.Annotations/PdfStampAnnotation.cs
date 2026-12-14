@@ -3,9 +3,7 @@
 
 using PdfSharp.Drawing;
 
-// v7.0.0 TODO review creator functions
-
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Annotations
 {
@@ -16,9 +14,13 @@ namespace PdfSharp.Pdf.Annotations
     {
         // Reference 2.0: 12.5.6.12  Rubber stamp annotations / Page 494
 
-        [Obsolete("PDFsharp 6.4: Use a constructor with a PDF document parameter.")]
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfStampAnnotation"/> class.
+        /// </summary>
+        /// <exception cref="NotImplementedException">Use a constructor with a PDF document parameter.</exception>
+        [Obsolete("Use a constructor with a PDF document parameter.")]
         public PdfStampAnnotation()
-            => throw new NotImplementedException("PDFsharp 6.4: Use a constructor with a PDF document parameter.");
+            => throw new NotImplementedException("Use a constructor with a PDF document parameter.");
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfStampAnnotation"/> class.
@@ -75,7 +77,7 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
             // Reference 2.0: Table 184 — Additional entries specific to a rubber stamp annotation / Page 494
 
@@ -103,7 +105,7 @@ namespace PdfSharp.Pdf.Annotations
             /// Default value: Stamp
             /// </summary>
             [KeyInfo(KeyType.Name | KeyType.Optional)]
-            public const string IT = "/IT";
+            public new const string IT = "/IT";
 
             // ReSharper restore InconsistentNaming
 

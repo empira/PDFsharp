@@ -151,8 +151,7 @@ namespace PdfSharp.Pdf.Attachments
             if (!String.IsNullOrEmpty(desc))
                 info.Description = desc;
 
-            //var @params = efs.Elements[PdfEmbeddedFileStream.Keys.Params].AsDictionary();
-            var @params = efs.Elements.GetDictionary(PdfEmbeddedFileStream.Keys.Params); // TODO #US373
+            var @params = efs.Elements.GetDictionary(PdfEmbeddedFileStream.Keys.Params);
             if (@params != null)  // TODO: StL: params is never null.
             {
                 if (@params.Elements.TryGetDateTime(PdfEmbeddedFileParameters.Keys.CreationDate, out var creationDate))

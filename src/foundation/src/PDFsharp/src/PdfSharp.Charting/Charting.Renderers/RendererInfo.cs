@@ -29,7 +29,7 @@ namespace PdfSharp.Charting.Renderers
         public virtual double X
         {
             get => _rect.X;
-            set => _rect.X = (float_)value;
+            set => _rect.X = (float)value;
         }
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace PdfSharp.Charting.Renderers
         public virtual double Y
         {
             get => _rect.Y;
-            set => _rect.Y = (float_)value;
+            set => _rect.Y = (float)value;
         }
 
         /// <summary>
@@ -47,7 +47,7 @@ namespace PdfSharp.Charting.Renderers
         public virtual double Width
         {
             get => _rect.Width;
-            set => _rect.Width = (float_)value;
+            set => _rect.Width = (float)value;
         }
 
         /// <summary>
@@ -56,7 +56,7 @@ namespace PdfSharp.Charting.Renderers
         public virtual double Height
         {
             get => _rect.Height;
-            set => _rect.Height = (float_)value;
+            set => _rect.Height = (float)value;
         }
 
         /// <summary>
@@ -303,7 +303,7 @@ namespace PdfSharp.Charting.Renderers
             set
             {
                 base.X = value;
-                InnerRect.X = (float_)value;
+                InnerRect.X = (float)value;
             }
         }
 
@@ -315,7 +315,7 @@ namespace PdfSharp.Charting.Renderers
             set
             {
                 base.Y = value;
-                InnerRect.Y = (float_)(value + LabelSize.Height / 2);
+                InnerRect.Y = (float)(value + LabelSize.Height / 2);
             }
         }
 
@@ -327,7 +327,7 @@ namespace PdfSharp.Charting.Renderers
             set
             {
                 base.Height = value;
-                InnerRect.Height = (float_)(value - (InnerRect.Y - Y));
+                InnerRect.Height = (float)(value - (InnerRect.Y - Y));
             }
         }
 
@@ -339,7 +339,7 @@ namespace PdfSharp.Charting.Renderers
             set
             {
                 base.Width = value;
-                InnerRect.Width = (float_)(value - LabelSize.Width / 2);
+                InnerRect.Width = (float)(value - LabelSize.Width / 2);
             }
         }
 

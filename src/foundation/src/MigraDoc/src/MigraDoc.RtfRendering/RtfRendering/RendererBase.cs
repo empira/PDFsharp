@@ -313,13 +313,13 @@ namespace MigraDoc.RtfRendering
         /// <summary>
         /// Typed version of GetValueAsIntended.
         /// </summary>
-        protected virtual T? GetValueAsIntended2<T>(string valueName)  // TODO_OLD Use this?
+        protected virtual T? GetValueAsIntended<T>(string valueName)  // TODO_OLD Use this?
         {
             return (T?)_docObject.GetValue(valueName, GV.GetNull);
         }
 
         /// <summary>
-        /// Renders the given Unit as control / value pair of the given RTF control in the given RTF unit, optionally with a star.
+        /// Renders the given Unit as control / value a pair of the given RTF control in the given RTF unit, optionally with a star.
         /// </summary>
         protected void RenderUnit(string rtfControl, Unit value, RtfUnit rtfUnit = RtfUnit.Twips, bool withStar = false)
         {

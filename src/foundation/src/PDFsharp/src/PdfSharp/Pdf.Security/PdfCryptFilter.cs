@@ -229,7 +229,10 @@ namespace PdfSharp.Pdf.Security
 #endif
         }
 
-        CryptFilterMethod GetCryptFilterMethod()
+        /// <summary>
+        /// Returns the method to use to encrypt and decrypt data.
+        /// </summary>
+        public CryptFilterMethod GetCryptFilterMethod()
         {
 #if NET8_0_OR_GREATER
             _cryptFilterMethod ??= Enum.Parse<CryptFilterMethod>(Name.RemoveSlash(Elements.GetName(Keys.CFM)));

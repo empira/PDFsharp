@@ -525,10 +525,10 @@ namespace PdfSharp.Drawing.Pdf
 #if CORE
             renderer.AppendPath(clipPath.CorePath);
 #endif
-#if GDI && !WPF
+#if GDI
             renderer.AppendPath(clipPath.GdipPath);
 #endif
-#if WPF && !GDI
+#if WPF
             renderer.AppendPath(clipPath.PathGeometry);
 #endif
 #if WPF && GDI

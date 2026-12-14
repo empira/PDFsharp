@@ -42,7 +42,7 @@ namespace PdfSharp.Pdf.Forms
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal class Keys : KeysBase
+        public class Keys : KeysBase
         {
             // Reference 2.0: Table 224 — Entries in the interactive form dictionary / Page 529
 

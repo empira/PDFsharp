@@ -31,9 +31,6 @@ using System.Drawing;
 using System.Windows;
 using System.Windows.Media;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-#endif
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Internal;

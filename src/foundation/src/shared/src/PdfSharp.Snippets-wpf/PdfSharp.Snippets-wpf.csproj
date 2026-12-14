@@ -55,6 +55,7 @@
     <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\ExoticFontsDataHelper.cs" Link="Font\fontresolving\ExoticFontsDataHelper.cs" />
     <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\ExoticFontsFontResolver.cs" Link="Font\fontresolving\ExoticFontsFontResolver.cs" />
     <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\FailsafeFontResolver.cs" Link="Font\fontresolving\FailsafeFontResolver.cs" />
+    <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\FontRegistryFontsFontResolver.cs" Link="Font\fontresolving\FontRegistryFontsFontResolver.cs" />
     <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\FontResolver.cs" Link="Font\fontresolving\FontResolver.cs" />
     <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\SegoeWpFontResolver.cs" Link="Font\fontresolving\SegoeWpFontResolver.cs" />
     <Compile Include="..\PdfSharp.Snippets\Font\fontresolving\SomeTestFontResolvers.cs" Link="Font\fontresolving\SomeTestFontResolvers.cs" />
@@ -67,6 +68,7 @@
     <Compile Include="..\PdfSharp.Snippets\Font\selection\SimpleFont.cs" Link="Font\selection\SimpleFont.cs" />
     <Compile Include="..\PdfSharp.Snippets\IO\creation\PdfFileCreator.cs" Link="IO\creation\PdfFileCreator.cs" />
     <Compile Include="..\PdfSharp.Snippets\IO\security\Passwords.cs" Link="IO\security\Passwords.cs" />
+    <Compile Include="..\PdfSharp.Snippets\Pangrams.cs" Link="Pangrams.cs" />
     <Compile Include="..\PdfSharp.Snippets\Pdf\annotations\LinkAnnotations.cs" Link="Pdf\annotations\LinkAnnotations.cs" />
     <Compile Include="..\PdfSharp.Snippets\Pdf\signatures\BouncyCastleSigner.cs" Link="Pdf\signatures\BouncyCastleSigner.cs" />
   </ItemGroup>

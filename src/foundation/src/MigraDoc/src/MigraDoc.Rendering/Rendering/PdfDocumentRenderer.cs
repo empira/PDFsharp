@@ -6,11 +6,9 @@ using PdfSharp.Pdf;
 using PdfSharp.Drawing;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.Rendering.Internals;
-#if PSGFX
+#if PSG
 using PdfSharp.Graphics.Pdf;
 using PdfSharp.Graphics.Pdf.Media;
-
-#else
 #endif
 
 namespace MigraDoc.Rendering
@@ -212,7 +210,7 @@ namespace MigraDoc.Rendering
             {
                 var pdfPage = _pdfDocument.AddPage();
                 var pageInfo = DocumentRenderer.FormattedDocument.GetPageInfo(pageNr);
-#if PSGFX
+#if PSG
                 pdfPage.Width = PdfSharp.Drawing.XUnit.FromPoint(pageInfo.Width);
                 pdfPage.Height = PdfSharp.Drawing.XUnit.FromPoint(pageInfo.Height);
 #else
@@ -221,16 +219,29 @@ namespace MigraDoc.Rendering
 #endif
                 pdfPage.Orientation = pageInfo.Orientation;
 
-#if PSGFX
+#if PSG
+#if PSGX
+                var pageVisual = PdfPageVisual.FromPdfPage(pdfPage);
+                var drawingContext = pageVisual.RenderOpen();
+                var gfx = new PsgXGraphics(pageVisual, drawingContext);
+#else
                 var pageVisual = PdfPageVisual.FromPdfPage(pdfPage);
                 var gfx = pageVisual.RenderOpen();
+#endif
 #else
                 using var gfx = XGraphics.FromPdfPage(pdfPage);
 #endif
                 DocumentRenderer.RenderPage(gfx, pageNr);
-#if PSGFX
-                // DrawingContext must be closed.
-                gfx.Close();
+                //#if PSG
+                //                // DrawingContext must be closed.
+                //#if PSGX
+                //                drawingContext.Close();
+                //#else
+                //gfx.Close();
+                //#endif
+                //#endif
+#if PSG
+                gfx.Close();  // DrawingContext must be closed.
 #endif
             }
         }

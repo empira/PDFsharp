@@ -17,12 +17,6 @@ using SysRect = System.Windows.Rect;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfLinearGradientBrush = System.Windows.Media.LinearGradientBrush;
 #endif
-#if WUI
-using Windows.UI;
-using Windows.UI.Xaml.Media;
-using Microsoft.Graphics.Canvas;
-using Microsoft.Graphics.Canvas.Brushes;
-#endif
 
 // ReSharper disable RedundantNameQualifier because it is required for hybrid build
 
@@ -335,18 +329,6 @@ namespace PdfSharp.Drawing
             return brush;
         }
 #endif
-
-#if WUI
-        internal override ICanvasBrush RealizeCanvasBrush()
-        {
-            ICanvasBrush brush;
-
-            brush = new CanvasSolidColorBrush(CanvasDevice.GetSharedDevice(), Colors.RoyalBlue);
-
-            return brush;
-        }
-#endif
-
         //public Blend Blend { get; set; }
         //public bool GammaCorrection { get; set; }
         //public ColorBlend InterpolationColors { get; set; }

@@ -466,7 +466,7 @@ namespace PdfSharp.Internal.Imaging.Png.BigGustave
                 result[offset++] = (byte)(checksum >> 24);
                 result[offset++] = (byte)(checksum >> 16);
                 result[offset++] = (byte)(checksum >> 8);
-                result[offset] = (byte)(checksum >> 0);
+                result[offset] = (byte)checksum;
 
                 return result;
             }

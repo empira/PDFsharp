@@ -13,7 +13,7 @@ namespace MigraDoc.Rendering.ChartMapper
         {
             if (domFillFormat.Color.IsEmpty)
             {
-#if PSGFX
+#if PSG_
                 fillFormat.Color = PdfSharp.Graphics.Color.FromArgb(0, 0, 0, 0);
 #else
                 fillFormat.Color = XColor.Empty;

@@ -1,7 +1,6 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using System.Collections.Concurrent;
 using System.Text;
 using PdfSharp.Internal;
 using PdfSharp.Internal.Threading;
@@ -26,9 +25,13 @@ using WpfTypeface = System.Windows.Media.Typeface;
 
 namespace PdfSharp.Fonts
 {
-    /// <summary>
-    /// Provides functionality to map a typeface request to a physical font face.
-    /// </summary>
+     /// <summary>
+     /// Provides functionality to map XGraphics typeface request to a physical font face.
+     /// It implements the XGraphics font resolving.
+     /// Starting with PDFsharp 7 font resolving based on PdfSharp.OpenType.
+     /// PDFsharp Graphics does not use font resolvers but works together with XGraphics
+     /// in the same process.
+     /// </summary>
     static class FontFactory
     {
         /// <summary>
@@ -36,35 +39,46 @@ namespace PdfSharp.Fonts
         /// </summary>
         /// <param name="familyName">Name of the font family.</param>
         /// <param name="fontResolvingOptions">The font resolving options.</param>
-        /// <param name="typefaceKey">Typeface key if already known by caller, null otherwise.</param>
+        /// <param name="gTfKey">Typeface key if already known by caller, null otherwise.</param>
         /// <param name="useFallbackFontResolver">Use the fallback font resolver instead of regular one.</param>
         /// <returns>
         /// Information about the typeface, or null if no typeface can be found.
         /// </returns>
-        public static FontResolverInfo? ResolveTypeface(string familyName, FontResolvingOptions fontResolvingOptions, string typefaceKey, bool useFallbackFontResolver)
+        public static FontResolverInfo? ResolveTypeface(string familyName, FontResolvingOptions fontResolvingOptions, string? gTfKey, bool useFallbackFontResolver)
         {
-            if (String.IsNullOrEmpty(typefaceKey))
-                typefaceKey = XGlyphTypeface.ComputeGtfKey(familyName, fontResolvingOptions);
+#if DEBUG
+            if (GlobalFontSettings.NoFontResolvers)
+                throw new NotSupportedException("Must not come here.");
+
+            if (familyName.StartsWith("Lucida"))
+                _ = typeof(int);
+#endif
+            if (String.IsNullOrEmpty(gTfKey))
+                gTfKey = XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, fontResolvingOptions);
 
             try
             {
-                var fontResolverInfosByName = PsGlobals.Global.Fonts.FontResolverInfosByName;
-                var fontSourcesByName = PsGlobals.Global.Fonts.FontSourcesByName;
+                var fontResolverInfosCache = PsGlobals.Global.Fonts.PsFontResolverInfoCache;
 
                 Locks.EnterFontManagement();
-                // Was this typeface requested before?
-                if (fontResolverInfosByName.TryGetValue(typefaceKey, out var fontResolverInfo))
+
+                // Was this typeface key requested before?
+                if (fontResolverInfosCache.TryGetFontResolverInfo(gTfKey, out var fontResolverInfo))
                     return fontResolverInfo;
 
                 // Case: This typeface was not yet resolved before.
 
                 // Choose the font resolver to invoke.
-                IFontResolver? fontResolver;
-                if (useFallbackFontResolver)
+                IFontResolverMarker? fontResolver;
+                if (!useFallbackFontResolver)
+                {
+                    // Use regular font resolver if one is set.
+                    fontResolver = GlobalFontSettings.FontResolver;
+                }
+                else
                 {
                     // Use fallback font resolver if one is set.
                     fontResolver = GlobalFontSettings.FallbackFontResolver;
-
                     if (fontResolver != null)
                     {
                         // Set a flag to prevent the case that a font resolver used as fall back font resolver
@@ -72,34 +86,36 @@ namespace PdfSharp.Fonts
                         _fallbackFontResolverInvoked = true;
                     }
                 }
-                else
-                {
-                    // Use regular font resolver if one is set.
-                    fontResolver = GlobalFontSettings.FontResolver;
-                }
 
+                // Is there a custom font resolver?
                 if (fontResolver != null)
                 {
                     // Case: Use custom font resolver.
-                    fontResolverInfo = fontResolver.ResolveTypeface(familyName, fontResolvingOptions.IsBold,
-                        fontResolvingOptions.IsItalic);
+                    //fontResolverInfo = fontResolver.ResolveTypeface(familyName, fontResolvingOptions.IsBold, fontResolvingOptions.IsItalic);
+                    fontResolverInfo = fontResolver switch
+                    {
+                        IFontResolver fontResolver1 => fontResolver1.ResolveTypeface(familyName, fontResolvingOptions.IsBold, fontResolvingOptions.IsItalic),
+                        IFontResolver2 fontResolver2 => fontResolver2.ResolveTypeface(familyName, XFontStyles.Normal, XFontWeights.Normal, XFontStretches.Normal), // TODO
+                        _ => throw new ArgumentOutOfRangeException(nameof(fontResolver))
+                    };
+
 
                     // If resolved by custom font resolver register info and font source.
-                    // If the custom font resolver calls the platform font resolver registration is already done.
+                    // If the custom font resolver implementations calls the platform font resolver the registration is already done.
                     if (fontResolverInfo != null && fontResolverInfo is not PlatformFontResolverInfo)
                     {
-                        RegisterResolverResult(fontResolver, familyName, fontResolvingOptions, fontResolverInfo, typefaceKey);
+                        RegisterResolverResult(fontResolver, familyName, fontResolvingOptions, fontResolverInfo, gTfKey);
                     }
                 }
                 else
                 {
                     // Case: There was no custom font resolver set.
-                    // Use platform font resolver.
-                    // If it was successful resolver info and font source are cached
-                    // automatically by PlatformFontResolver.ResolveTypeface.
+                    // Use platform font resolver except we are already in the case a fallback font resolver is used.
                     if (!useFallbackFontResolver)
                     {
-                        fontResolverInfo = PlatformFontResolver.ResolveTypeface(familyName, fontResolvingOptions, typefaceKey);
+                        // If it was successful resolver info and font source are cached
+                        // automatically by PlatformFontResolver.ResolveTypeface.
+                        fontResolverInfo = PlatformFontResolver.ResolveTypeface(familyName, fontResolvingOptions, gTfKey);
                     }
                 }
 
@@ -122,17 +138,21 @@ namespace PdfSharp.Fonts
         static bool _fallbackFontResolverInvoked; // Save to be static declaration.
 
         /// <summary>
-        /// Register resolver info and font source for a custom font resolver .
+        /// Register resolver info and font source for a custom font resolver.
         /// </summary>
         /// <param name="fontResolver"></param>
         /// <param name="familyName"></param>
         /// <param name="fontResolvingOptions"></param>
         /// <param name="fontResolverInfo"></param>
-        /// <param name="typefaceKey"></param>
+        /// <param name="xGlyphTypefaceKey"></param>
         /// <exception cref="InvalidOperationException"></exception>
-        internal static void RegisterResolverResult(IFontResolver fontResolver, string familyName, FontResolvingOptions fontResolvingOptions,
-            FontResolverInfo fontResolverInfo, string typefaceKey)
+        internal static void RegisterResolverResult(IFontResolverMarker fontResolver, string familyName, FontResolvingOptions fontResolvingOptions,
+            FontResolverInfo fontResolverInfo, string xGlyphTypefaceKey)
         {
+#if DEBUG
+            if (GlobalFontSettings.NoFontResolvers)
+                throw new NotSupportedException("Must not come here.");
+#endif
 #if CORE && DEBUG
             // Should be true in one of the following cases.
             // a) Core build and no custom font resolver is set.
@@ -143,34 +163,39 @@ namespace PdfSharp.Fonts
 #endif
             try
             {
-                var fontResolverInfosByName = PsGlobals.Global.Fonts.FontResolverInfosByName;
-                var fontSourcesByName = PsGlobals.Global.Fonts.FontSourcesByName;
+                var fontResolverInfoCache = PsGlobals.Global.Fonts.PsFontResolverInfoCache;
+                var fontSourceCache = PsGlobals.Global.Fonts.PSFontSourceCache;
 
                 Locks.EnterFontManagement();
 
                 // OverrideStyleSimulations is true only for internal quality tests.
-                // With this code we can simulate bold and/or italic for a font face even if
-                // a native font face exists. This is done only vor internal testing.
+                // With this code we can force to simulate bold and/or italic for a font even if
+                // a native font face with this style exists. This is useful only vor unit testing.
                 if (fontResolvingOptions.OverrideStyleSimulations)
                 {
-                    // Override style simulation returned by CFR or OSFR.
+                    // Override style simulation returned by CFR or PFR.
                     // We do not create a new object here to preserve the fact that the font resolver info
                     // comes from a platform font resolver.
                     fontResolverInfo.MustSimulateBold = fontResolvingOptions.MustSimulateBold;
                     fontResolverInfo.MustSimulateItalic = fontResolvingOptions.MustSimulateItalic;
-                    //fontResolverInfo = new FontResolverInfo(fontResolverInfo.FaceName, fontResolvingOptions.MustSimulateBold, fontResolvingOptions.MustSimulateItalic, fontResolverInfo.CollectionNumber);
+                    // TODO What about the Key? Recalculate?
+                }
+                else
+                {
+                    // Update style simulations.
+                    fontResolvingOptions.SetStyleSimulations(fontResolverInfo.MustSimulateBold, fontResolverInfo.MustSimulateItalic);
                 }
 
-                // The typeface key was never resolved before, because otherwise we would not come here.
-                // But it is possible that it was mapped to the same resolver info as another typeface earlier.
-                string resolverInfoKey = fontResolverInfo.Key;
-                if (fontResolverInfosByName.TryGetValue(resolverInfoKey, out var existingFontResolverInfo))
+                // TODO review this 
+                // The resolver face name was never resolved before, because otherwise we would not come here.
+                // But it is possible that it was mapped to the same face name for as another typeface earlier.
+                if (fontResolverInfoCache.TryGetFontResolverInfo(fontResolverInfo.Key, out var existingFontResolverInfo))
                 {
                     // Case: A new typeface was resolved to the same info as a previous one.
                     // Discard new object and reuse previous one.
                     fontResolverInfo = existingFontResolverInfo;
                     // Associate existing resolver info with the new typeface key.
-                    fontResolverInfosByName.TryAdd(typefaceKey, fontResolverInfo);
+                    fontResolverInfoCache.TryAddFontResolverInfo(xGlyphTypefaceKey, fontResolverInfo);
 #if DEBUG_
                     // The font source should exist.
                     Debug.Assert(fontResolverInfosByName.ContainsKey(fontResolverInfo.FaceName));
@@ -181,16 +206,18 @@ namespace PdfSharp.Fonts
                     // Case: No such font resolver info exists.
                     // Add typeface key to fontResolverInfosByName.
                     // Thereby resolving a typeface with the same key is not needed anymore.
-                    fontResolverInfosByName.TryAdd(typefaceKey, fontResolverInfo); // Map TFK immediately to FRI.
+                    fontResolverInfoCache.TryAddFontResolverInfo(xGlyphTypefaceKey, fontResolverInfo); // Map TFK immediately to FRI.
+
                     // Add resolver info key to fontResolverInfosByName.
                     // Thereby a typeface with the same resolver info as a previous one is not cached twice.
-                    fontResolverInfosByName.TryAdd(resolverInfoKey, fontResolverInfo);
+                    fontResolverInfoCache.TryAddFontResolverInfo(fontResolverInfo.Key, fontResolverInfo);
 
                     // Create font source if it does not yet exist.
                     // The face name is considered to be unique. So check if it already exists.
                     // Note that different resolver infos may map to the same font face because
                     // of style simulation.
-                    if (fontSourcesByName.TryGetValue(fontResolverInfo.FaceName, out _))
+                    //if (fontSourcesByName.TryGetValue(fontResolverInfo.FaceName, out _))
+                    if (fontSourceCache.TryGetFontSource(fontResolverInfo.FaceName, out var fontSource))
                     {
                         // Case: The font source exists, because a previous font resolver info comes
                         // with the same face name, but was different in style simulation flags.
@@ -198,10 +225,17 @@ namespace PdfSharp.Fonts
                     }
                     else
                     {
-                        // Case: Get font from custom font resolver and create font source.
-                        byte[]? bytes = fontResolver.GetFont(fontResolverInfo.FaceName);
+                        // Case: Get font bytes from custom font resolver and create font source.
+                        byte[]? bytes = fontResolver switch
+                        {
+                            IFontResolver fontResolver1 => fontResolver1.GetFont(fontResolverInfo.FaceName),
+                            IFontResolver2 fontResolver2 => fontResolver2.GetFont(fontResolverInfo.FaceName).ToArray(),
+                            _ => throw new ArgumentOutOfRangeException(nameof(fontResolver))
+                        };
+
                         if (bytes == null || bytes.Length == 0)
                         {
+                            // Throw exception if font resolver provides no bytes for it own face name.
                             var message =
                                 $"The custom font resolver '{fontResolver.GetType().FullName}' resolved for typeface '{familyName}" +
                                 $"{(fontResolvingOptions.IsItalic ? " italic" : "")}{(fontResolvingOptions.IsBold ? " bold" : "")}' " +
@@ -213,13 +247,24 @@ namespace PdfSharp.Fonts
 
                         // Create a new font source if no such one exists. It can already exist if a
                         // custom font resolver returns the same bytes for more than one face name.
-                        var fontSource = XFontSource.GetOrCreateFrom(bytes);
+                        fontSource = XFontSource.GetOrCreateFrom(bytes);
 
                         // Add font source’s font resolver name if it is different to the face key.
-                        if (String.Compare(fontResolverInfo.FaceName, fontSource.FontFaceKey,
+                        if (String.Compare(fontResolverInfo.FaceName, fontSource.Key,
                                 StringComparison.OrdinalIgnoreCase) != 0)
-                            fontSourcesByName.TryAdd(fontResolverInfo.FaceName, fontSource);
+                        {
+                            string xgtKey = XGlyphTypeface.ComputeGlyphTypefaceKey(fontResolverInfo.FaceName, fontResolvingOptions);
+                            fontSourceCache.TryAddFontSource(fontResolverInfo.FaceName, fontSource);
+                        }
                     }
+
+                    var fam = familyName;
+                    var key = xGlyphTypefaceKey;
+                    Debug.Assert(key.StartsWith(fam));
+                    //if (fam != fontSource.OTFont.FontDescriptor.SubfamilyName)
+                    //{
+                    //    // var xxx = new OpenTypeFontDescriptor(fontFace, )
+                    //}
                 }
             }
             finally { Locks.ExitFontManagement(); }
@@ -227,42 +272,36 @@ namespace PdfSharp.Fonts
 
         // ========== FontResolverInfo ==========
 
-        public static bool TryGetFontResolverInfoByTypefaceKey(string typeFaceKey, [MaybeNullWhen(false)] out FontResolverInfo info)
+        internal static void CacheFontResolverInfo(string typefaceKey, FontResolverInfo fontResolverInfo/*, FontResolvingOptions fontResolvingOptions*/)
         {
-            return PsGlobals.Global.Fonts.FontResolverInfosByName.TryGetValue(typeFaceKey, out info);
-        }
-
-        internal static void CacheFontResolverInfo(string typefaceKey, FontResolverInfo fontResolverInfo)
-        {
-            var fontResolverInfosByName = PsGlobals.Global.Fonts.FontResolverInfosByName;
+#if DEBUG
+            if (GlobalFontSettings.NoFontResolvers)
+                throw new NotSupportedException("Must not come here.");
+#endif
+            var fontResolverInfosBCache = PsGlobals.Global.Fonts.PsFontResolverInfoCache;
             // Check whether identical font is already registered.
-            if (fontResolverInfosByName.TryGetValue(typefaceKey, out _))
+            if (fontResolverInfosBCache.TryGetFontResolverInfo(typefaceKey, out _))
             {
                 // Should never come here.
                 throw new InvalidOperationException($"A font file with different content already exists with the specified face name '{typefaceKey}'.");
             }
-            if (fontResolverInfosByName.TryGetValue(fontResolverInfo.Key, out _))
+
+            if (fontResolverInfosBCache.TryGetFontResolverInfo(fontResolverInfo.Key, out _))
             {
                 // Should never come here.
                 throw new InvalidOperationException($"A font resolver already exists with the specified key '{fontResolverInfo.Key}'.");
             }
             // Add to both dictionaries.
-            fontResolverInfosByName.TryAdd(typefaceKey, fontResolverInfo);
-            fontResolverInfosByName.TryAdd(fontResolverInfo.Key, fontResolverInfo);
-        }
-
-        public static void CacheExistingFontSourceWithNewTypefaceKey(string typefaceKey, XFontSource fontSource)
-        {
-            try
-            {
-                Locks.EnterFontManagement();
-                PsGlobals.Global.Fonts.FontSourcesByName.TryAdd(typefaceKey, fontSource);
-            }
-            finally { Locks.ExitFontManagement(); }
+            fontResolverInfosBCache.TryAddFontResolverInfo(typefaceKey, fontResolverInfo);
+            fontResolverInfosBCache.TryAddFontResolverInfo(fontResolverInfo.Key, fontResolverInfo);
         }
 
         public static void CheckInvocationOfPlatformFontResolver()
         {
+#if DEBUG
+            if (GlobalFontSettings.NoFontResolvers)
+                throw new NotSupportedException("Must not come here.");
+#endif
             if (!Locks.IsFontManagementLookTaken())
                 throw new InvalidOperationException("You must not call PlatformFontResolver.ResolveTypeface if you are not calling from within a font resolver.");
 
@@ -275,9 +314,11 @@ namespace PdfSharp.Fonts
             try
             {
                 Locks.EnterFontManagement();
-                PsGlobals.Global.Fonts.FontResolverInfosByName.Clear();
-                PsGlobals.Global.Fonts.FontSourcesByName.Clear();
-                PsGlobals.Global.Fonts.FontSourcesByKey.Clear();
+                PsGlobals.Global.Fonts.FontResolverInfosByKey.Clear();
+                PsGlobals.Global.Fonts.PSFontSourcesByFaceName.Clear();
+                PsGlobals.Global.Fonts.PSFontSourcesByChecksum.Clear();
+                PsGlobals.Global.Fonts.PSGlyphTypefacesByKey.Clear();
+                PsGlobals.Global.Fonts.PSFontFamiliesByName.Clear();
 #if CORE
                 // Also requires a reset.
                 PlatformFontResolver.Reset();
@@ -289,45 +330,25 @@ namespace PdfSharp.Fonts
         internal static string GetFontCachesState()
         {
             var state = new StringBuilder();
-            string[] keys;
-            int count;
+            //int count;
 
-            // FontResolverInfo by name.
-            state.Append("====================\n");
-            state.Append("Font resolver info by name\n");
-            var keyCollection = PsGlobals.Global.Fonts.FontResolverInfosByName.Keys;
-            count = keyCollection.Count;
-            keys = new string[count];
-            keyCollection.CopyTo(keys, 0);
-            Array.Sort(keys, StringComparer.OrdinalIgnoreCase);
-            foreach (string key in keys)
-                state.AppendFormat("  {0}: {1}\n", key, PsGlobals.Global.Fonts.FontResolverInfosByName[key].DebuggerDisplay);
-            state.Append('\n');
+            var now = DateTimeOffset.Now;
+            state.Append(Invariant($"{now:s}\n"));
 
-            // FontSource by key.
-            state.Append("Font source by key and name\n");
-            var fontSourceKeys = PsGlobals.Global.Fonts.FontSourcesByKey.Keys;
-            count = fontSourceKeys.Count;
-            ulong[] ulKeys = new ulong[count];
-            fontSourceKeys.CopyTo(ulKeys, 0);
-            Array.Sort(ulKeys, (x, y) => x == y ? 0 : (x > y ? 1 : -1));
-            foreach (ulong ul in ulKeys)
-                state.AppendFormat("  {0}: {1}\n", ul, PsGlobals.Global.Fonts.FontSourcesByKey[ul].DebuggerDisplay);
-            var fontSourceNames = PsGlobals.Global.Fonts.FontSourcesByName.Keys;
-            count = fontSourceNames.Count;
-            keys = new string[count];
-            fontSourceNames.CopyTo(keys, 0);
-            Array.Sort(keys, StringComparer.OrdinalIgnoreCase);
-            foreach (string key in keys)
-                state.AppendFormat("  {0}: {1}\n", key, PsGlobals.Global.Fonts.FontSourcesByName[key].DebuggerDisplay);
-            state.Append("--------------------\n\n");
+            // Font resolver infos.
+            state.Append(PsGlobals.Global.Fonts.PsFontResolverInfoCache.GetFontResolverInfoCacheState());
 
-            // FontFamilyInternal by name.
-            state.Append(PsFontFamilyCache.GetCacheState());
+            // Font sources.
+            state.Append(PsGlobals.Global.Fonts.PSFontSourceCache.GetFontSourceCacheState());
+
             // XGlyphTypeface by name.
-            state.Append(PsGlyphTypefaceCache.GetCacheState());
-            // OpenTypeFontFace by name.
-            //state.Append(OpenTypeFontFaceCache.GetCacheState());
+            state.Append(PsGlobals.Global.Fonts.PSGlyphTypefaceCache.GetGlyphTypefaceCacheState());
+
+            // Font families (FontFamilyInternal) by name.
+            state.Append(PsGlobals.Global.Fonts.PSFontFamilyCache.GetFontFamilyCacheState());
+
+            // Append OpenType states.
+            state.Append(OtGlobals.Global.GetCacheState());
             return state.ToString();
         }
     }
@@ -339,13 +360,14 @@ namespace PdfSharp.Internal
 
     partial class PsGlobals
     {
-        partial class PsFontStorage
-        {
-            /// <summary>
-            /// Maps typeface key (TFK) to font resolver info (FRI) and
-            /// maps font resolver key to font resolver info.
-            /// </summary>
-            public readonly ConcurrentDictionary<string, FontResolverInfo> FontResolverInfosByName = new(StringComparer.Ordinal);
-        }
+        //partial class PsFontStorage
+        //{
+        //    /// <summary>
+        //    /// Maps font resolver key to font resolver info.
+        //    /// Key is GTfK.
+        //    /// </summary>
+        //    public readonly ConcurrentDictionary<string, FontResolverInfo> FontResolverInfosByName =
+        //        new(StringComparer.Ordinal);  // Not OrdinalIgnoreCase because of B/b and I/i.
+        //}
     }
 }

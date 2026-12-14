@@ -1,12 +1,10 @@
 // MigraDoc - Creating Documents on the Fly
 // See the LICENSE file in the solution root for more information.
 
-#define CACHE_FONTS_
-
 using PdfSharp.Drawing;
 using MigraDoc.DocumentObjectModel;
 
-// v7.0.0 REVIEW PSG
+// v7.0.0 Ready
 
 namespace MigraDoc.Rendering
 {
@@ -23,11 +21,13 @@ namespace MigraDoc.Rendering
         /// </summary>
         internal static XFont FontToXFont(Font font)
         {
-            // Check if both WeakReferences are still valid and point to the font we need.
-            if (_lastXFont != null && _lastFont != null &&
-                _lastFont.TryGetTarget(out var lastFont) && font == lastFont &&
-                _lastXFont.TryGetTarget(out var lastXFont))
-                return lastXFont;
+            // Check if WeakReference is still valid and points to the font we need.
+            if (_lastEntry != null &&
+                _lastEntry.TryGetTarget(out var lastEntry))
+            {
+                if (lastEntry.Font == font)
+                    return lastEntry.XFont;
+            }
 
             XFontStyleEx style = GetXStyle(font);
 #if DEBUG_
@@ -39,19 +39,26 @@ namespace MigraDoc.Rendering
 #if DEBUG_
             CreateFontCounter++;
 #endif
-            _lastFont = new(font);
-            _lastXFont = new(xFont);
-#if FORCE_MEMORYLEAK
-            _lastFont2 = font;
-#endif
+            _lastEntry =new(new(font, xFont));
             return xFont;
         }
 
-        static WeakReference<XFont>? _lastXFont;
-        static WeakReference<Font>? _lastFont;
-#if FORCE_MEMORYLEAK
-        static Font? _lastFont2;
-#endif
+        /// <summary>
+        /// The single-entry font cache.
+        /// </summary>
+        internal sealed class FontCacheEntry
+        {
+            internal FontCacheEntry(Font font, XFont xFont)
+            {
+                Font = font;
+                XFont = xFont;
+            }
+
+            internal readonly Font Font;
+            internal readonly XFont XFont;
+        }
+
+        static volatile WeakReference<FontCacheEntry>? _lastEntry;
 
         internal static XFontStyleEx GetXStyle(Font font)
         {
@@ -60,14 +67,20 @@ namespace MigraDoc.Rendering
                 style = font.Italic ? XFontStyleEx.BoldItalic : XFontStyleEx.Bold;
             else if (font.Italic)
                 style = XFontStyleEx.Italic;
-
             return style;
         }
 
         internal static XUnitPt GetDescent(XFont font)
         {
-#if PSGFX
+#if PSG  // TODO  XG should work
             var descent = (font.FontFace.Height - font.FontFace.Baseline) * font.Size;
+#if DEBUG
+            XUnitPt descent2 = font.Metrics.Descent;
+            var xxx = font.FontFamily.GetEmHeight(font.Style);
+            descent2 *= font.Size;
+            descent2 /= font.FontFamily.GetEmHeight(font.Style);
+            //Debug.Assert(descent == descent2);
+#endif
             return new(descent);
 #else
             XUnitPt descent = font.Metrics.Descent;
@@ -79,9 +92,15 @@ namespace MigraDoc.Rendering
 
         internal static XUnitPt GetAscent(XFont font)
         {
-#if PSGFX
-            var descent = font.FontFace.Baseline * font.Size;
-            return new(descent);
+#if PSG
+            var ascent = font.FontFace.Baseline * font.Size;
+#if DEBUG
+            XUnitPt ascent2 = font.Metrics.Ascent;
+            ascent2 *= font.Size;
+            ascent2 /= font.FontFamily.GetEmHeight(font.Style);
+            Debug.Assert(ascent == ascent2);
+#endif
+            return new(ascent);
 #else
             XUnitPt ascent = font.Metrics.Ascent;
             ascent *= font.Size;
@@ -92,7 +111,7 @@ namespace MigraDoc.Rendering
 
         internal static double GetSubSuperScaling(XFont font)
         {
-#if PSGFX
+#if PSG_
             return 0.8 * font.Size;  // TODO #PSG
 #else
             return 0.8 * GetAscent(font) / font.GetHeight();
@@ -101,18 +120,13 @@ namespace MigraDoc.Rendering
 
         internal static XFont ToSubSuperFont(XFont font)
         {
-#if PSGFX
-            double size = font.Size * GetSubSuperScaling(font);
-            return new XFont(font.FontFace.FamilyName, size, font.Style/*, font.PdfOptions*/);  // TODO #PSG
-#else
             double size = font.Size * GetSubSuperScaling(font);
             return new XFont(font.Name, size, font.Style, font.PdfOptions);
-#endif
         }
 
         internal static XBrush FontColorToXBrush(Font font)
         {
-#if PSGFX
+#if PSG_
             Debug.Assert(font.Document != null, "font.Document != null");
             return new XSolidBrush(ColorHelper.ToXColor(font.Color, font.Document.UseCmykColor));
 #else
@@ -124,29 +138,5 @@ namespace MigraDoc.Rendering
 #endif
 #endif
         }
-
-#if CACHE_FONTS || true_
-        static XFont XFontFromCache(Font font, bool unicode, PdfFontEmbedding fontEmbedding)
-        {
-            XFont xFont = null;
-
-            XPdfFontOptions options = null;
-            options = new XPdfFontOptions(fontEmbedding, unicode);
-            XFontStyleEx style = GetXStyle(font);
-            xFont = new XFont(font.Name, font.Size, style, options);
-
-            return xFont;
-        }
-
-        static string BuildSignature(Font font, bool unicode, PdfFontEmbedding fontEmbedding)
-        {
-            StringBuilder signature = new StringBuilder(128);
-            signature.Append(font.Name.ToLower());
-            signature.Append(font.Size.Point.ToString("##0.0"));
-            return signature.ToString();
-        }
-
-        static Hash_table fontCache = new Hash_table();
-#endif
     }
 }

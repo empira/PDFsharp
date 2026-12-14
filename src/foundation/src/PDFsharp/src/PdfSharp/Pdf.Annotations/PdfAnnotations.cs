@@ -2,10 +2,12 @@
 // See the LICENSE file in the solution root for more information.
 
 using System.Collections;
+using Microsoft.Extensions.Logging;
+using PdfSharp.Logging;
 using PdfSharp.Pdf.Forms;
 using PdfSharp.Pdf.Advanced;
 
-// v7.0.0 TODO review 
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Annotations
 {
@@ -132,18 +134,6 @@ namespace PdfSharp.Pdf.Annotations
                         annot.Elements[PdfAnnotation.Keys.P] = page;
                 }
             }
-            // DELETE
-            //var annots = page.Elements.GetArray(PdfPage.Keys.Annots);
-            //if (annots != null)
-            //{
-            //    int count = annots.Elements.Count;
-            //    for (int idx = 0; idx < count; idx++)
-            //    {
-            //        var annot = annots.Elements.GetDictionary(idx);
-            //        if (annot != null && annot.Elements.ContainsKey("/P"))
-            //            annot.Elements["/P"] = page.RequiredReference;
-            //    }
-            //}
         }
 
         /// <summary>
@@ -194,20 +184,32 @@ namespace PdfSharp.Pdf.Annotations
 
                             Debug.Assert(annot is not PdfFormField);
 
-                            if (annot != null)
+                            if (annot == null)
                             {
-                                Debug.Assert(annot.IsIndirect);
-
-                                var type = annot.GetType();
-                                if (type != typeof(PdfDictionary))
-                                    throw new InvalidOperationException("Not a dictionary???");
-
-                                PdfAnnotation.CreateAnnotation(annot);
+                                // An entry that is not a dictionary is not an annotation. Leave it
+                                // where it is: refusing the whole document over one bad entry would
+                                // cost the pages as well.
+                                PdfSharpLogHost.PdfReadingLogger.LogWarning(
+                                    "Entry {Index} of the /Annots array of the page with object number {PageId} is not a dictionary and is skipped.", idx, page.ObjectNumber);
+                                continue;
                             }
-                            else
+
+                            if (annot.GetType() != typeof(PdfDictionary))
                             {
-                                throw new InvalidOperationException("Not an annotation???");
+                                // Already transformed into some other type, so there is nothing left to do.
+                                PdfSharpLogHost.PdfReadingLogger.LogWarning(
+                                    "Entry {Index} of the /Annots array of the page with object number {PageId} is already a '{Type}' and is skipped.",
+                                    idx, page.ObjectNumber, annot.GetType().Name);
+                                continue;
                             }
+
+                            var annotation = PdfAnnotation.CreateAnnotation(annot);
+                            // For a direct annotation dictionary the type transformation leaves a dead
+                            // dictionary behind in the array. Put the created annotation in its place,
+                            // like the indexer of PdfAnnotations does. Indirect objects are updated via
+                            // their reference by the transformation itself.
+                            if (annots.Elements[idx] is not PdfReference)
+                                annots.Elements[idx] = annotation;
                         }
                     }
                 }

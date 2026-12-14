@@ -27,10 +27,5 @@ namespace PdfSharp.Drawing
         /// Renders using WPF.
         /// </summary>
         WPF = 3,
-
-        /// <summary>
-        /// Universal Windows Platform.
-        /// </summary>
-        WUI = 10,
     }
 }

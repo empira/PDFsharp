@@ -8,8 +8,6 @@ using PdfSharp.Pdf.Internal;
 
 // v7.0.0 TODO review creator functions
 
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
-
 namespace PdfSharp.Pdf.Annotations
 {
     // Just a hack to make MigraDoc work with this code.
@@ -32,9 +30,13 @@ namespace PdfSharp.Pdf.Annotations
     {
         // Reference 2.0: 12.5.6.5  Link annotations / Page 482
 
-        [Obsolete("PDFsharp 6.4: Use a constructor with a PDF document parameter.")]
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfLinkAnnotation"/> class.
+        /// </summary>
+        /// <exception cref="NotImplementedException">Use a constructor with a PDF document parameter.</exception>
+        [Obsolete("Use a constructor with a PDF document parameter.")]
         public PdfLinkAnnotation()
-            => throw new NotImplementedException("PDFsharp 6.4: Use a constructor with a PDF document parameter.");
+            => throw new NotImplementedException("Use a constructor with a PDF document parameter.");
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfLinkAnnotation"/> class.
@@ -61,8 +63,15 @@ namespace PdfSharp.Pdf.Annotations
             Elements.SetName(PdfAnnotation.Keys.Subtype, PdfAnnotationTypeNames.Link);
         }
 
-        const string ObsoleteMessage = "PDFsharp 6.4: Parameter requires a PDF page as first parameter.";
+        const string ObsoleteMessage = "Method requires a PDF page as first parameter.";
 
+        /// <summary>
+        /// Creates the document link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="destinationPage">The destination page.</param>
+        /// <param name="point">The point.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
         [Obsolete(ObsoleteMessage)]
         public static PdfLinkAnnotation CreateDocumentLink(PdfRectangle rect, int destinationPage, XPoint? point = null)
             => throw new NotImplementedException(ObsoleteMessage);
@@ -97,6 +106,12 @@ namespace PdfSharp.Pdf.Annotations
         string _url = "";
         XPoint? _point = null;
 
+        /// <summary>
+        /// Creates the document link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="destinationName">Name of the destination.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
         [Obsolete(ObsoleteMessage)]
         public static PdfLinkAnnotation CreateDocumentLink(PdfRectangle rect, string destinationName)
             => throw new NotImplementedException(ObsoleteMessage);
@@ -123,6 +138,14 @@ namespace PdfSharp.Pdf.Annotations
 
         PdfAction _action = null!;
 
+        /// <summary>
+        /// Creates the document link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="documentPath">The document path.</param>
+        /// <param name="destinationName">Name of the destination.</param>
+        /// <param name="newWindow">The new window.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
         [Obsolete(ObsoleteMessage)]
         public static PdfLinkAnnotation CreateDocumentLink(PdfRectangle rect, string documentPath, string destinationName, bool? newWindow = null)
             => throw new NotImplementedException(ObsoleteMessage);
@@ -150,6 +173,13 @@ namespace PdfSharp.Pdf.Annotations
             return link;
         }
 
+        /// <summary>
+        /// Creates the embedded document link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="destinationPath">The destination path.</param>
+        /// <param name="newWindow">The new window.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
         [Obsolete(ObsoleteMessage)]
         public static PdfLinkAnnotation CreateEmbeddedDocumentLink(PdfRectangle rect, string destinationPath, bool? newWindow = null)
             => throw new NotImplementedException(ObsoleteMessage);
@@ -178,6 +208,14 @@ namespace PdfSharp.Pdf.Annotations
             return link;
         }
 
+        /// <summary>
+        /// Creates the embedded document link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="documentPath">The document path.</param>
+        /// <param name="destinationPath">The destination path.</param>
+        /// <param name="newWindow">The new window.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
         [Obsolete(ObsoleteMessage)]
         public static PdfLinkAnnotation CreateEmbeddedDocumentLink(PdfRectangle rect, string documentPath, string destinationPath, bool? newWindow = null)
             => throw new NotImplementedException(ObsoleteMessage);
@@ -206,6 +244,12 @@ namespace PdfSharp.Pdf.Annotations
             return link;
         }
 
+        /// <summary>
+        /// Creates the web link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="url">The URL.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
         [Obsolete(ObsoleteMessage)]
         public static PdfLinkAnnotation CreateWebLink(PdfRectangle rect, string url)
             => throw new NotImplementedException(ObsoleteMessage);
@@ -230,7 +274,13 @@ namespace PdfSharp.Pdf.Annotations
             return link;
         }
 
-        [Obsolete("PDFsharp 6.4: Requires a PDF page as first parameter.")]
+        /// <summary>
+        /// Creates the file link.
+        /// </summary>
+        /// <param name="rect">The rect.</param>
+        /// <param name="fileName">Name of the file.</param>
+        /// <exception cref="NotImplementedException">Method requires a PDF page as first parameter.</exception>
+        [Obsolete("Requires a PDF page as first parameter.")]
         public static PdfLinkAnnotation CreateFileLink(PdfRectangle rect, string fileName)
             => throw new NotImplementedException("");
 
@@ -268,13 +318,11 @@ namespace PdfSharp.Pdf.Annotations
             // “If neither the Border nor the BS entry is present, the border is drawn as a solid line with a width of 1 point.”
             // After this issue was fixed in newer Reader versions older PDFsharp created documents show an ugly solid border.
             // The following hack fixes this by specifying a 0 width border.
-            //if (Elements[Keys.BS] == null) // TODO #US373 Just a null check.
-            if (!Elements.HasValue(Keys.BS)) // #US373
+            if (!Elements.HasValue(Keys.BS))
                 Elements[Keys.BS] = new PdfLiteral("<</Type/Border/W 0>>");
 
             // May be superfluous. See comment above.
-            //if (Elements[PdfAnnotation.Keys.Border] == null) // TODO #US373 Just a null check.
-            if (!Elements.HasValue(PdfAnnotation.Keys.Border)) // #US373
+            if (!Elements.HasValue(PdfAnnotation.Keys.Border))
                 Elements[PdfAnnotation.Keys.Border] = new PdfLiteral("[0 0 0]");
 
             switch (_linkType)

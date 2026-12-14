@@ -57,9 +57,6 @@
 #elif CORE
 // PDFsharp independent of any particular .NET library.
 
-#elif WUI
-// PDFsharp based on 'Windows Universal Platform'.
-#error WUI is not supported anymore
 #else
 #error Either 'CORE', 'GDI', or 'WPF' must be defined.
 #endif

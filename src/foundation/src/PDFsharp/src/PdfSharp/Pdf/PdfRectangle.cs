@@ -148,10 +148,16 @@ namespace PdfSharp.Pdf
                 return;
             }
 
-            X1 = array.Elements.GetReal(0);
-            Y1 = array.Elements.GetReal(1);
-            X2 = array.Elements.GetReal(2);
-            Y2 = array.Elements.GetReal(3);
+            // A file may name any two diagonally opposite corners (PDF 2.0, 7.9.5). Normalize to
+            // lower left and upper right, otherwise Width and Height become negative.
+            double x1 = array.Elements.GetReal(0);
+            double y1 = array.Elements.GetReal(1);
+            double x2 = array.Elements.GetReal(2);
+            double y2 = array.Elements.GetReal(3);
+            X1 = Math.Min(x1, x2);
+            Y1 = Math.Min(y1, y2);
+            X2 = Math.Max(x1, x2);
+            Y2 = Math.Max(y1, y2);
         }
 
         /// <summary>
@@ -163,6 +169,23 @@ namespace PdfSharp.Pdf
         /// Implements cloning this instance.
         /// </summary>
         protected override object Copy() => (PdfRectangle)base.Copy();
+
+        /// <summary>
+        /// Returns a rectangle congruent with the current one, but with a positive width and height.
+        /// </summary>
+        /// <returns></returns>
+        public PdfRectangle GetAsPositiveRectangle()
+        {
+            var swapX = X1 > X2;
+            var x1 = swapX ? X2 : X1;
+            var x2 = swapX ? X1 : X2;
+
+            var swapY = Y1 > Y2;
+            var y1 = swapY ? Y2 : Y1;
+            var y2 = swapY ? Y1 : Y2;
+
+            return new PdfRectangle(new XPoint(x1, y1), new XPoint(x2, y2));
+        }
 
         /// <summary>
         /// Tests whether all coordinates are zero.
@@ -188,7 +211,7 @@ namespace PdfSharp.Pdf
         /// </summary>
         public override int GetHashCode()
         {
-            // This code is from System.Drawing...
+            // This code is from System.Drawing.
             return (int)(((((uint)X1) ^ ((((uint)Y1) << 13) |
               (((uint)Y1) >> 19))) ^ ((((uint)X2) << 26) |
               (((uint)X2) >> 6))) ^ ((((uint)Y2) << 7) |

@@ -1,9 +1,11 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using PdfSharp.Internal.OpenType;
+#define NEW_CALCULATION  // TODO HACK DELETE REVIEW
+
 using PdfSharp.Fonts;
 using PdfSharp.Internal;
+using PdfSharp.Internal.OpenType;
 #if GDI
 using GdiFont = System.Drawing.Font;
 using GdiFontFamily = System.Drawing.FontFamily;
@@ -28,12 +30,17 @@ namespace PdfSharp.Drawing
         /// <param name="familyName">The family name of a font.</param>
         public XFontFamily(string familyName)
         {
-            FamilyInternal = FontFamilyInternal.GetOrCreateFromName(familyName, true);
+            _familyInternal = FontFamilyInternal.GetOrCreateFromName(familyName, true);
+        }
+
+        internal XFontFamily(OpenTypeFontFamily otFontFamily)
+        {
+            _familyInternal = FontFamilyInternal.GetOrCreateFromOTFontFamily(otFontFamily);
         }
 
         internal XFontFamily(string familyName, bool createPlatformObjects)
         {
-            FamilyInternal = FontFamilyInternal.GetOrCreateFromName(familyName, createPlatformObjects);
+            _familyInternal = FontFamilyInternal.GetOrCreateFromName(familyName, createPlatformObjects);
         }
 
         /// <summary>
@@ -41,42 +48,8 @@ namespace PdfSharp.Drawing
         /// </summary>
         XFontFamily(FontFamilyInternal fontFamilyInternal)
         {
-            FamilyInternal = fontFamilyInternal;
+            _familyInternal = fontFamilyInternal;
         }
-
-#if CORE || GDI
-        //public XFontFamily(GdiFontFamily gdiFontFamily)
-        //{
-        //    FamilyInternal = FontFamilyInternal.GetOrCreateFromGdi(gdiFontFamily);
-        //}
-#endif
-
-#if WPF
-        //public XFontFamily(WpfFontFamily wpfFontFamily)
-        //{
-        //    FamilyInternal = FontFamilyInternal.GetOrCreateFromWpf(wpfFontFamily);
-        //    //// HA/CK
-        //    //int idxHash = _name.LastIndexOf('#', StringComparison.Ordinal);
-        //    //if (idxHash > 0)
-        //    //    _name = _name.Substring(idxHash + 1);
-        //    //_wpfFamily = family;
-        //}
-#endif
-
-////        internal static XFontFamily CreateFromName_not_used(string name, bool createPlatformFamily)
-////        {
-////            XFontFamily fontFamily = new XFontFamily(name);
-////            if (createPlatformFamily)
-////            {
-////#if GDI
-////                //fontFamily._gdiFamily = new System.Drawing.FontFamily(name);
-////#endif
-////#if WPF
-////                //fontFamily._wpfFamily = new System.Windows.Media.FontFamily(name);
-////#endif
-////            }
-////            return fontFamily;
-////        }
 
         /// <summary>
         /// An XGlyphTypeface for a font source that comes from a custom font resolver
@@ -85,7 +58,7 @@ namespace PdfSharp.Drawing
         internal static XFontFamily GetOrCreateFontFamily(string name)
         {
             // Custom font resolver face names must not clash with platform family names.
-            var fontFamilyCache = PsGlobals.Global.Fonts.FontFamilyCache;
+            var fontFamilyCache = PsGlobals.Global.Fonts.PSFontFamilyCache;
             var fontFamilyInternal = fontFamilyCache.GetFamilyByName(name);
             if (fontFamilyInternal == null)
             {
@@ -104,7 +77,6 @@ namespace PdfSharp.Drawing
             return new XFontFamily(fontFamilyInternal);
         }
 #endif
-
 #if WPF
         internal static XFontFamily GetOrCreateFromWpf(WpfFontFamily wpfFontFamily)
         {
@@ -116,33 +88,24 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Gets the name of the font family.
         /// </summary>
-        public string Name => FamilyInternal.Name;
-
-#if true__
-        public double LineSpacing
-        {
-            get
-            {
-                WpfFamily.FamilyTypefaces[0].UnderlineThickness
-            }
-        }
-
-#endif
+        public string Name => _familyInternal.Name;
 
         /// <summary>
         /// Returns the cell ascent, in design units, of the XFontFamily object of the specified style.
         /// </summary>
         public int GetCellAscent(XFontStyleEx style)
         {
-            var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
-            OpenTypeFontDescriptor descriptor = (OpenTypeFontDescriptor)fontDescriptorCache.GetOrCreateDescriptor(Name, style);
-
-            int result = descriptor.Ascender;
-#if DEBUG_ && GDI
-            int gdiValue = _gdiFamily.GetCellAscent((FontStyle)style);
-            Debug.Assert(gdiValue == result);
+#if DEBUG
+            CheckFontMetrics(style);
 #endif
-            return result;
+            var otGlyphTypeface = GetGlyphTypeface(style);
+            if (otGlyphTypeface == null)
+            {
+                //HACK
+                Debug.Assert(false,"Should not come here anymore.");
+                return _familyInternal.OTFontFamily.ReferenceGlyphTypeface.FontDescriptor.Ascender;
+            }
+            return otGlyphTypeface.Font.FontDescriptor.Ascender;
         }
 
         /// <summary>
@@ -150,14 +113,17 @@ namespace PdfSharp.Drawing
         /// </summary>
         public int GetCellDescent(XFontStyleEx style)
         {
-            var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
-            OpenTypeFontDescriptor descriptor = (OpenTypeFontDescriptor)fontDescriptorCache.GetOrCreateDescriptor(Name, style);
-            int result = descriptor.Descender;
-#if DEBUG_ && GDI
-            int gdiValue = _gdiFamily.GetCellDescent((FontStyle)style);
-            Debug.Assert(gdiValue == result);
+#if DEBUG
+            CheckFontMetrics(style);
 #endif
-            return result;
+            var otGlyphTypeface = GetGlyphTypeface(style);
+            if (otGlyphTypeface == null)
+            {
+                //HACK
+                Debug.Assert(false, "Should not come here anymore.");
+                return _familyInternal.OTFontFamily.ReferenceGlyphTypeface.FontDescriptor.Descender;
+            }
+            return otGlyphTypeface.Font.FontDescriptor.Descender;
         }
 
         /// <summary>
@@ -165,40 +131,62 @@ namespace PdfSharp.Drawing
         /// </summary>
         public int GetEmHeight(XFontStyleEx style)
         {
-            var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
-            OpenTypeFontDescriptor descriptor = (OpenTypeFontDescriptor)fontDescriptorCache.GetOrCreateDescriptor(Name, style);
-            int result = descriptor.UnitsPerEm;
-#if DEBUG_ && GDI
-            int gdiValue = _gdiFamily.GetEmHeight((FontStyle)style);
-            Debug.Assert(gdiValue == result);
+#if DEBUG
+            var cacheDump = FontFactory.GetFontCachesState();
+            CheckFontMetrics(style);
 #endif
-#if DEBUG_
-            int headValue = descriptor.FontFace.head.unitsPerEm;
-            Debug.Assert(headValue == result);
-#endif
-            return result;
+            //var otFont = GetFontFace(style);
+            var otGlyphTypeface = GetGlyphTypeface(style);
+            if (otGlyphTypeface == null)
+            {
+                //HACK
+                Debug.Assert(false, "Should not come here anymore.");
+                return _familyInternal.OTFontFamily.ReferenceGlyphTypeface.FontDescriptor.UnitsPerEm;
+            }
+            return otGlyphTypeface.Font.FontDescriptor.UnitsPerEm;
         }
 
         /// <summary>
         /// Returns the line spacing, in design units, of the FontFamily object of the specified style.
-        /// The line spacing is the vertical distance between the base lines of two consecutive lines of text.
+        /// The line spacing is the vertical distance between the baselines of two consecutive lines of text.
         /// </summary>
         public int GetLineSpacing(XFontStyleEx style)
         {
-            var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
-            OpenTypeFontDescriptor descriptor = (OpenTypeFontDescriptor)fontDescriptorCache.GetOrCreateDescriptor(Name, style);
-            int result = descriptor.LineSpacing;
-#if DEBUG_ && GDI
-            int gdiValue = _gdiFamily.GetLineSpacing((FontStyle)style);
-            Debug.Assert(gdiValue == result);
+#if DEBUG
+            CheckFontMetrics(style);
 #endif
-#if DEBUG_ && WPF
-            int wpfValue = (int)Math.Round(_wpfFamily.LineSpacing * GetEmHeight(style));
-            Debug.Assert(wpfValue == result);
-#endif
-            return result;
+            //var otFont = GetFontFace(style);
+            var otGlyphTypeface = GetGlyphTypeface(style);
+            if (otGlyphTypeface == null)
+            {
+                //HACK
+                return _familyInternal.OTFontFamily.ReferenceGlyphTypeface.FontDescriptor.LineSpacing;
+            }
+            return otGlyphTypeface.Font.FontDescriptor.LineSpacing;
         }
 
+#if DEBUG
+        // REVIEW
+        void CheckFontMetrics(XFontStyleEx style)
+        {
+            // Some font metrics must be equal of all fonts within a family.
+            var otGlyphTypeface1 = GetGlyphTypeface(style);
+            Debug.Assert(otGlyphTypeface1 != null, "Should not happen.");
+            var otGlyphTypeface2 = _familyInternal.OTFontFamily.ReferenceGlyphTypeface;
+            Debug.Assert(otGlyphTypeface2 != null, "Should not happen.");
+            if (ReferenceEquals(otGlyphTypeface1, otGlyphTypeface2))
+                return;
+            var fd1 = otGlyphTypeface1.Font.FontDescriptor;
+            var fd2 = otGlyphTypeface2.FontDescriptor;
+            if (ReferenceEquals(fd1, fd2))
+                return;
+            Debug.Assert(fd1.Ascender == fd2.Ascender);
+            Debug.Assert(fd1.Descender == fd2.Descender);
+            Debug.Assert(fd1.LineSpacing == fd2.LineSpacing);
+            Debug.Assert(fd1.Leading == fd2.Leading);
+            Debug.Assert(fd1.UnitsPerEm == fd2.UnitsPerEm);
+        }
+#endif
         //public string GetName(int language);
 
         /// <summary>
@@ -206,32 +194,23 @@ namespace PdfSharp.Drawing
         /// </summary>
         public bool IsStyleAvailable(XFontStyleEx style)
         {
+            // Clear underline and strikeout.
             XFontStyleEx xStyle = style & XFontStyleEx.BoldItalic;
-#if CORE
-            throw new InvalidOperationException("In Core build it is the responsibility of the developer to provide all required font faces.");
-#endif
-#if GDI && !WPF
+//#if CORE
+//            var otGlyphTypeface = GetGlyphTypeface(style);
+//            return otGlyphTypeface != null;
+//#endif
+#if GDI
             if (GdiFamily != null!)
                 return GdiFamily.IsStyleAvailable((GdiFontStyle)xStyle);
-            return false;
 #endif
-#if WPF && !GDI
+#if WPF
             if (WpfFamily != null!)
                 return FontHelper.IsStyleAvailable(this, xStyle);
-            return false;
 #endif
-#if WPF && GDI
-#if DEBUG
-            //bool gdiResult = _gdiFamily.IsStyle Available((FontStyle)style);
-            //bool wpfResult = FontHelper.IsStyle Available(this, style);
-            //// TODOWPF: check when fails
-            //Debug.Assert(gdiResult == wpfResult, "GDI+ and WPF provide different values.");
-#endif
-            return FontHelper.IsStyleAvailable(this, xStyle);
-#endif
-#if WUI
-            throw new InvalidOperationException("In WUI build it is the responsibility of the developer to provide all required font faces.");
-#endif
+            // Always last try because font may be realized as a result of a font resolver.
+            var otGlyphTypeface = GetGlyphTypeface(style);
+            return otGlyphTypeface != null;
         }
 
         /// <summary>
@@ -255,22 +234,34 @@ namespace PdfSharp.Drawing
         /// Gets the underlying GDI+ font family object.
         /// Is null if the font was created by a font resolver.
         /// </summary>
-        internal GdiFontFamily? GdiFamily
-            => FamilyInternal.GdiFamily;
+        internal GdiFontFamily? GdiFamily => _familyInternal.GdiFamily;
 #endif
-
 #if WPF
         /// <summary>
         /// Gets the underlying WPF font family object.
         /// Is null if the font was created by a font resolver.
         /// </summary>
-        internal WpfFontFamily WpfFamily 
-            => FamilyInternal.WpfFamily;
+        internal WpfFontFamily WpfFamily => _familyInternal.WpfFamily;
 #endif
+
+        /// <summary>
+        /// Gets the glyph typeface with the style Regular, Bold, Italic, or BoldItalic.
+        /// Returns null if no such glyph typeface exists.
+        /// </summary>
+        OpenTypeGlyphTypeface? GetGlyphTypeface(XFontStyleEx style)
+        {
+            var key = OtKeyHelper.ComputeTypefaceStyleKey(
+                (style & XFontStyleEx.Italic) != 0 ? OpenTypeFontStyle.Italic : OpenTypeFontStyle.Normal,
+                (style & XFontStyleEx.Bold) != 0 ? OpenTypeFontWeight.Bold : OpenTypeFontWeight.Normal,
+                OpenTypeFontStretch.Normal);
+
+            var success = _familyInternal.OTFontFamily.TryGetGlyphTypeface(key, out var glyphTypeface);
+            return glyphTypeface;
+        }
 
         /// <summary>
         /// The implementation singleton of font family;
         /// </summary>
-        internal FontFamilyInternal FamilyInternal;
+        readonly FontFamilyInternal _familyInternal;
     }
 }

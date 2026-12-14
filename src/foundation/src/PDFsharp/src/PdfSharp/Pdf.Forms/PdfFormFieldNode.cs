@@ -1,6 +1,8 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using Microsoft.Extensions.Logging;
+using PdfSharp.Logging;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.Annotations;
 using PdfSharp.Pdf.Internal;
@@ -37,9 +39,13 @@ namespace PdfSharp.Pdf.Forms
             {
                 // PdfFormFieldNode doesn’t define the field type, so we ask the parent.
                 var parent = Parent;
-                if (parent == null)
-                    throw new Exception("PdfFormFieldNode must have a parent, which defines the type of the field, or it should not be asked, as a child of the field defines the type.");
-                return parent.FieldType;
+                if (parent != null)
+                    return parent.FieldType;
+
+                // If FieldType could not be determined via the parent, return the type of PdfFormFieldNode
+                PdfSharpLogHost.Logger.LogWarning($"No field type can be determined for the field with the ID '{ObjectNumber}'. PdfFormFieldNode is used as field type.");
+
+                return typeof(PdfFormFieldNode);
             }
         }
     }

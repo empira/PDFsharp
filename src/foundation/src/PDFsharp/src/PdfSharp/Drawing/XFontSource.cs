@@ -1,7 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using PdfSharp.Fonts;
+//using PdfSharp.Fonts;
 using PdfSharp.Internal;
 using PdfSharp.Internal.OpenType;
 
@@ -21,50 +21,56 @@ using WpfGlyphTypeface = System.Windows.Media.GlyphTypeface;
 namespace PdfSharp.Drawing
 {
     /// <summary>
-    /// The bytes of a font file.
+    /// The raw bytes of a font file in memory.
     /// </summary>
     [DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
-    public class XFontSource
+    public sealed class XFontSource
     {
-        // Based on OpenTypeFontSource.
-
-        // Implementation moved to OpenTypeFontSource.
+        // Since PDFsharp 7 it based directly on OpenTypeFontSource.
+        // Old implementation moved to OpenTypeFontSource.
         // XFontSource is just a thin wrapper of this class.
 
         // Signature of a true type collection font.
         const uint ttcf = 0x66637474;
 
-
-        XFontSource(byte[] bytes, ulong checksumKey = 0)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="XFontSource"/> class from a byte array.
+        /// </summary>
+        XFontSource(byte[] bytes, ulong checksum = 0)
         {
-            _otFontSource = OpenTypeFontSource.GetOrCreateFrom(bytes, checksumKey);
+            // Based directly on PdfSharp.OpenType.
+            OTFontSource = OpenTypeFontSource.GetOrCreateFrom(bytes, checksum);
         }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="XFontSource"/> class.
+        /// </summary>
         XFontSource(OpenTypeFontSource otFontSource)
         {
-            _otFontSource = otFontSource;
+            OTFontSource = otFontSource;
         }
 
         /// <summary>
         /// Gets an existing font source or creates a new one.
-        /// A new font source is cached in font factory.
+        /// A newly created font source is immediately cached.
         /// </summary>
-        public static XFontSource GetOrCreateFrom(byte[] bytes)
+        public static XFontSource GetOrCreateFrom(byte[] bytes)  // #FONTS Make internal by using an IXFontSource
         {
-            ulong checksumKey = ChecksumHelper.CalcChecksum(bytes);
-            var fontSourceCache = PsGlobals.Global.Fonts.FontSourceCache;
-            if (fontSourceCache.TryGetFontSourceByKey(checksumKey, out var fontSource))
+            ulong checksum = ChecksumHelper.CalcChecksum(bytes);
+            var fontSourceCache = PsGlobals.Global.Fonts.PSFontSourceCache;
+            if (fontSourceCache.TryGetFontSource(checksum, out var fontSource))
                 return fontSource;
 
-            fontSource = new(bytes, checksumKey);
+            // Create new instance and cache it
+            fontSource = new(bytes, checksum);
             fontSource = fontSourceCache.CacheFontSource(fontSource);
             return fontSource;
         }
 
         public static XFontSource GetOrCreateFrom(OpenTypeFontSource otFontSource)
         {
-            var fontSourceCache = PsGlobals.Global.Fonts.FontSourceCache;
-            if (fontSourceCache.TryGetFontSourceByKey(otFontSource.ChecksumKey, out var fontSource))
+            var fontSourceCache = PsGlobals.Global.Fonts.PSFontSourceCache;
+            if (fontSourceCache.TryGetFontSource(otFontSource.Checksum, out var fontSource))
                 return fontSource;
 
             fontSource = new(otFontSource);
@@ -180,7 +186,7 @@ namespace PdfSharp.Drawing
         {
             using Stream? fontStream = wpfGlyphTypeface.GetFontStream();
             if (fontStream == null)
-                throw new InvalidOperationException("Cannot retrieve font data.");
+                throw new InvalidOperationException("Cannot retrieve font data from WPF glyph typeface.");
 
             int size = (int)fontStream.Length;
             byte[] bytes = new byte[size];
@@ -193,65 +199,48 @@ namespace PdfSharp.Drawing
         static XFontSource GetOrCreateFrom(string typefaceKey, byte[] fontBytes)
         {
             ulong checksumKey = ChecksumHelper.CalcChecksum(fontBytes);
-            var fontSourceCache = PsGlobals.Global.Fonts.FontSourceCache;
-            if (fontSourceCache.TryGetFontSourceByKey(checksumKey, out var fontSource))
+            var fontSourceCache = PsGlobals.Global.Fonts.PSFontSourceCache;
+            if (fontSourceCache.TryGetFontSource(checksumKey, out var fontSource))
             {
                 // The font source already exists, but is not yet cached under the specified typeface key.
-                FontFactory.CacheExistingFontSourceWithNewTypefaceKey(typefaceKey, fontSource);
+                //FontFactory.CacheExistingFontSourceWithNewTypefaceKey(typefaceKey, fontSource);
+                fontSourceCache.TryAddFontSource(typefaceKey, fontSource);
             }
             else
             {
                 // No font source exists. Create new one and cache it.
                 fontSource = new(fontBytes, checksumKey);
-                fontSourceCache.CacheNewFontSource(typefaceKey, fontSource);
+                fontSourceCache.TryAddFontSource(fontSource);
+                fontSourceCache.TryAddFontSource(typefaceKey, fontSource);
             }
-            return fontSource;
-        }
-
-        /// <summary>
-        /// Creates a font source from a byte array.
-        /// </summary>
-        public static XFontSource CreateCompiledFont(byte[] bytes)
-        {
-            var fontSource = new XFontSource(bytes, 0);
             return fontSource;
         }
 
         /// <summary>
         /// Gets or sets the font face.
         /// </summary>
-        internal OpenTypeFontFace OTFontFace
-        {
-            get => _otFontSource.OTFontFace;
-            set => _otFontSource.OTFontFace = value;
-        }
+        internal OpenTypeFont OTFont => OTFontSource.OTFont;
 
         /// <summary>
-        /// Gets the key that uniquely identifies this font source.
+        /// Gets the checksum key that uniquely identifies this font source.
         /// </summary>
-        internal ulong ChecksumKey
-        {
-            get => _otFontSource.ChecksumKey;
-        }
+        internal ulong Checksum => OTFontSource.Checksum;
 
         /// <summary>
-        /// //??? What??? Gets the name of the font’s name table.
+        /// Gets the typeface key from the underlying OpenType font source.
         /// </summary>
-        public string FontFaceKey => _otFontSource.OTFontFace.OTDescriptor.Key ?? null!;
-
-        //string _fontFaceKey = null!;
+        internal string Key => OTFontSource.OTFont.FontDescriptor.Key ?? null!;
 
         /// <summary>
         /// Gets the bytes of the font.
         /// </summary>
-        public byte[] Bytes => _otFontSource.Bytes;
+        public byte[] Bytes => OTFontSource.Bytes;
 
         /// <summary>
         /// Returns a hash code for this instance.
         /// </summary>
-        public override int GetHashCode()
-            => _otFontSource.GetHashCode();
-
+        public override int GetHashCode() => OTFontSource.GetHashCode();
+        
         /// <summary>
         /// Determines whether the specified object is equal to the current object.
         /// </summary>
@@ -263,18 +252,17 @@ namespace PdfSharp.Drawing
         {
             if (obj is not XFontSource fontSource)
                 return false;
-            return ChecksumKey == fontSource.ChecksumKey;
+            return Checksum == fontSource.Checksum;
         }
 
-        public OpenTypeFontSource OTFontSource => _otFontSource;
-
-        readonly OpenTypeFontSource _otFontSource;
+        internal OpenTypeFontSource OTFontSource { get; init; }
 
         /// <summary>
         /// Gets the DebuggerDisplayAttribute text.
         /// </summary>
         // ReSharper disable UnusedMember.Local
         internal string DebuggerDisplay =>
-            String.Format(CultureInfo.InvariantCulture, "XFontSource: '{0}', keyhash={1}", FontFaceKey, ChecksumKey % 99991 /* largest prime number less than 100000 */);
+            //String.Format(CultureInfo.InvariantCulture, "XFontSource: '{0}', keyhash={1}", Key, Checksum % 99991 /* largest prime number less than 100000 */);
+            Invariant($"XFontSource: '{Key}', keyhash={Checksum % 99991:00000}");
     }
 }

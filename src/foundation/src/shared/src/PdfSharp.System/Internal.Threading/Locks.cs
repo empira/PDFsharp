@@ -3,7 +3,8 @@
 
 #pragma warning disable CS1591 // ...because this is internal stuff.
 
-using System.Diagnostics;
+#define LOCK_IF_READONLY
+
 using Microsoft.Extensions.Logging;
 using PdfSharp.Logging;
 
@@ -59,6 +60,20 @@ namespace PdfSharp.Internal.Threading
             _fontManagementLockCount--;
             //Debug.Assert(_fontManagementLockCount == 0);
             Monitor.Exit(FontManagementLock);
+        }
+
+        public static void EnterFontManagementReadOnly()
+        {
+#if LOCK_IF_READONLY
+            EnterFontManagement();
+#endif
+        }
+
+        public static void ExitFontManagementReadOnly()
+        {
+#if LOCK_IF_READONLY
+            ExitFontManagement();
+#endif
         }
 
         public static bool IsFontManagementLockedByCurrentThread => Monitor.IsEntered(FontManagementLock);

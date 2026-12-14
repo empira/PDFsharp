@@ -3,6 +3,8 @@
 
 // ReSharper disable InconsistentNaming
 
+// TODO Check with OT specs.
+
 namespace PdfSharp.Internal.OpenType
 {
     /// <summary>

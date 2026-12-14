@@ -77,8 +77,7 @@ namespace PdfSharp.Pdf.Advanced
             PdfPage importPage = importPages[pdfForm.PageNumber - 1];
 
             // Import resources
-            //var res = importPage.Elements["/Resources"];
-            var res = importPage.Elements.GetValue("/Resources"); // #US373
+            var res = importPage.Elements.GetValue("/Resources");
             if (res != null) // Unlikely but possible.
             {
 #if true
@@ -227,10 +226,9 @@ namespace PdfSharp.Pdf.Advanced
 #if !DEBUG
             content.Compressed = true;
 #endif
-            //var filter = content.Elements["/Filter"];
-            var filter = content.Elements.GetValue(PdfStream.Keys.Filter); // #US373
+            var filter = content.Elements.GetValue(PdfStream.Keys.Filter);
             if (filter != null)
-                Elements[PdfStream.Keys.Filter] = filter.Clone(); // #US373: Should we expect references here?
+                Elements[PdfStream.Keys.Filter] = filter.Clone();
 
             // (no cloning needed because the bytes keep untouched)
             Stream = content.Stream; // new PdfStream(bytes, this);
@@ -266,7 +264,7 @@ namespace PdfSharp.Pdf.Advanced
 
         internal string GetFontName(XGlyphTypeface glyphTypeface, FontType fontType, out PdfFont pdfFont)
         {
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             pdfFont = Document.FontTable.GetOrCreateFont(glyphTypeface, fontType);
             Debug.Assert(pdfFont != null);
             string name = Resources.AddFont(pdfFont);
@@ -281,7 +279,7 @@ namespace PdfSharp.Pdf.Advanced
         /// </summary>
         internal string GetFontName(string idName, byte[] fontData, out PdfFont pdfFont)
         {
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             pdfFont = Document.FontTable.GetFont(idName, fontData);
             Debug.Assert(pdfFont != null);
             string name = Resources.AddFont(pdfFont);
@@ -370,7 +368,7 @@ namespace PdfSharp.Pdf.Advanced
                     PdfReference iref = item as PdfReference;
                     if (iref != null)
                     {
-                        // Does the iref belongs to this document?
+                        // Does the iref belong to this document?
                         if (iref.Document == Owner)
                         {
                             // Yes: fine

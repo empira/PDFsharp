@@ -8,7 +8,10 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.Annotations;
 using PdfSharp.Pdf.Forms;
 using PdfSharp.Pdf.IO;
+using System;
+using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 
 // v7.0.0 TODO review
 
@@ -175,8 +178,11 @@ namespace PdfSharp.Pdf.Signatures
             _contentsPlaceholder = new(2 * signatureSize + 2);
             _byteRangePlaceholder = new(ByteRangePlaceholderLength);
 
+            var catalog = Document.Catalog;
+            var acroForm = catalog.GetOrCreateAcroForm();
+
             var signatureDictionary = GetSignatureDictionary(_contentsPlaceholder, _byteRangePlaceholder);
-            var signatureField = GetSignatureField(signatureDictionary);
+            var signatureField = GetSignatureField(signatureDictionary, ChooseFieldName(acroForm));
 
             var page = Document.Pages[Options.PageIndex];
             var annotations = page.Elements.GetArray(PdfPage.Keys.Annots);
@@ -184,9 +190,6 @@ namespace PdfSharp.Pdf.Signatures
                 page.Elements.Add(PdfPage.Keys.Annots, new PdfArray(Document, signatureField));
             else
                 annotations.Elements.Add(signatureField);
-            
-            var catalog = Document.Catalog;
-            var acroForm = catalog.GetOrCreateAcroForm();
 
             if (!acroForm.Elements.ContainsKey(PdfForm.Keys.SigFlags))
                 acroForm.Elements.Add(PdfForm.Keys.SigFlags, new PdfInteger(3, true));
@@ -196,11 +199,47 @@ namespace PdfSharp.Pdf.Signatures
                 if (sigFlagVersion < 3)
                     acroForm.Elements.SetIntegerFlag(PdfForm.Keys.SigFlags, 3);
             }
-            
+
+            // Without the print flag, a viewer never prints the annotation, so the visual representation
+            // of the signature would be missing on paper. See 12.5.3 Annotation flags.
+            signatureField.Elements.Add(PdfAnnotation.Keys.F, new PdfInteger((int)PdfAnnotationFlags.Print));
+
             acroForm.Fields.Elements.Add(signatureField);
         }
 
-        PdfFormSignatureField GetSignatureField(PdfSignature signatureDic) // #US321 TODO Use appropriate classes.
+        /// <summary>
+        /// Chooses the partial field name of the signature field to be created, e.g. “Signature1”, “Signature2”, …
+        /// Interactive form fields must have unique fully qualified names. If a document is signed more than once,
+        /// reusing a name leads to two fields with the same name, which validators either merge or reject.
+        /// Therefore, the first unused name is taken.
+        /// </summary>
+        static string ChooseFieldName(PdfForm acroForm)
+        {
+            // Only the names of the fields at the root of the form are relevant here, because the new field
+            // is added there. The name of a field below the root is relative to the name of its parent field
+            // and therefore cannot collide with a name at the root.
+            var usedNames = new HashSet<string>(StringComparer.Ordinal);
+            var fields = acroForm.Elements.GetArray(PdfForm.Keys.Fields);
+            if (fields != null)
+            {
+                int count = fields.Elements.Count;
+                for (int idx = 0; idx < count; idx++)
+                {
+                    var name = fields.Elements.GetDictionary(idx)?.Elements.GetString(PdfFormField.Keys.T);
+                    if (!String.IsNullOrEmpty(name))
+                        usedNames.Add(name!);
+                }
+            }
+
+            for (int idx = 1; ; idx++)
+            {
+                var name = Invariant($"Signature{idx}");
+                if (!usedNames.Contains(name))
+                    return name;
+            }
+        }
+
+        PdfFormSignatureField GetSignatureField(PdfSignature signatureDic, string fieldName) // #US321 TODO Use appropriate classes.
         {
             var signatureField = new PdfFormSignatureField(Document);
 
@@ -209,7 +248,7 @@ namespace PdfSharp.Pdf.Signatures
             // #AcroForms
             // Annotation keys.
             signatureField.Elements.Add(PdfFormField.Keys.FT, new PdfName(PdfFormFieldType.Signature));
-            signatureField.Elements.Add(PdfFormField.Keys.T, new PdfString("Signature1")); // TODO If already exists, will it cause error? implement a name chooser if yes.
+            signatureField.Elements.Add(PdfFormField.Keys.T, new PdfString(fieldName));
             signatureField.Elements.Add(PdfFormField.Keys.Ff, new PdfInteger(132));
             // signatureField.Elements.Add(PdfFormField.Keys.DR, new PdfDictionary());  TODO COMPILE
             signatureField.Elements.Add(PdfAnnotation.Keys.Type, new PdfName("/Annot"));

@@ -49,7 +49,7 @@ namespace PdfSharp.Charting.Renderers
                     };
                     if (sri.MarkerRendererInfo != null!)
                     {
-                        leri.MarkerSize.Width = leri.MarkerSize.Height =(float_) sri.MarkerRendererInfo.MarkerSize.Point;
+                        leri.MarkerSize.Width = leri.MarkerSize.Height =(float) sri.MarkerRendererInfo.MarkerSize.Point;
                         leri.MarkerPen = new XPen(sri.MarkerRendererInfo.MarkerForegroundColor);
                         leri.MarkerBrush = new XSolidBrush(sri.MarkerRendererInfo.MarkerBackgroundColor);
                     }

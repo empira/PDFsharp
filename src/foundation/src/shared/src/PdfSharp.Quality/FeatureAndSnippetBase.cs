@@ -2,11 +2,6 @@
 // See the LICENSE file in the solution root for more information.
 
 using System.IO;
-//#if NET/FX_CORE || WUI || DNC10
-//using System.Threading.Tasks;
-//using Windows.Foundation;
-//using Windows.Storage;
-//#endif
 #if CORE || GDI
 #if !NETSTANDARD2_0_OR_GREATER
 using System.Drawing.Imaging;

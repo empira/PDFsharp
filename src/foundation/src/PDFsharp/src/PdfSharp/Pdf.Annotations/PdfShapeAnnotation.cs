@@ -3,8 +3,6 @@
 
 using PdfSharp.Drawing;
 
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
-
 namespace PdfSharp.Pdf.Annotations
 {
     /// <summary>
@@ -64,7 +62,7 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        public new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
             // Reference 2.0: Table 180 — Additional entries specific to a square or circle annotation / Page 490
 
@@ -149,6 +147,13 @@ namespace PdfSharp.Pdf.Annotations
             : base(dict)
         { }
 
+        /// <summary>
+        /// Creates a square annotation for the specified page.
+        /// </summary>
+        /// <param name="page">The page.</param>
+        /// <param name="rect">The rect.</param>
+        /// <param name="color">The color.</param>
+        /// <param name="fillColor">Color of the fill.</param>
         public static PdfSquareAnnotation Create(PdfPage page, PdfRectangle rect, XColor color, XColor fillColor)
         {
             var annot = new PdfSquareAnnotation(page.Document);
@@ -182,6 +187,13 @@ namespace PdfSharp.Pdf.Annotations
             : base(dict)
         { }
 
+        /// <summary>
+        /// Creates a circle annotation for the specified page.
+        /// </summary>
+        /// <param name="page">The page.</param>
+        /// <param name="rect">The rect.</param>
+        /// <param name="color">The color.</param>
+        /// <param name="fillColor">Color of the fill.</param>
         public static PdfCircleAnnotation Create(PdfPage page, PdfRectangle rect, XColor color, XColor fillColor)
         {
             var annot = new PdfCircleAnnotation(page.Document);

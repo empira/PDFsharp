@@ -17,46 +17,46 @@ namespace PdfSharp.Drawing
         UltraExpanded = 9,
     }
 
-    /// <summary>Provides a set of static predefined <see cref="T:System.Windows.XFontStretch" /> values.</summary>
+    /// <summary>Provides a set of static predefined <see cref="T:PdfSharp.Drawing.XFontStretch" /> values.</summary>
     public static class XFontStretches
     {
-        /// <summary>Specifies an ultra-condensed <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents an ultra-condensed <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies an ultra-condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents an ultra-condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch UltraCondensed => new XFontStretch(XFontStretchValue.UltraCondensed);
 
-        /// <summary>Specifies an extra-condensed <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents an extra-condensed <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies an extra-condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents an extra-condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch ExtraCondensed => new XFontStretch(XFontStretchValue.ExtraCondensed);
 
-        /// <summary>Specifies a condensed <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents a condensed <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies a condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents a condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch Condensed => new XFontStretch(XFontStretchValue.Condensed);
 
-        /// <summary>Specifies a semi-condensed <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents a semi-condensed <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies a semi-condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents a semi-condensed <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch SemiCondensed => new XFontStretch(XFontStretchValue.SemiCondensed);
 
-        /// <summary>Specifies a normal <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents a normal <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies a normal <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents a normal <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch Normal => new XFontStretch(XFontStretchValue.Normal);
 
-        /// <summary>Specifies a medium <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents a medium <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies a medium <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents a medium <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch Medium => new XFontStretch(XFontStretchValue.Normal);
 
-        /// <summary>Specifies a semi-expanded <see cref="T:System.Windows.XFontStretch" />.</summary>
+        /// <summary>Specifies a semi-expanded <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
         /// <returns>A value that represents a semi-expanded <see cref="T:System.Windows.XFontStretch" />.</returns>
         public static XFontStretch SemiExpanded => new XFontStretch(XFontStretchValue.SemiExpanded);
 
-        /// <summary>Specifies an expanded <see cref="T:System.Windows.XFontStretch" />.</summary>
-        /// <returns>A value that represents an expanded <see cref="T:System.Windows.XFontStretch" />.</returns>
+        /// <summary>Specifies an expanded <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
+        /// <returns>A value that represents an expanded <see cref="T:PdfSharp.Drawing.XFontStretch" />.</returns>
         public static XFontStretch Expanded => new XFontStretch(XFontStretchValue.ExtraCondensed);
 
-        /// <summary>Specifies an extra-expanded <see cref="T:System.Windows.XFontStretch" />.</summary>
+        /// <summary>Specifies an extra-expanded <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
         /// <returns>A value that represents an extra-expanded <see cref="T:System.Windows.XFontStretch" />.</returns>
         public static XFontStretch ExtraExpanded => new XFontStretch(XFontStretchValue.ExtraExpanded);
 
-        /// <summary>Specifies an ultra-expanded <see cref="T:System.Windows.XFontStretch" />.</summary>
+        /// <summary>Specifies an ultra-expanded <see cref="T:PdfSharp.Drawing.XFontStretch" />.</summary>
         /// <returns>A value that represents an ultra-expanded <see cref="T:System.Windows.XFontStretch" />.</returns>
         public static XFontStretch UltraExpanded => new XFontStretch(XFontStretchValue.UltraExpanded);
 

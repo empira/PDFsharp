@@ -13,7 +13,6 @@
 #Requires -Version 7
 #Requires -PSEdition Core
 
-
 param (
     [Parameter(Mandatory = $false)] [switch]$InvokeDownload,
     [Parameter(Mandatory = $false)] [string]$Target,
@@ -58,7 +57,7 @@ function CreateFlagFile() {
 
 function RemoveFlagFile() {
     if (Test-Path $flagFile -PathType Leaf) {
-        Remove-Item $flagFile -verbose
+        Remove-Item $flagFile # -verbose
     }
 }
 

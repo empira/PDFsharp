@@ -1,8 +1,12 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using PdfSharp.Pdf.IO;
+#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+
 using System.Runtime.CompilerServices;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
+using PdfSharp.Pdf.Internal;
 
 #if PDFSHARP_DEBUG
 using static PdfSharp.Diagnostics.DebugBreakHelper;
@@ -10,10 +14,32 @@ using static PdfSharp.Diagnostics.DebugBreakHelper;
 
 namespace PdfSharp.Pdf
 {
+    public interface IPdfValue
+    {
+        bool AsBool(bool defaultValue = false);
+
+        int AsInteger(int defaultValue = 0);
+
+        long AsLongInteger(long defaultValue = 0);
+
+        double AsReal(double defaultValue = 0);
+
+        string AsString(string defaultValue = "");
+
+        DateTimeOffset AsDateTimeOffset(DateTimeOffset defaultValue = new DateTimeOffset());
+
+        Name AsName(Name defaultValue = default);
+
+        // what else? double AsString(string defaultValue = 0);
+    }
+}
+
+namespace PdfSharp.Pdf
+{
     /// <summary>
     /// The base class of all PDF objects and primitive PDF types.
     /// </summary>
-    public abstract class PdfItem : ICloneable
+    public abstract class PdfItem : ICloneable, IPdfItemInternals
     {
         /// <summary>
         /// Initialized a new instance of this class.
@@ -57,6 +83,11 @@ namespace PdfSharp.Pdf
             return item;
         }
 #endif
+
+        /// <summary>
+        /// Gets access to internal members.
+        /// </summary>
+        public IPdfItemInternals Internals => this;
 
         /// <summary>
         /// When overridden in a derived class, appends a raw string representation of this object
@@ -109,7 +140,6 @@ namespace PdfSharp.Pdf
 
         internal void SetTransformationTried()
         {
-            //ItemFlags &= ItemFlags.ShTransformationWasTried;
             ItemFlags |= ItemFlags.TransformationWasTried;
         }
 
@@ -132,7 +162,7 @@ namespace PdfSharp.Pdf
         }
 
         /// <summary>
-        /// Gets a value indicating whether a PDF object dead after an
+        /// Gets a value indicating whether a PDF object is dead after an
         /// object type transformation.
         /// </summary>
         internal bool IsDead
@@ -140,6 +170,8 @@ namespace PdfSharp.Pdf
             //[MethodImpl(MethodImplOptions.AggressiveInlining)]
             get { return (ItemFlags & ItemFlags.IsDead) is not 0; }
         }
+
+        bool IPdfItemInternals.IsDead => IsDead;
 
         /// <summary>
         /// Marks a PDF object as dead.
@@ -174,7 +206,7 @@ namespace PdfSharp.Pdf
                 throw new InvalidOperationException(
                     $"This instance of {GetType().FullName} cannot be used anymore, because it is dead. " +
                     "This happens when a PDF object is transformed to a derived class and your code still holds " +
-                    "a reference to the old instance. This was wrong all along but is detected now.");
+                    "a reference to the old instance. This was wrong all along but now it is detected by PDFsharp.");
             }
         }
 
@@ -191,5 +223,21 @@ namespace PdfSharp.Pdf
 
         static int _itemCounter = 0;
 #endif
+    }
+}
+
+namespace PdfSharp.Pdf.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of PdfItem without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IPdfItemInternals
+    {
+        /// <summary>
+        /// Gets a value indicating whether a PDF object is dead after an
+        /// object type transformation.
+        /// </summary>
+        bool IsDead { get; }
     }
 }

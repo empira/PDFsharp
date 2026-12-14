@@ -1,7 +1,9 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+#pragma warning disable IDE0130
 namespace System.Diagnostics.CodeAnalysis
+#pragma warning restore IDE0130
 {
 #if !NET8_0_OR_GREATER
     /// <summary>

@@ -6,7 +6,7 @@ using PdfSharp.Drawing;
 namespace PdfSharp.Fonts.Internal
 {
     /// <summary>
-    /// Parameters that affect font selection.
+    /// Parameters that affect font selection of a font resolver.
     /// </summary>
     class FontResolvingOptions
     {
@@ -24,6 +24,7 @@ namespace PdfSharp.Fonts.Internal
             StyleSimulations = styleSimulations;
         }
 
+        // Review and test completely.
         public FontResolvingOptions(XFontStyle style, XFontWeight weight, XFontStretch stretch, XStyleSimulations? styleSimulations = null)
         {
             FontStyle = (style == XFontStyles.Italic || style == XFontStyles.Oblique ? XFontStyleEx.Italic : 0) | (weight >= XFontWeights.Bold ? XFontStyleEx.Bold : 0);
@@ -40,13 +41,11 @@ namespace PdfSharp.Fonts.Internal
 
         public XFontStretch Stretch { get; }
 
-        //public bool IsBold => (FontStyle & XFontStyleEx.Bold) == XFontStyleEx.Bold;
         public bool IsBold => Weight >= XFontWeights.Bold;
 
-        //public bool IsItalic => (FontStyle & XFontStyleEx.Italic) == XFontStyleEx.Italic;
-        public bool IsItalic => Style == XFontStyles.Italic | Style == XFontStyles.Oblique;
+        public bool IsItalic => Style.ToOpenTypeStyle() > (int)XFontStyleValue.Normal;
 
-        public bool IsBoldItalic => (FontStyle & XFontStyleEx.BoldItalic) == XFontStyleEx.BoldItalic;
+        public bool IsBoldItalic => IsBold && IsItalic;
 
         public bool MustSimulateBold => (StyleSimulations & XStyleSimulations.BoldSimulation) == XStyleSimulations.BoldSimulation;
 
@@ -56,6 +55,11 @@ namespace PdfSharp.Fonts.Internal
 
         public bool OverrideStyleSimulations { get; }
 
-        public XStyleSimulations StyleSimulations { get; }
+        public void SetStyleSimulations(bool bold, bool italic) =>
+            StyleSimulations = bold
+                ? italic ? XStyleSimulations.BoldItalicSimulation : XStyleSimulations.BoldSimulation
+                : italic ? XStyleSimulations.ItalicSimulation : XStyleSimulations.None;
+
+        public XStyleSimulations StyleSimulations { get; private set; }
     }
 }

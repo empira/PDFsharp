@@ -1,44 +1,54 @@
 <Project>
   <!--<Import Condition="Exists('Local.Packages.props')" Project="$([MSBuild]::GetPathOfFileAbove('Local.Packages.props', '$(MSBuildThisFileDirectory)'))" />-->
   <PropertyGroup>
-    <Json_PackageVersion>10.0.5</Json_PackageVersion> <!-- Cleanup forms separation: Move with forms. -->
-    <Logging_Abstractions_PackageVersion>10.0.5</Logging_Abstractions_PackageVersion>
-    <Logging_PackageVersion>10.0.5</Logging_PackageVersion>
-    <Cryptography_PackageVersion>10.0.5</Cryptography_PackageVersion>
+    <!-- Dot not update to 11.0. It is not compatible with .NET 8 and 9 -->
+    <Logging_Abstractions_PackageVersion>10.0.16</Logging_Abstractions_PackageVersion>
+    <Logging_PackageVersion>10.0.16</Logging_PackageVersion>
+    <DependencyInjection_PackageVersion>10.0.16</DependencyInjection_PackageVersion>
+    <Resources_PackageVersion>10.0.16</Resources_PackageVersion>
+    <CodePages_PackageVersion>10.0.16</CodePages_PackageVersion>
+    <Cryptography_PackageVersion>10.0.16</Cryptography_PackageVersion>
+    <Json_PackageVersion>10.0.16</Json_PackageVersion> 
+    <empiraLicense_PackageVersion>$(EmpiraLicenseVersion)</empiraLicense_PackageVersion>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Logging packages used by all PDFsharp projects -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.5" />
+    <!-- Logging and other packages used by all PDFsharp projects -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(DependencyInjection_PackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="$(Logging_PackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(Logging_Abstractions_PackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Configuration" Version="$(Logging_PackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="$(Logging_PackageVersion)" />
+    <PackageVersion Include="System.Resources.Extensions" Version="$(Resources_PackageVersion)" />
+    <!-- Needed for PDFsharp-GDI. -->
+    <PackageVersion Include="System.Text.Encoding.CodePages" Version="$(CodePages_PackageVersion)" />
+
     <!-- Used empira internal only -->
     <PackageVersion Include="System.Numerics.Vectors" Version="4.6.1" />
-    <PackageVersion Include="Microsoft.Graphics.Win2D" Version="1.3.2" />
+    <PackageVersion Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
     <PackageVersion Include="Microsoft.TestPlatform.TestHost" Version="18.0.1" />
-    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7705" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="1.8.260209005" />
-    <!--GhostScript - used for quality assurance only-->
-    <PackageVersion Include="Ghostscript.NET" Version="1.3.2" />
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageVersion Include="empira.License" Version="$(empiraLicense_PackageVersion)" />
+
+    <!-- GhostScript - used for quality assurance only -->
+    <PackageVersion Include="Ghostscript.NET" Version="1.3.8" />
+
     <!-- Digital signature packages used by PdfSharp.Cryptography and for testing -->
     <PackageVersion Include="MSTest.TestAdapter" Version="4.0.2" />
     <PackageVersion Include="MSTest.TestFramework" Version="4.0.2" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(Cryptography_PackageVersion)" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.6.2" />
+
     <!-- Unit test packages used for testing only -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="MSTest" Version="4.0.1" />
-    <PackageVersion Include="System.Text.Json" Version="$(Json_PackageVersion)" /> <!-- Cleanup forms separation: Define version directly again. -->
+    <PackageVersion Include="System.Text.Json" Version="$(Json_PackageVersion)" />
     <PackageVersion Include="xunit.core" Version="2.9.3" />
     <PackageVersion Include="xunit.assert" Version="2.4.2" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Xunit.Priority" Version="1.1.6" />
-    <PackageVersion Include="Xunit.SkippableFact" Version="1.5.61" />
-    <PackageVersion Include="XunitXml.TestLogger" Version="8.0.0" />
-    <PackageVersion Include="FluentAssertions" Version="7.2.1" /> <!-- Latest 7.x version under Apache license. -->
-    <!-- Other packages -->
-    <PackageVersion Include="System.Resources.Extensions" Version="10.0.5" />
-    <!-- Needed for PDFsharp-GDI. -->
+    <PackageVersion Include="Xunit.SkippableFact" Version="1.5.85" />
+    <PackageVersion Include="XunitXml.TestLogger" Version="8.1.0" />
+    <PackageVersion Include="FluentAssertions" Version="7.2.2" /> <!-- Latest 7.x version under Apache license. -->
   </ItemGroup>
 </Project>

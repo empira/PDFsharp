@@ -23,7 +23,7 @@ namespace PdfSharp.Charting.Renderers
         public RendererParameters(XGraphics gfx, double x, double y, double width, double height)
         {
             Graphics = gfx;
-            Box = new XRect((float_)x, (float_)y, (float_)width, (float_)height);
+            Box = new XRect((float)x, (float)y, (float)width, (float)height);
         }
 
         /// <summary>

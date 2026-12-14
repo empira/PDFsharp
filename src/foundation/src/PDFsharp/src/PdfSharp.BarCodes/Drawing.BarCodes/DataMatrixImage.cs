@@ -726,7 +726,7 @@ namespace PdfSharp.Drawing.BarCodes
             // WPFHACK
             return null;
 #endif
-#if CORE || WUI
+#if CORE
             return null;
 #endif
         }

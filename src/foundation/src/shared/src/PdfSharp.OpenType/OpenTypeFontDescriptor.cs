@@ -9,166 +9,106 @@ using PdfSharp.Logging;
 
 namespace PdfSharp.Internal.OpenType
 {
-    // ReSharper disable once InconsistentNaming
-    public enum OpenTypeFontStyle
-    {
-        // Values must be in sync with WPF FontStyle and PDFsharp Graphics FontStyle.
-        Normal = 0,
-        Oblique = 1,
-        Italic = 2
-    }
-
-    // ReSharper disable once InconsistentNaming
-    public enum OpenTypeFontWeight
-    {
-        Thin = 100,
-        UltraLight = 150,  // StL: added 24-03-04
-        ExtraLight = 200,
-        Light = 300,
-        SemiLight = 350,  // StL: added 24-03-04
-        Normal = 400,
-        Medium = 500,
-        SemiBold = 600,
-        Bold = 700,
-        ExtraBold = 800,
-        Black = 900,
-        ExtraBlack = 950,
-    }
-
-    // ReSharper disable once InconsistentNaming
-    public enum OpenTypeFontStretch
-    {
-        UltraCondensed = 1,
-        ExtraCondensed = 2,
-        Condensed = 3,
-        SemiCondensed = 4,
-        Normal = 5,
-        SemiExpanded = 6,
-        Expanded = 7,
-        ExtraExpanded = 8,
-        UltraExpanded = 9
-    }
-
     /// <summary>
-    /// The OpenType font descriptor.
-    /// This class consolidates all relevant properties of a font face needed for glyph typeface, typeface,
-    /// and font family.
-    /// The calculation of some properties is identical to the calculation of these values in WPF.
+    /// This class consolidates all relevant properties of a font required by a glyph typeface.
+    /// The calculations of some properties are identical to the calculations of these values in WPF/DirectWrite.
     /// </summary>
+    [DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
     public sealed class OpenTypeFontDescriptor
     {
-        // Invoked from cache.
-        public OpenTypeFontDescriptor(string fontDescriptorKey, OpenTypeFontFace fontFace,
-            string familyName, string faceName)
-        {
-            Key = fontDescriptorKey;
-            OTFamilyName = FamilyName = familyName;
-            OTSubfamilyName = FaceName = faceName;
-            FontFace = fontFace;
-
-            Initialize();
-        }
-
-        // Invoked from cache.
-        public OpenTypeFontDescriptor(string fontDescriptorKey, OpenTypeFontFace fontFace,
-            string familyName, string faceName, int dummy)
-        {
-            Key = fontDescriptorKey;
-            OTFamilyName = FamilyName = familyName;
-            OTSubfamilyName = FaceName = faceName;
-            FontFace = fontFace;
-            Initialize();
-        }
-
-        // Invoked from OpenTypeFontFace.
-        public OpenTypeFontDescriptor(OpenTypeFontFace fontFace)
+        // Invoked from OpenTypeFont constructor.
+        internal OpenTypeFontDescriptor(OpenTypeFont font)
         {
             Key = "(yet undefined)";
-            OTFamilyName = FamilyName = fontFace.name.OTFamilyName;
-            OTSubfamilyName = FaceName = fontFace.name.OTSubfamilyName;
-            FontFace = fontFace;
+            FamilyName = font.name.FamilyName;
+            SubfamilyName = font.name.SubfamilyName;
+            Font = font;
             Initialize();
-            Key = KeyHelper.CalcFontFaceKey(FamilyName, FaceName, OTFontStyle, OTFontWeight, OTFontStretch);
-
+            Key = OtKeyHelper.ComputeTypefaceKey(FamilyName, FontStyle, FontWeight, FontStretch);
         }
 
-        public OpenTypeFontDescriptor Clone()
-        {
-            var clone = (OpenTypeFontDescriptor)MemberwiseClone();
-            return clone;
-        }
-
+        /// <summary>
+        /// Initializes this instance by calculating all relevant properties directly from the underlying
+        /// font. The calculations are consistent with WPF and DirectWrite.
+        /// </summary>
         void Initialize()
         {
-            GlyphCount = FontFace.maxp.numGlyphs;
-            IsSymbolFont = FontFace.cmap.symbol;
-            ItalicAngle = FontFace.post.italicAngle;
+            GlyphCount = Font.maxp.numGlyphs;
+            IsSymbolFont = Font.cmap.symbol;
+            ItalicAngle = Font.post.italicAngle;
 
-            Debug.Assert(FontFace.head != null);
-            XMin = FontFace.head!.xMin;
-            YMin = FontFace.head.yMin;
-            XMax = FontFace.head.xMax;
-            YMax = FontFace.head.yMax;
+            Debug.Assert(Font.head != null);
+            XMin = Font.head!.xMin;
+            YMin = Font.head.yMin;
+            XMax = Font.head.xMax;
+            YMax = Font.head.yMax;
 
-            UnderlinePosition = FontFace.post.underlinePosition;
-            UnderlineThickness = FontFace.post.underlineThickness;
+            UnderlinePosition = Font.post.underlinePosition;
+            UnderlineThickness = Font.post.underlineThickness;
 
-            StrikeoutPosition = FontFace.os2.yStrikeoutPosition;
-            StrikeoutSize = FontFace.os2.yStrikeoutSize;
+            StrikeoutPosition = Font.os2.yStrikeoutPosition;
+            StrikeoutSize = Font.os2.yStrikeoutSize;
 
             // No documentation found how to get the set vertical stems width from the TrueType tables.
             // Acrobat sets StemV to 0.
             StemV = 0;
 
-            UnitsPerEm = FontFace.head.unitsPerEm;
+            UnitsPerEm = Font.head.unitsPerEm;
 
             // Calculate Ascent, Descent, Leading and LineSpacing like in WPF Source Code (see FontDriver.ReadBasicMetrics)
+            // Today (2026) OS/2 table is required in fonts, but we keep the old code untouched.
 
-            // OS/2 is an optional table, but we can’t determine if it is existing in this font.
-            bool os2SeemsToBeEmpty = FontFace.os2 is { sTypoAscender: 0, sTypoDescender: 0, sTypoLineGap: 0 };
+            // OS/2 is (was) an optional table, but we can’t determine if it is existing in this font.
+            bool os2SeemsToBeEmpty = Font.os2 is { sTypoAscender: 0, sTypoDescender: 0, sTypoLineGap: 0 };
             //Debug.Assert(!os2SeemsToBeEmpty); // Are there fonts without OS/2 table?
 
             // Check bit 8 of fsSelection (WWS).
-            bool dontUseWinLineMetrics = (FontFace.os2.fsSelection & 128) != 0;
+            bool dontUseWinLineMetrics = (Font.os2.fsSelection & 128) != 0;
             if (!os2SeemsToBeEmpty && dontUseWinLineMetrics)
             {
-                // Comment from WPF: The font specifies that the sTypoAscender, sTypoDescender, and sTypoLineGap fields are valid and
+                // Comment from WPF:
+                // The font specifies that the sTypoAscender, sTypoDescender, and sTypoLineGap fields are valid and
                 // should be used instead of winAscent and winDescent.
-                int typoAscender = FontFace.os2.sTypoAscender;
-                int typoDescender = FontFace.os2.sTypoDescender;
-                int typoLineGap = FontFace.os2.sTypoLineGap;
+                int typoAscender = Font.os2.sTypoAscender;
+                int typoDescender = Font.os2.sTypoDescender;
+                int typoLineGap = Font.os2.sTypoLineGap;
 
-                // Comment from WPF: We include the line gap in the ascent so that white-space is distributed above the line. (Note that
+                // Comment from WPF:
+                // We include the line gap in the ascent so that white-space is distributed above the line. (Note that
                 // the typo line gap is a different concept than "external leading".)
                 Ascender = typoAscender + typoLineGap;
-                // Comment from WPF: Typo descent is a signed value where the positive direction is up. It is therefore typically negative.
-                // A signed typo descent would be quite unusual as it would indicate the descender was above the baseline
+                // Comment from WPF:
+                // Typo descent is a signed value where the positive direction is up. It is therefore typically negative.
+                // A signed typo descent would be quite unusual as it would indicate the descender was above the baseline.
                 Descender = -typoDescender;
                 LineSpacing = typoAscender + typoLineGap - typoDescender;
                 LineGap = typoLineGap;
             }
             else
             {
-                // Comment from WPF: get the ascender field
-                int ascender = FontFace.hhea.ascender;
-                // Comment from WPF: get the descender field; this is measured in the same direction as ascender and is therefore 
+                // Comment from WPF: Get the ascender field.
+                int ascender = Font.hhea.ascender;
+                // Comment from WPF:
+                // Get the descender field; this is measured in the same direction as ascender and is therefore 
                 // normally negative whereas we want a positive value; however some fonts get the sign wrong
                 // so instead of just negating we take the absolute value.
-                int descender = Math.Abs(FontFace.hhea.descender);
-                // Comment from WPF: get the lineGap field and make sure it’s >= 0 
-                int lineGap = Math.Max((short)0, FontFace.hhea.lineGap);
+                int descender = Math.Abs(Font.hhea.descender);
+                // Comment from WPF:
+                // Get the lineGap field and make sure it’s >= 0 
+                int lineGap = Math.Max((short)0, Font.hhea.lineGap);
 
+                // ReSharper disable once ExtractCommonBranchingCode because of code readability.
                 if (!os2SeemsToBeEmpty)
                 {
-                    // Comment from WPF: we could use sTypoAscender, sTypoDescender, and sTypoLineGap which are supposed to represent
+                    // Comment from WPF:
+                    // We could use sTypoAscender, sTypoDescender, and sTypoLineGap which are supposed to represent
                     // optimal typographic values not constrained by backwards compatibility; however, many fonts get 
                     // these fields wrong or get them right only for Latin text; therefore we use the more reliable 
                     // platform-specific Windows values. We take the absolute value of the win32descent in case some
                     // fonts get the sign wrong. 
-                    int winAscent = FontFace.os2.usWinAscent;
-                    //int winDescent = Math.Abs(FontFace.os2.usWinDescent);
-                    int winDescent = FontFace.os2.usWinDescent;  // usWinDescent is already unsigned.
-
+                    int winAscent = Font.os2.usWinAscent;
+                    //int winDescent = Math.Abs(Font.os2.usWinDescent);
+                    int winDescent = Font.os2.usWinDescent;  // usWinDescent is already unsigned.
                     Ascender = winAscent;
                     Descender = winDescent;
                     // Comment from WPF:
@@ -184,6 +124,9 @@ namespace PdfSharp.Internal.OpenType
                 }
                 else
                 {
+                    // Does this really happen today?
+                    var name = $"{FamilyName}/{SubfamilyName}";
+                    LogHost.Logger.LogInformation("Interesting: Font '{0}' has no or empty OS/2 table.", name);
                     Ascender = ascender;
                     Descender = descender;
                     LineSpacing = ascender + descender + lineGap;
@@ -202,35 +145,37 @@ namespace PdfSharp.Internal.OpenType
             InternalLeading = internalLeading;
             ExternalLeading = externalLeading;
 #endif
-
             // sCapHeight and sxHeight are only valid if Version >= 2.
-            if (FontFace.os2.version >= 2 && FontFace.os2.sCapHeight != 0)
-                CapHeight = FontFace.os2.sCapHeight;
+            if (Font.os2.version >= 2 && Font.os2.sCapHeight != 0)
+                CapHeight = Font.os2.sCapHeight;
             else
                 CapHeight = Ascender;
 
-            if (FontFace.os2.version >= 2 && FontFace.os2.sxHeight != 0)
-                XHeight = FontFace.os2.sxHeight;
+            if (Font.os2.version >= 2 && Font.os2.sxHeight != 0)
+                XHeight = Font.os2.sxHeight;
             else
                 XHeight = (int)(0.66 * Ascender);
 
             // Get values used for FontWeight, FontStretch, and FontStyle.
-            OTFontWeight = (OpenTypeFontWeight)FontFace.os2.usWeightClass;
-            OTFontStretch = (OpenTypeFontStretch)FontFace.os2.usWidthClass;
-            var fs = FontFace.os2.fsSelection;
-            OTFontStyle = (fs & OS2Table.FontSelectionFlags.Italic) != 0 ? OpenTypeFontStyle.Italic :
+            FontWeight = (OpenTypeFontWeight)Font.os2.usWeightClass;
+            FontStretch = (OpenTypeFontStretch)Font.os2.usWidthClass;
+            var fs = Font.os2.fsSelection;
+            FontStyle = (fs & OS2Table.FontSelectionFlags.Italic) != 0 ? OpenTypeFontStyle.Italic :
                        (fs & OS2Table.FontSelectionFlags.Oblique) != 0 ? OpenTypeFontStyle.Oblique :
                        OpenTypeFontStyle.Normal;
 
-            IsBoldFace = FontFace.os2.IsBold;
-            IsItalicFace = FontFace.os2.IsItalic;
+            // if (FamilyName == "Lucida Console")
+            //     FontStretch = OpenTypeFontStretch.Normal;
+
+            IsBold = Font.os2.IsBold;
+            IsItalic = Font.os2.IsItalic;
 
             Height = Ascender + Descender;
 
             // WPF documentation of BaseLine:
             // The distance between the baseline and the character cell top.
             //
-            // From the WPF 3.0 source code:
+            // From the WPF 3.5 source code:
             // The ascent is from the top of the cell. Per [....], we want baseline to be relative to the 
             // top of a logical line (represented by lineSpacing) in which the cell is vertically centered.
             // Thus, we want half the external leading to be above the cell. The external leading is equal
@@ -271,29 +216,22 @@ namespace PdfSharp.Internal.OpenType
 
         // ========== Properties ==========
 
+        /// <summary>
+        /// Gets the typeface key of this font descriptor.
+        /// It is a combination of family name, style, width, and stretch.
+        /// </summary>
         public string Key { get; private set; }
 
         /// <summary>
         /// Name ID 1 (Font Family name) from the names table in en-US.
         /// </summary>
-        public string OTFamilyName { get; private set; }
+        public string FamilyName { get; private set; }
 
         /// <summary>
         /// Name ID 2 (Font Subfamily name) from the names table in en-US.
+        /// Called face name in glyph typeface.
         /// </summary>
-        public string OTSubfamilyName { get; private set; }
-
-        /// <summary>
-        /// Initially same as OTFamilyName.
-        /// The value can be overridden during font registration.
-        /// </summary>
-        public string FamilyName { get; set; }
-
-        /// <summary>
-        /// Initially same as OTSubfamilyName.
-        /// The value can be overridden during font registration.
-        /// </summary>
-        public string FaceName { get; set; }
+        public string SubfamilyName { get; private set; }
 
         /// <summary>
         /// The number of glyphs in the font.
@@ -306,31 +244,31 @@ namespace PdfSharp.Internal.OpenType
         /// The value can be overridden during font registration.
         /// </summary>
         // ReSharper disable once InconsistentNaming
-        public OpenTypeFontStyle OTFontStyle { get; set; }
+        public OpenTypeFontStyle FontStyle { get; set; }
 
         /// <summary>
         /// Value of usWeightClass from OS/2 table.
         /// The value can be overridden during font registration.
         /// </summary>
         // ReSharper disable once InconsistentNaming
-        public OpenTypeFontWeight OTFontWeight { get; set; }
+        public OpenTypeFontWeight FontWeight { get; private set; }
 
         /// <summary>
         /// Value of usWidthClass from OS/2 table.
         /// The value can be overridden during font registration.
         /// </summary>
         // ReSharper disable once InconsistentNaming
-        public OpenTypeFontStretch OTFontStretch { get; set; }
+        public OpenTypeFontStretch FontStretch { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether this instance belongs to a bold font.
         /// </summary>
-        public bool IsBoldFace { get; private set; }
+        public bool IsBold { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether this instance belongs to an italic font.
         /// </summary>
-        public bool IsItalicFace { get; private set; }
+        public bool IsItalic { get; private set; }
 
         /// <summary>
         /// head unitsPerEm.
@@ -338,7 +276,7 @@ namespace PdfSharp.Internal.OpenType
         public int UnitsPerEm { get; private set; }
 
         /// <summary>
-        /// Same as Ascender + Descender.
+        /// Ascender + Descender.
         /// </summary>
         public int Height { get; private set; }
 
@@ -383,8 +321,12 @@ namespace PdfSharp.Internal.OpenType
         public int Ascender { get; private set; }
 
         /// <summary>
-        /// OS/2 usWinDescent.
+        /// Gets the descender of this font.
+        /// The value is always a positive value.
         /// </summary>
+        /// <remarks>
+        /// For almost all fonts the value comes from the field OS/2 usWinDescent.
+        /// </remarks>
         public int Descender { get; private set; }
 
         /// <summary>
@@ -448,8 +390,8 @@ namespace PdfSharp.Internal.OpenType
         /// </summary>
         public ushort BmpCodepointToGlyphIndex(char ch)
         {
-            // ReSharper disable once IdentifierTypo
-            var cmap = FontFace.cmap.cmap4;
+            // Re/Sharper disable once IdentifierTypo
+            var cmap = Font.cmap.cmap4;
             int segCount = cmap.segCountX2 / 2;
             int seg;
 
@@ -496,7 +438,7 @@ namespace PdfSharp.Internal.OpenType
         public ushort SurrogatePairToGlyphIndex(char highSurrogate, char lowSurrogate)
         {
             // ReSharper disable once IdentifierTypo
-            var cmap = FontFace.cmap.cmap12;
+            var cmap = Font.cmap.cmap12;
             // cmap can be null here if the font does not support surrogate pairs.
             // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
             if (cmap is null)
@@ -523,7 +465,7 @@ namespace PdfSharp.Internal.OpenType
             }
 
             // ReSharper disable once IdentifierTypo
-            var cmap = FontFace.cmap.cmap12;
+            var cmap = Font.cmap.cmap12;
             // cmap can be null here if the font does not support surrogate pairs.
             // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
             if (cmap is null)
@@ -554,13 +496,13 @@ namespace PdfSharp.Internal.OpenType
         {
             try
             {
-                var numberOfHMetrics = FontFace.hhea.numberOfHMetrics;
+                var numberOfHMetrics = Font.hhea.numberOfHMetrics;
 
                 // glyphIndex >= numberOfHMetrics means the font is monospaced and all glyphs have the same width.
                 if (glyphIndex >= numberOfHMetrics)
                     glyphIndex = (ushort)(numberOfHMetrics - 1);
 
-                int width = FontFace.hmtx.HorzMetrics[glyphIndex].advanceWidth;
+                int width = Font.hmtx.HorzMetrics[glyphIndex].advanceWidth;
 
                 // Sometimes the unitsPerEm is 1000, sometimes a power of 2.
                 if (UnitsPerEm == 1000)
@@ -582,13 +524,13 @@ namespace PdfSharp.Internal.OpenType
         {
             try
             {
-                uint numberOfHMetrics = FontFace.hhea.numberOfHMetrics;
+                uint numberOfHMetrics = Font.hhea.numberOfHMetrics;
 
                 // glyphIndex >= numberOfHMetrics means the font is monospaced and all glyphs have the same width.
                 if (glyphIndex >= numberOfHMetrics)
                     glyphIndex = (ushort)(numberOfHMetrics - 1);
 
-                int width = FontFace.hmtx.HorzMetrics[glyphIndex].advanceWidth;
+                int width = Font.hmtx.HorzMetrics[glyphIndex].advanceWidth;
                 return width * emSize / UnitsPerEm;
             }
             catch (Exception ex)
@@ -605,13 +547,13 @@ namespace PdfSharp.Internal.OpenType
         {
             try
             {
-                int numberOfHMetrics = FontFace.hhea.numberOfHMetrics;
+                int numberOfHMetrics = Font.hhea.numberOfHMetrics;
 
                 // glyphIndex >= numberOfHMetrics means the font is monospaced and all glyphs have the same width.
                 if (glyphIndex >= numberOfHMetrics)
                     glyphIndex = numberOfHMetrics - 1;
 
-                int width = FontFace.hmtx.HorzMetrics[glyphIndex].advanceWidth;
+                int width = Font.hmtx.HorzMetrics[glyphIndex].advanceWidth;
                 return width;
             }
             catch (Exception ex)
@@ -622,13 +564,16 @@ namespace PdfSharp.Internal.OpenType
         }
 
         /// <summary>
+        /// Gets a value indicating whether this instance is symbol font.
+        /// </summary>
+        public bool IsSymbolFont { get; private set; }
+
+        /// <summary>
         /// Converts the code units of a UTF-16 string into the glyph identifier of this font.
         /// If useAnsiCharactersOnly is true, only valid ANSI code units a taken into account.
         /// All non-ANSI characters are skipped and not part of the result.
         /// </summary>
-        public bool IsSymbolFont { get; private set; }
-
-        public CodePointGlyphIndexPair[] GlyphIndicesFromString(string s, bool useAnsiCharactersOnly = false)
+        public CodePointGlyphIndexPair[] GlyphIndicesFromString(string s)
         {
             if (String.IsNullOrEmpty(s))
                 return [];
@@ -715,7 +660,7 @@ namespace PdfSharp.Internal.OpenType
 
             // Check if ch is either a byte or in range [0xf000..0xf0ff], which is both valid for a
             // code unit of a symbol font.
-            // Second expression is clever code from WPF source meaning:
+            // Second expression is clever code from WPF source code and has the meaning:
             // 'ch >= 0xf000 && ch <= 0xf0ff' done with one test and branch.
             if (ch > 255 && !((uint)(ch - 0xf000) <= 0xff))
             {
@@ -724,7 +669,7 @@ namespace PdfSharp.Internal.OpenType
             }
 
             // Used | instead of + because of: http://pdfsharp.codeplex.com/workitem/15954
-            return (char)(ch | (FontFace.os2.usFirstCharIndex & 0xFF00));
+            return (char)(ch | (Font.os2.usFirstCharIndex & 0xFF00));
         }
 
         /// <summary>
@@ -736,20 +681,47 @@ namespace PdfSharp.Internal.OpenType
         {
             // Both tables COLR and CPAL are required according to the spec.
             // ref: https://learn.microsoft.com/en-us/typography/opentype/spec/colr
-            if (FontFace is { cpal: not null, colr: not null })
+            if (Font is { cpal: not null, colr: not null })
             {
-                return FontFace.colr.GetLayers(glyphIndex);
+                return Font.colr.GetLayers(glyphIndex);
             }
             return null;
         }
 
-        public readonly OpenTypeFontFace FontFace;
+        /// <summary>
+        /// Gets the DebuggerDisplayAttribute text.
+        /// </summary>
+        internal string DebuggerDisplay
+#if DEBUG
+            => Invariant($"OpenTypeFontDescriptor: '{FamilyName}·{SubfamilyName}' id={Font.FontSource.InstanceNumber:00}");
+#else
+            => Invariant($"OpenTypeFontDescriptor: '{FamilyName}·{SubfamilyName}' id={-1:00}");
+#endif
 
+        /// <summary>
+        /// Gets the underlying font.
+        /// </summary>
+        public readonly OpenTypeFont Font;
+
+        /// <summary>
+        /// The widths table for PDF files.
+        /// </summary>
         public int[] Widths = null!;
 
 #if DEBUG
+        /// <summary>
+        /// Used for testing only.
+        /// </summary>
         public int CellHeight;
+
+        /// <summary>
+        /// Used for testing only.
+        /// </summary>
         public int InternalLeading;
+
+        /// <summary>
+        /// Used for testing only.
+        /// </summary>
         public int ExternalLeading;
 #endif
     }

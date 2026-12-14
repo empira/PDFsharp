@@ -11,7 +11,7 @@ namespace PdfSharp.Pdf
     [Flags]
     enum KeyType
     {
-        // @@@ Review Flags
+        // REVIEW Flags
         Name = 0x000_00001,
         String = 0x0000_0002,
         Boolean = 0x0000_0003,
@@ -39,11 +39,12 @@ namespace PdfSharp.Pdf
         FunctionOrName = 0x0000_0800,
         Various = 0x00000_0900,
         ArrayOfDictionaries = 0x00000_0A00,
-        NameOrByteStringOrArray = 0x0000_0B00, // #US373: TODO Check String, ByteString, TextString - check if we have duplicates.
+        NameOrByteStringOrArray = 0x0000_0B00,
         StringOrDictionary = 0x0000_0C00,
         TextStringOrStream = 0x0000_0D00,
         TextStringOrTextStream = 0x0000_0E00,
         BooleanOrDictionary = 0x00000_0F00,
+        ByteStringOrArray = 0x00000_0020,
 
         TypeMask = 0x0000_0FFF,
 

@@ -78,7 +78,7 @@ namespace PdfSharp.Pdf.Advanced
             : base(document)
         {
             Descriptor = otDescriptor;
-            _cmapInfo = new CMapInfo(otDescriptor.FontFace.GlyphCount);
+            _cmapInfo = new CMapInfo(otDescriptor.Font.GlyphCount);
 
             Elements.SetName(Keys.Type, "/FontDescriptor");
 

@@ -5,6 +5,9 @@
 
 using PdfSharp.Internal.Threading;
 using System.Collections.Concurrent;
+using System.Drawing;
+using System.Text;
+using System.Xml.Linq;
 
 // Re-Sharper disable RedundantNameQualifier
 
@@ -13,15 +16,17 @@ using System.Collections.Concurrent;
 namespace PdfSharp.Internal.OpenType
 {
     /// <summary>
-    /// Provides functionality to map a font face request to a physical font.
+    /// Provides functionality to map a font source checksum to a font source.
     /// </summary>
-    public class OpenTypeFontSourceCache
+    [DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
+    public class OpenTypeFontSourceCache : OpenTypeCacheBase
     {
-        internal OpenTypeFontSourceCache(OtGlobals.OtFontStorage storage)
+        internal OpenTypeFontSourceCache(OtGlobals.OpenTypeFontStorage storage)
         {
             _storage = storage;
         }
 
+        // DELETE
         ///// <summary>
         ///// Gets the bytes of a physical font with specified face name.
         ///// </summary>
@@ -46,26 +51,39 @@ namespace PdfSharp.Internal.OpenType
         //    return null!;
         //}
 
-        public bool TryGetFontSourceByKey(ulong key, [MaybeNullWhen(false)] out OpenTypeFontSource fontSource)
+        public bool TryAddFontSource(ulong checksum, OpenTypeFontSource fontSource)
         {
-            return _storage.FontSourcesByKey.TryGetValue(key, out fontSource);
+            bool success = _storage.OTFontSourcesByChecksum.TryAdd(checksum, fontSource);
+            return success;
         }
 
         /// <summary>
-        /// Gets a value indicating whether at least one font source was created.
+        /// Attempts to get the font source by its checksum.
         /// </summary>
-        public bool HasFontSources => _storage.FontSourcesByName.Count > 0;
+        public bool TryGetFontSource(ulong checksum, [MaybeNullWhen(false)] out OpenTypeFontSource fontSource)
+        {
+            bool success = _storage.OTFontSourcesByChecksum.TryGetValue(checksum, out fontSource);
+            return success;
+        }
+
+        ///// <summary>
+        ///// Gets a value indicating whether at least one font source was created.
+        ///// </summary>
+        //public bool HasFontSources => _storage.OTFontSourcesByTypefaceKey.Count > 0;
 
         /// <summary>
-        /// Caches a font source under its face name and its key.
+        /// Caches a font source under its checksum.
+        /// If the specified font source already exists the existing one is immediately returned.
+        /// Otherwise, the specified one is cached and the font(s) is/are created.
         /// </summary>
         public OpenTypeFontSource CacheFontSource(OpenTypeFontSource fontSource)
         {
+            // Move code for font creation to font source.
             try
             {
                 Locks.EnterFontManagement();
                 // Check whether an identical font source with a different face name already exists.
-                if (_storage.FontSourcesByKey.TryGetValue(fontSource.ChecksumKey, out var existingFontSource))
+                if (TryGetFontSource(fontSource.Checksum, out var existingFontSource))
                 {
 #if DEBUG
                     // Fonts have same length and check sum. Now check byte by byte identity.
@@ -79,7 +97,7 @@ namespace PdfSharp.Internal.OpenType
                             //goto FontsAreNotIdentical;
                         }
                     }
-                    Debug.Assert(existingFontSource.OTFontFace != null);
+                    Debug.Assert(existingFontSource.OTFont != null);
 #endif
                     return existingFontSource;
 
@@ -90,30 +108,32 @@ namespace PdfSharp.Internal.OpenType
                     //    fontSource.IncrementKey();
                 }
 
-                OpenTypeFontFace? fontFace = fontSource.OTFontFace;
-                if (fontFace == null!)
-                {
-                    // Case: The OpenTypeFontSource has no OpenTypeFontFace.
-                    // The font face cannot be in a cache, because the font source would be in the 
-                    // font source cache in the first place. So create and cache a new OpenTypeFontFace.
-                    fontSource.OTFontFace = OpenTypeFontFace.GetOrCreateFrom(fontSource);
-                }
-                _storage.FontSourcesByKey.TryAdd(fontSource.ChecksumKey, fontSource);
-                _storage.FontSourcesByName.TryAdd(fontSource.FontFaceKey, fontSource);
+                //OpenTypeFont? font = fontSource.OTFont;
+                //if (font == null!)  // TODO Isn’t that always the case???
+                //{
+                //    // Case: The OpenTypeFontSource has no OpenTypeFont.
+                //    // The font cannot be in a cache, because the font source would be in the 
+                //    // font source cache in the first place. So create and cache a new OpenTypeFont.
+                //    fontSource.OTFont = OpenTypeFont.GetOrCreateFrom(fontSource, true);
+                //}
+                TryAddFontSource(fontSource.Checksum, fontSource);
                 return fontSource;
             }
             finally { Locks.ExitFontManagement(); }
         }
 
+#if true_ // KEEP some time
+        // DELETE?
         /// <summary>
         /// Caches a font source under its face name and its key.
         /// </summary>
-        public  OpenTypeFontSource CacheNewFontSource(string typefaceKey, OpenTypeFontSource otFontSource)
+        public OpenTypeFontSource CacheNewFontSource(string typefaceKey, OpenTypeFontSource otFontSource)
         {
+            Debug.Assert(typefaceKey.Contains('|'));
             // Debug.Assert(!FontSourcesByFaceName.ContainsKey(otFontSource.FaceName));
 
             // Check whether an identical font source with a different face name already exists.
-            if (_storage.FontSourcesByKey.TryGetValue(otFontSource.ChecksumKey, out var existingFontSource))
+            if (_storage.OTFontSourcesByHashKey.TryGetValue(otFontSource.Checksum, out var existingFontSource))
             {
                 //// Fonts have same length and check sum. Now check byte by byte identity.
                 //int length = otFontSource.Bytes.Length;
@@ -138,87 +158,67 @@ namespace PdfSharp.Internal.OpenType
                 //    otFontSource.IncrementKey();
             }
 
-            OpenTypeFontFace fontFace = otFontSource.OTFontFace;
-            if (fontFace == null!)
+            OpenTypeFont font = otFontSource.OTFont;
+            if (font == null!)
             {
-                fontFace = OpenTypeFontFace.GetOrCreateFrom(otFontSource);
-                otFontSource.OTFontFace = fontFace;  // Also sets the font name in otFontSource
+                font = OpenTypeFont.GetOrCreateFrom(otFontSource);
+                otFontSource.OTFont = font;  // Also sets the font name in otFontSource
             }
 
-            OtGlobals.Global.OTFonts.FontSourcesByName.TryAdd(typefaceKey, otFontSource);
-            OtGlobals.Global.OTFonts.FontSourcesByName.TryAdd(otFontSource.FontFaceKey, otFontSource);
-            OtGlobals.Global.OTFonts.FontSourcesByKey.TryAdd(otFontSource.ChecksumKey, otFontSource);
+            //OtGlobals.Global.OTFonts.OTFontSourcesByTypefaceKey.TryAdd(typefaceKey, otFontSource);
+            //OtGlobals.Global.OTFonts.OTFontSourcesByTypefaceKey.TryAdd(otFontSource.FontFaceKey, otFontSource);
+            OtGlobals.Global.OTFonts.OTFontSourcesByHashKey.TryAdd(otFontSource.Checksum, otFontSource);
 
             return otFontSource;
         }
+#endif
 
-        public  void CacheExistingFontSourceWithNewTypefaceKey(string typefaceKey, OpenTypeFontSource fontSource)
-        {
-            try
-            {
-                Locks.EnterFontManagement();
-                _storage.FontSourcesByName.TryAdd(typefaceKey, fontSource);
-            }
-            finally { Locks.ExitFontManagement(); }
-        }
-
-        //internal static void Reset_TODO()
+        //public void CacheExistingFontSourceWithNewTypefaceKey(string typefaceKey, OpenTypeFontSource fontSource)
         //{
+        //    Debug.Assert(typefaceKey.Contains('|'));
         //    try
         //    {
-        //        OtGlobals.Global.OTFonts.FontSourcesByName.Clear();
-        //        OtGlobals.Global.OTFonts.FontSourcesByKey.Clear();
+        //        Locks.EnterFontManagement();
+        //        _storage.OTFontSourcesByTypefaceKey.TryAdd(typefaceKey, fontSource);
         //    }
         //    finally { Locks.ExitFontManagement(); }
         //}
 
-        readonly OtGlobals.OtFontStorage _storage;
+        readonly OtGlobals.OpenTypeFontStorage _storage;
 
-        internal static string GetFontCachesState()
+        public string GetFontSourceCacheState()
         {
-            return "Temporarily out of order";
-            //var state = new StringBuilder();
-            //string[] keys;
-            //int count;
+            var fontSources = _storage.OTFontSourcesByChecksum;
+            //var byFontFaceKey = _storage.OTFontSourcesByTypefaceKey;
+            var sb = new StringBuilder();
 
-            //// FontResolverInfo by name.
-            //state.Append("====================\n");
-            //state.Append("Font resolver info by name\n");
-            //Dictionary<string, FontResolverInfo>.KeyCollection keyCollection = Globals.Global.Fonts.FontResolverInfosByName.Keys;
-            //count = keyCollection.Count;
-            //keys = new string[count];
-            //keyCollection.CopyTo(keys, 0);
-            //Array.Sort(keys, StringComparer.OrdinalIgnoreCase);
-            //foreach (string key in keys)
-            //    state.AppendFormat("  {0}: {1}\n", key, Globals.Global.Fonts.FontResolverInfosByName[key].DebuggerDisplay);
-            //state.Append('\n');
+            //sb.Append("╔════════════════════════════════════════════════════════════════════════╗\n");
+            //sb.Append("‖ OpenType font source cache                                             ‖\n");
+            //sb.Append("╚════════════════════════════════════════════════════════════════════════╝\n");
 
-            //// FontSource by key.
-            //state.Append("Font source by key and name\n");
-            //Dictionary<ulong, XFontSource>.KeyCollection fontSourceKeys = Globals.Global.Fonts.FontSourcesByKey.Keys;
-            //count = fontSourceKeys.Count;
-            //ulong[] ulKeys = new ulong[count];
-            //fontSourceKeys.CopyTo(ulKeys, 0);
-            //Array.Sort(ulKeys, (x, y) => x == y ? 0 : (x > y ? 1 : -1));
-            //foreach (ulong ul in ulKeys)
-            //    state.AppendFormat("  {0}: {1}\n", ul, Globals.Global.Fonts.FontSourcesByKey[ul].DebuggerDisplay);
-            //Dictionary<string, XFontSource>.KeyCollection fontSourceNames = Globals.Global.Fonts.FontSourcesByName.Keys;
-            //count = fontSourceNames.Count;
-            //keys = new string[count];
-            //fontSourceNames.CopyTo(keys, 0);
-            //Array.Sort(keys, StringComparer.OrdinalIgnoreCase);
-            //foreach (string key in keys)
-            //    state.AppendFormat("  {0}: {1}\n", key, Globals.Global.Fonts.FontSourcesByName[key].DebuggerDisplay);
-            //state.Append("--------------------\n\n");
+            sb.Append("════════════════════════════════════════════════════════════════════════════════════════════════════\n");
+            sb.Append("OpenType font source cache -- FS: The bytes[] from a font file\n");
+            sb.Append("--------------------------------------------------------------\n");
+            sb.Append($"Font Sources: {fontSources.Count}, Version: {_storage.Version}\n");
 
-            //// FontFamilyInternal by name.
-            //state.Append(FontFamilyCache.GetCacheState());
-            //// XGlyphTypeface by name.
-            //state.Append(GlyphTypefaceCache.GetCacheState());
-            //// OpenTypeFontFace by name.
-            //state.Append(OpenTypeFontFaceCache.GetCacheState());
-            //return state.ToString();
+            var checksums = fontSources.Keys.ToArray();
+            Array.Sort(checksums,
+                (l, r) => String.Compare(fontSources[l].OTFont.FullFaceName, fontSources[r].OTFont.FullFaceName, StringComparison.OrdinalIgnoreCase));
+
+            sb.Append("  Checksum                       OT name                                               Glyphs  FS id\n");
+            foreach (var checksum in checksums)
+            {
+                var item = fontSources[checksum];
+                sb.Append($"  {FormatChecksum(checksum)}                     : {FormatNames(item.OTFont),(-FaceNameLength)} {FormatFontSource(item)}\n");
+            }
+            return sb.ToString();
         }
+
+        /// <summary>
+        /// Gets the DebuggerDisplayAttribute text.
+        /// </summary>
+        string DebuggerDisplay
+            => Invariant($"OpenTypeFontSourceCache: Entries={_storage.OTFontSourcesByChecksum.Count}");
     }
 }
 
@@ -226,19 +226,12 @@ namespace PdfSharp.Internal.OpenType
 {
     partial class OtGlobals
     {
-        partial class OtFontStorage
+        partial class OpenTypeFontStorage
         {
             /// <summary>
-            /// Maps typeface key or font name to font source.
+            /// Maps font source checksum to a font source.
             /// </summary>
-            public readonly ConcurrentDictionary<string, OpenTypeFontSource> FontSourcesByName =
-                new(StringComparer.OrdinalIgnoreCase);
-
-            /// <summary>
-            /// Maps font source key (FSK) to font source.
-            /// The key is a simple hash code of the font face data.
-            /// </summary>
-            public readonly ConcurrentDictionary<ulong, OpenTypeFontSource> FontSourcesByKey = [];
+            internal readonly ConcurrentDictionary<ulong, OpenTypeFontSource> OTFontSourcesByChecksum = [];
         }
     }
 }

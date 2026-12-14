@@ -58,7 +58,7 @@ namespace PdfSharp.Internal.OpenType
         /// <summary>
         /// Creates and reads a TableDirectoryEntry from the font image.
         /// </summary>
-        public static TableDirectoryEntry ReadFrom(OpenTypeFontFace fontData)
+        public static TableDirectoryEntry ReadFrom(OpenTypeFont fontData)
         {
             var entry = new TableDirectoryEntry
             {
@@ -70,7 +70,7 @@ namespace PdfSharp.Internal.OpenType
             return entry;
         }
 
-        public void Read(OpenTypeFontFace fontData)
+        public void Read(OpenTypeFont fontData)
         {
             Tag = fontData.ReadTag();
             CheckSum = fontData.ReadULong();

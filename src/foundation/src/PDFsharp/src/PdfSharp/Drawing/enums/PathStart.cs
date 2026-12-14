@@ -1,8 +1,6 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-// ReSharper disable InconsistentNaming
-
 namespace PdfSharp.Drawing
 {
     /// <summary>
@@ -13,16 +11,16 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Set the current position to the first point.
         /// </summary>
-        MoveTo1st,
+        MoveToFirst,
 
         /// <summary>
         /// Draws a line to the first point.
         /// </summary>
-        LineTo1st,
+        LineToFirst,
 
         /// <summary>
         /// Ignores the first point.
         /// </summary>
-        Ignore1st,
+        IgnoreFirst,
     }
 }

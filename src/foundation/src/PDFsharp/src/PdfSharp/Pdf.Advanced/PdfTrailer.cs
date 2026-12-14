@@ -29,7 +29,7 @@ namespace PdfSharp.Pdf.Advanced
         public PdfTrailer(PdfDocument document)
             : base(document)
         {
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
         }
 
         /// <summary>
@@ -47,8 +47,8 @@ namespace PdfSharp.Pdf.Advanced
             : base(trailer.Document)
         {
             // ReSharper disable once VirtualMemberCallInConstructor
-            Debug.Assert(ReferenceEquals(_document2, trailer.Document));
-            Debug.Assert(ReferenceEquals(Document, trailer._document2));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, trailer.Document));
+            //DELETE Debug.Assert(ReferenceEquals(Document, trailer._document2_));
             SecurityHandlerInternal = trailer.SecurityHandlerInternal;
 
             // /ID [<09F877EBF282E9408ED1882A9A21D9F2><2A4938E896006F499AC1C2EA7BFB08E4>]
@@ -96,15 +96,10 @@ namespace PdfSharp.Pdf.Advanced
             if (index is < 0 or > 1)
                 throw new ArgumentOutOfRangeException(nameof(index), index, "Index must be 0 or 1.");
 
-            //var array = Elements[Keys.ID] as PdfArray;
-            //if (array == null || array.Elements.Count < 2)
 
-            //if (Elements[Keys.ID] is not PdfArray array || array.Elements.Count < 2)
-            if (Elements.GetArray(Keys.ID) is not { } array || array.Elements.Count < 2) // #US373
+            if (Elements.GetArray(Keys.ID) is not { } array || array.Elements.Count < 2)
                 return "";
 
-            //var item = array.Elements[index] as PdfString;
-            //if (item != null)
             if (array.Elements[index] is PdfString item)
             {
                 // The DocumentID is just a hex string, never represents Unicode content.
@@ -127,11 +122,7 @@ namespace PdfSharp.Pdf.Advanced
             if (index is < 0 or > 1)
                 throw new ArgumentOutOfRangeException(nameof(index), index, "Index must be 0 or 1.");
 
-            //var array = Elements[Keys.ID] as PdfArray;
-            //if (array == null || array.Elements.Count < 2)
-
-            //if (Elements[Keys.ID] is not PdfArray array || array.Elements.Count < 2)
-            if (Elements.GetArray(Keys.ID) is not { } array || array.Elements.Count < 2) // #US373
+            if (Elements.GetArray(Keys.ID) is not { } array || array.Elements.Count < 2)
                 array = CreateNewDocumentIDs();
             array.Elements[index] = new PdfString(value, PdfStringFlags.HexLiteral);
         }
@@ -141,7 +132,7 @@ namespace PdfSharp.Pdf.Advanced
         /// </summary>
         internal PdfArray CreateNewDocumentIDs()
         {
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             var array = new PdfArray(Document);
             byte[] docID = Guid.NewGuid().ToByteArray();
             string id = PdfEncoders.RawEncoding.GetString(docID, 0, docID.Length);
@@ -196,11 +187,10 @@ namespace PdfSharp.Pdf.Advanced
 
             // /Root
             var currentTrailer = Document.Trailer;
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             do
             {
-                //iref = currentTrailer.Elements[Keys.Root] as PdfReference;
-                iref = currentTrailer.Elements.GetReference(Keys.Root); // TODO #US373
+                iref = currentTrailer.Elements.GetReference(Keys.Root);
                 //if (iref != null && iref.Value == null)
                 if (iref is { Value: null })
                 {
@@ -213,8 +203,7 @@ namespace PdfSharp.Pdf.Advanced
             } while (currentTrailer != null);
 
             // /Info
-            //iref = Document.Trailer.Elements[Keys.Info] as PdfReference;
-            iref = Document.Trailer.Elements.GetReference(Keys.Info); // TODO #US373
+            iref = Document.Trailer.Elements.GetReference(Keys.Info);
             if (iref is { Value: null })
             {
                 iref = Document.IrefTable[iref.ObjectID];
@@ -223,8 +212,7 @@ namespace PdfSharp.Pdf.Advanced
             }
 
             // /Encrypt
-            //iref = Document.Trailer.Elements[Keys.Encrypt] as PdfReference;
-            iref = Document.Trailer.Elements.GetReference(Keys.Encrypt); // TODO #US373
+            iref = Document.Trailer.Elements.GetReference(Keys.Encrypt);
             if (iref != null)
             {
                 if (iref.Value == null!)

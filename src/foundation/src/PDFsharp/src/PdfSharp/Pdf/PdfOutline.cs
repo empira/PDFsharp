@@ -323,8 +323,7 @@ namespace PdfSharp.Pdf
                 // The dictionary should be a GoTo action.
                 if (a is PdfDictionary action && action.Elements.GetName(PdfAction.Keys.S) == "/GoTo")
                 {
-                    //dest = action.Elements[PdfGoToAction.Keys.D]; // #US373: Should we expect references here?
-                    dest = action.Elements.GetValue(PdfGoToAction.Keys.D); // #US373
+                    dest = action.Elements.GetValue(PdfGoToAction.Keys.D);
                     if (dest is PdfArray array)
                     {
                         //// Replace Action with /Dest entry.

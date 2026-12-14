@@ -69,49 +69,23 @@ namespace PdfSharp.Pdf
         /// </summary>
         internal void GetInheritableValues(ref InheritedValues inheritedValues)
         {
-#if true  // @@@
-            //var res = Elements.GetDictionary(InheritablePageKeys.Resources);
-            //if (res != null)
-            //    inheritedValues.Resources = res;
+            // Only overwrite inherited items if we have a local item.
+            var res = Elements.GetDictionary(PdfPage.InheritablePageKeys.Resources);
+            if (res != null)
+                inheritedValues.Resources = res;
 
-            inheritedValues.Resources = Elements.GetDictionary(PdfPage.InheritablePageKeys.Resources);
-            inheritedValues.MediaBox = Elements.GetRectangle(PdfPage.InheritablePageKeys.MediaBox);
-            inheritedValues.CropBox = Elements.GetRectangle(PdfPage.InheritablePageKeys.CropBox);
+            var mediaBox = Elements.GetRectangle(PdfPage.InheritablePageKeys.MediaBox);
+            if (mediaBox != null)
+                inheritedValues.MediaBox = mediaBox;
+
+            var cropBox = Elements.GetRectangle(PdfPage.InheritablePageKeys.CropBox);
+            if (cropBox != null)
+                inheritedValues.CropBox = cropBox;
 
             // TODO Should be written simpler.
             var rotate = Elements.GetValue(PdfPage.InheritablePageKeys.Rotate);
             if (rotate is PdfInteger integer)
                 inheritedValues.Rotate = integer;
-
-            //inheritedValues.CropBox = Elements.GetValue<PdfRectangle>(InheritablePageKeys.CropBox);
-            //inheritedValues.Rotate = Elements.GetValue<PdfInteger>(InheritablePageKeys.Rotate);
-#else
-            // Old code from PdfPage - DELETE
-            var item = page.Elements[InheritablePageKeys.Resources];
-            if (item != null)
-            {
-                if (item is PdfReference reference)
-                    values.Resources = (PdfDictionary)(reference.Value);
-                else
-                    values.Resources = (PdfDictionary)item;
-            }
-
-            item = page.Elements.GetValue(InheritablePageKeys.MediaBox);
-            if (item != null)
-                values.MediaBox = new PdfRectangle(item);
-
-            item = page.Elements.GetValue(InheritablePageKeys.CropBox);
-            if (item != null)
-                values.CropBox = new PdfRectangle(item);
-
-            item = page.Elements.GetValue(InheritablePageKeys.Rotate);
-            if (item != null)
-            {
-                //if (item is PdfReference)
-                //    item = ((PdfReference)item).Value;
-                values.Rotate = (PdfInteger)item;
-            }
-#endif
         }
 
         /// <summary>
@@ -177,7 +151,6 @@ namespace PdfSharp.Pdf
             // Reference 2.0: 7.7.3.4 Inheritance of page attributes / Page 108
 
             // Note that it must be a struct because the use based on value type semantic.
-
             public PdfDictionary? Resources;
             public PdfRectangle? MediaBox;
             public PdfRectangle? CropBox;

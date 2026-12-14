@@ -10,8 +10,11 @@
     <!--<NoWarn>NU1507</NoWarn> Fixed by Microsoft -->
 
     <!-- Some warnings related to trimming.  -->
-    <NoWarn>$(NoWarn);0507;2070;2087</NoWarn>
+    <NoWarn>$(NoWarn);0507;2070;2087;NU1510</NoWarn>
     <WriteVersionInfoToBuildLog>false</WriteVersionInfoToBuildLog>
+
+    <!-- Warnings new with .NET 11.  -->
+    <NoWarn>$(NoWarn);NU1510</NoWarn>
 
     <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
     <RunAnalyzersDuringLiveAnalysis>false</RunAnalyzersDuringLiveAnalysis>
@@ -54,24 +57,24 @@
 
   <PropertyGroup>
     <!-- Frameworks for DLLs and EXE -->
-    <!-- 8, 9, 10, 4.6.2 -->
+    <!-- 8, 9, 10, 11, 4.6.2 -->
     <!-- We use .NET 4.6.2 here because it has all we need and is still supported.  -->
-    <PDFsharpTargetFrameworks_Library>net8.0;net9.0;net10.0;netstandard2.0</PDFsharpTargetFrameworks_Library>
-    <PDFsharpTargetFrameworks_NetOnly_Library>net8.0;net9.0;net10.0</PDFsharpTargetFrameworks_NetOnly_Library>
-    <PDFsharpTargetFrameworks_Exe>net8.0;net9.0;net10.0;net462</PDFsharpTargetFrameworks_Exe>
-    <PDFsharpTargetFrameworks_NetOnly_Exe>net8.0;net9.0;net10.0</PDFsharpTargetFrameworks_NetOnly_Exe>
-    <PDFsharpTargetFrameworks_Windows>net8.0-windows;net9.0-windows;net10.0-windows;net462</PDFsharpTargetFrameworks_Windows>
-    <PDFsharpTargetFrameworks_NetOnly_Windows>net8.0-windows;net9.0-windows;net10.0-windows</PDFsharpTargetFrameworks_NetOnly_Windows>
+    <PDFsharpTargetFrameworks_Library>net8.0;net9.0;net10.0;net11.0;netstandard2.0</PDFsharpTargetFrameworks_Library>
+    <PDFsharpTargetFrameworks_NetOnly_Library>net8.0;net9.0;net10.0;net11.0</PDFsharpTargetFrameworks_NetOnly_Library>
+    <PDFsharpTargetFrameworks_Exe>net8.0;net9.0;net10.0;net11.0;net462</PDFsharpTargetFrameworks_Exe>
+    <PDFsharpTargetFrameworks_NetOnly_Exe>net8.0;net9.0;net10.0;net11.0</PDFsharpTargetFrameworks_NetOnly_Exe>
+    <PDFsharpTargetFrameworks_Windows>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows;net462</PDFsharpTargetFrameworks_Windows>
+    <PDFsharpTargetFrameworks_NetOnly_Windows>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows</PDFsharpTargetFrameworks_NetOnly_Windows>
 
     <!-- Frameworks for test projects and EXE -->
-    <!-- 8, 9, 10, 4.7.2 -->
+    <!-- 8, 9, 10, 11, 4.7.2 -->
     <!-- We use .NET 4.7.2 here because XUnit.Runner requires this version.  -->
-    <PDFsharpTargetFrameworks_Tests_Exe>net8.0;net9.0;net10.0;net472</PDFsharpTargetFrameworks_Tests_Exe>
-    <PDFsharpTargetFrameworks_Tests_Windows>net8.0-windows;net9.0-windows;net10.0-windows;net472</PDFsharpTargetFrameworks_Tests_Windows>
+    <PDFsharpTargetFrameworks_Tests_Exe>net8.0;net9.0;net10.0;net11.0;net472</PDFsharpTargetFrameworks_Tests_Exe>
+    <PDFsharpTargetFrameworks_Tests_Windows>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows;net472</PDFsharpTargetFrameworks_Tests_Windows>
 
     <!-- Frameworks for NuGet -->
-    <PDFsharpTargetFrameworks_NuGet>net8.0;net9.0;net10.0;netstandard2.0</PDFsharpTargetFrameworks_NuGet>
-    <PDFsharpTargetFrameworks_NuGet_Window>net8.0-windows;net9.0-windows;net10.0-windows;net462</PDFsharpTargetFrameworks_NuGet_Window>
+    <PDFsharpTargetFrameworks_NuGet>net8.0;net9.0;net10.0;net11.0;netstandard2.0</PDFsharpTargetFrameworks_NuGet>
+    <PDFsharpTargetFrameworks_NuGet_Window>net8.0-windows;net9.0-windows;net10.0-windows;net11.0-windows;net462</PDFsharpTargetFrameworks_NuGet_Window>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(PDFsharpBuildFewerFrameworks)'=='true'">
@@ -84,21 +87,21 @@
     <NuGetNuspecTag Condition="'$(NuGetNuspecTag)' == ''">.Fewer</NuGetNuspecTag>
 
     <!-- Frameworks for DLLs and EXE -->
-    <PDFsharpTargetFrameworks_Library>net10.0</PDFsharpTargetFrameworks_Library>
-    <PDFsharpTargetFrameworks_NetOnly_Library>net10.0</PDFsharpTargetFrameworks_NetOnly_Library>
-    <PDFsharpTargetFrameworks_Exe>net10.0</PDFsharpTargetFrameworks_Exe>
-    <PDFsharpTargetFrameworks_NetOnly_Exe>net10.0</PDFsharpTargetFrameworks_NetOnly_Exe>
-    <PDFsharpTargetFrameworks_Windows>net10.0-windows</PDFsharpTargetFrameworks_Windows>
-    <PDFsharpTargetFrameworks_NetOnly_Windows>net10.0-windows</PDFsharpTargetFrameworks_NetOnly_Windows>
+    <PDFsharpTargetFrameworks_Library>net11.0</PDFsharpTargetFrameworks_Library>
+    <PDFsharpTargetFrameworks_NetOnly_Library>net11.0</PDFsharpTargetFrameworks_NetOnly_Library>
+    <PDFsharpTargetFrameworks_Exe>net11.0</PDFsharpTargetFrameworks_Exe>
+    <PDFsharpTargetFrameworks_NetOnly_Exe>net11.0</PDFsharpTargetFrameworks_NetOnly_Exe>
+    <PDFsharpTargetFrameworks_Windows>net11.0-windows</PDFsharpTargetFrameworks_Windows>
+    <PDFsharpTargetFrameworks_NetOnly_Windows>net11.0-windows</PDFsharpTargetFrameworks_NetOnly_Windows>
 
     <!-- Frameworks for test projects and EXE -->
-    <PDFsharpTargetFrameworks_Tests_Library>net10.0</PDFsharpTargetFrameworks_Tests_Library>
-    <PDFsharpTargetFrameworks_Tests_Exe>net10.0</PDFsharpTargetFrameworks_Tests_Exe>
-    <PDFsharpTargetFrameworks_Tests_Windows>net10.0-windows</PDFsharpTargetFrameworks_Tests_Windows>
+    <PDFsharpTargetFrameworks_Tests_Library>net11.0</PDFsharpTargetFrameworks_Tests_Library>
+    <PDFsharpTargetFrameworks_Tests_Exe>net11.0</PDFsharpTargetFrameworks_Tests_Exe>
+    <PDFsharpTargetFrameworks_Tests_Windows>net11.0-windows</PDFsharpTargetFrameworks_Tests_Windows>
 
     <!-- Frameworks for NuGet -->
-    <PDFsharpTargetFrameworks_NuGet>net10.0</PDFsharpTargetFrameworks_NuGet>
-    <PDFsharpTargetFrameworks_NuGet_Window>net10.0-windows</PDFsharpTargetFrameworks_NuGet_Window>
+    <PDFsharpTargetFrameworks_NuGet>net11.0</PDFsharpTargetFrameworks_NuGet>
+    <PDFsharpTargetFrameworks_NuGet_Window>net11.0-windows</PDFsharpTargetFrameworks_NuGet_Window>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(PDFsharpRunSlowTests)'=='true'">
@@ -112,29 +115,31 @@
     <Copyright>© 2026 empira Software GmbH</Copyright>
     <CopyrightPdfSharp>© 2005-2026 empira Software GmbH</CopyrightPdfSharp>
     <CopyrightMigraDoc>© 2001-2026 empira Software GmbH</CopyrightMigraDoc>
-    <!-- PDFsharp Team is a GitHub user. -->
     <Authors>PDFsharp Team</Authors>
     <Owners>empira Software GmbH</Owners>
-    <!-- Required assets version. Will be downloaded automatically on build if not already downloaded. -->
-    <RequiredAssetsVersion>1032</RequiredAssetsVersion>
+    <!-- Required assets version. Will be downloaded automatically on build if not already downloaded. CHECK_BEFORE_RELEASE -->
+    <RequiredAssetsVersion>1034</RequiredAssetsVersion>
     <PDFsharpStronNamePublicKey>00240000048000009400000006020000002400005253413100040000010001008794e803e566eccc3c9181f52c4f7044e5442cc2ce3cbba9fc11bc4186ba2e446cd31deea20c1a8f499e978417fad2bc74143a4f8398f7cf5c5c0271b0f7fe907c537cff28b9d582da41289d1dae90168a3da2a5ed1115210a18fdae832479d3e639ca4003286ba8b98dc9144615c040ed838981ac816112df3b5a9e7cab4fbb</PDFsharpStronNamePublicKey>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- CHECK_BEFORE_RELEASE Version of empira.License. -->
+    <EmpiraLicenseVersion>7.0.0</EmpiraLicenseVersion>
+  </PropertyGroup>
+
   <!-- Additional dynamic values for AssemblyXxxAttribute. -->
-  <!-- SemVersion.props is generated in each build of PdfSharp.GitVersion. -->
+  <!-- SemVersion.props is generated in each build of PDFsharp.BuildConfig. -->
   <!-- It may not exist in some situations, e.g. after git clone. -->
   <Import Condition="Exists('SemVersion.props')" Project="SemVersion.props" />
   <Import Condition="Exists('BuildConfig.props')" Project="BuildConfig.props" />
 
   <PropertyGroup>
-    <!-- We no longer use GitVersion.MsBuild, so we have to update Version or PackageVersion to get the same value as before. -->
-    <!--<PackageVersion>$(SemVer)</PackageVersion>-->
     <Version>$(SemVer)</Version>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <!-- Why that? (I copied it from one of our BioNTech Directory.Build.props) TODO: investigate why it was required and if it still is. -->
+  <!--<PropertyGroup> DELETE 26-12-31
+    --><!-- Why that? (I copied it from one of our BioNTech Directory.Build.props) TODO: investigate why it was required and if it still is. --><!--
     <UpdateAssemblyInfo>false</UpdateAssemblyInfo>
-  </PropertyGroup>
+  </PropertyGroup>-->
 
 </Project>

@@ -12,7 +12,7 @@ namespace PdfSharp.Tests.Pdf.ObjectModel
     [Collection("PDFsharp")]
     public class LayoutTests : ObjectModelTestsBase
     {
-        private readonly string _tempRoot = GetTempRoot(typeof(LayoutTests));
+        readonly string _tempRoot = GetTempRoot(typeof(LayoutTests));
 
         [Fact]
         public void Test_Verbose_layout_arrays_in_arrays()

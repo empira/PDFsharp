@@ -265,13 +265,7 @@ namespace PdfSharp.Tests.Build
 
         // ----------
 
-        // TODO: Check for classes or functions ending with underscore.
-
-        //[Fact]
-        static void Check_renamed_classes_or_functions()
-        {
-
-        }
+        // Check for classes or functions ending with underscore in MigraDoc.Tests.
 
         //     [Fact]
         public static void Ensure_DEBUG_stuff_is_excluded()

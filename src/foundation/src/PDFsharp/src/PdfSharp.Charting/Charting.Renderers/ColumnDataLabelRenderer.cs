@@ -32,7 +32,7 @@ namespace PdfSharp.Charting.Renderers
 
                 sri.DataLabelRendererInfo.Entries = new DataLabelEntryRendererInfo[sri.PointRendererInfos.Length];
                 int index = 0;
-                foreach (ColumnRendererInfo column in sri.PointRendererInfos)
+                foreach (var column in (ColumnRendererInfo[])sri.PointRendererInfos)
                 {
                     var dleri = new DataLabelEntryRendererInfo();
                     if (sri.DataLabelRendererInfo.Type != DataLabelType.None)
@@ -91,7 +91,7 @@ namespace PdfSharp.Charting.Renderers
                     continue;
 
                 int columnIndex = 0;
-                foreach (ColumnRendererInfo column in sri.PointRendererInfos)
+                foreach (var column in (ColumnRendererInfo[])sri.PointRendererInfos)
                 {
                     DataLabelEntryRendererInfo dleri = sri.DataLabelRendererInfo.Entries[columnIndex++];
 

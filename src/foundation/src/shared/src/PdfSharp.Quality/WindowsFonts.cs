@@ -31,6 +31,13 @@ namespace PdfSharp.Quality
         public const string CourierItalic = "couri.ttf";
         public const string CourierBoldItalic = "courbi.ttf";
 
+        public const string VerdanaRegular = "verdana.ttf";
+        public const string VerdanaBold = "verdanab.ttf";
+        public const string VerdanaItalic = "verdanai.ttf";
+        public const string VerdanaBoldItalic = "verdanaz.ttf";
+
+        public const string LucidaConsoleRegular = "lucon.ttf";
+
         //public IEnumerator<string> ArialFonts : IEnumerator<string>, IEnumerable<string>
         //{
         //    yield return Ari
@@ -84,6 +91,82 @@ namespace PdfSharp.Quality
             const string windowsFontsPath = "C:/Windows/Fonts/";
 
             // ----- Arial fonts -----
+#if true
+            // Keep original values for Arial
+            var fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialRegular))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialBold))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialItalic))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialBoldItalic))!;
+            registry.RegisterFont(fontSource);
+#endif
+#if true_
+            // Adjust family name for Arial Narrow.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowRegular))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow");
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowBold))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Bold");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Italic");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowBoldItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Bold Italic");
+
+            // Adjust family name and weight for Arial Black.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + AriaBlack))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Black", null, OpenTypeFontWeight.Black);
+
+            // Adjust family name for Arial Rounded.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialRoundedBold))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial Rounded");
+#endif
+#if true
+            // ----- Times New Roman fonts -----
+
+            // Adjust family name for Times New Roman to Times.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesRegular))!;
+            registry.RegisterFont(fontSource.OTFont, "Times");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesBold))!;
+            registry.RegisterFont(fontSource.OTFont, "Times");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Times");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesBoldItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Times");
+#endif
+            #if true
+            // ----- Courier New fonts -----
+
+            // Adjust family name for Courier New to Courier.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierRegular))!;
+            registry.RegisterFont(fontSource.OTFont, "Courier");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierBold))!;
+            registry.RegisterFont(fontSource.OTFont, "Courier");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Courier");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierBoldItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Courier");
+#endif
+        }
+
+        public static void RegisterArialTimesCourierGbeHack(ref OpenTypeFontRegistry registry)
+        {
+            const string windowsFontsPath = "C:/Windows/Fonts/";
+
+            // ----- Arial fonts -----
 
             // Keep original values for Arial
             var fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialRegular))!;
@@ -100,55 +183,155 @@ namespace PdfSharp.Quality
 
             // Adjust family name for Arial Narrow.
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowRegular))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Arial", "Narrow");
-            registry.RegisterFont(fontSource.OTFontFace, "Arial", "Narrow");
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow");
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow");
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowBold))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Arial", "Narrow Bold");
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Bold");
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowItalic))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Arial", "Narrow Italic");
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Italic");
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowBoldItalic))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Arial", "Narrow Bold Italic");
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Bold Italic");
 
             // Adjust family name and weight for Arial Black.
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + AriaBlack))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Arial", "Black", null, OpenTypeFontWeight.Black);
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Black", null, OpenTypeFontWeight.Black);
 
             // Adjust family name for Arial Rounded.
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialRoundedBold))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Arial Rounded");
+            registry.RegisterFont(fontSource.OTFont, "Arial Rounded");
 
             // ----- Times New Roman fonts -----
 
-            // Adjust family name for Times New Roman to Times.
+            // Do not adjust family name for Times New Roman to Times.
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesRegular))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Times");
+            registry.RegisterFont(fontSource.OTFont);
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesBold))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Times");
+            registry.RegisterFont(fontSource.OTFont);
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesItalic))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Times");
+            registry.RegisterFont(fontSource.OTFont);
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesBoldItalic))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Times");
+            registry.RegisterFont(fontSource.OTFont);
 
             // ----- Courier New fonts -----
 
-            // Adjust family name for Courier New to Courier.
+            // Do not adjust family name for Courier New to Courier.
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierRegular))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Courier");
+            registry.RegisterFont(fontSource.OTFont);
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierBold))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Courier");
+            registry.RegisterFont(fontSource.OTFont);
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierItalic))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Courier");
+            registry.RegisterFont(fontSource.OTFont);
 
             fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierBoldItalic))!;
-            registry.RegisterFont(fontSource.OTFontFace, "Courier");
+            registry.RegisterFont(fontSource.OTFont);
+        }
+
+        public static void RegisterArialTimesCourierWpfLike(ref OpenTypeFontRegistry registry)
+        {
+            const string windowsFontsPath = "C:/Windows/Fonts/";
+
+            // ----- Arial fonts -----
+
+            // Keep original values for Arial
+            var fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialRegular))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialBold))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialItalic))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialBoldItalic))!;
+            registry.RegisterFont(fontSource);
+
+            // Adjust family name for Arial Narrow.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowRegular))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowBold))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Bold");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Italic");
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialNarrowBoldItalic))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Narrow Bold Italic");
+
+            // Adjust family name and weight for Arial Black.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + AriaBlack))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial", "Black", null, OpenTypeFontWeight.Black);
+
+            // Adjust family name for Arial Rounded.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + ArialRoundedBold))!;
+            registry.RegisterFont(fontSource.OTFont, "Arial Rounded");
+
+            // ----- Times New Roman fonts -----
+
+            // Keep family name Times New Roman.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesRegular))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesBold))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesItalic))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + TimesBoldItalic))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            // ----- Courier New fonts -----
+
+            // Keep family name Courier New.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierRegular))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierBold))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierItalic))!;
+            registry.RegisterFont(fontSource.OTFont);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + CourierBoldItalic))!;
+            registry.RegisterFont(fontSource.OTFont);
+        }
+
+        public static void RegisterMigraDocGBE(ref OpenTypeFontRegistry registry)
+        {
+            const string windowsFontsPath = "C:/Windows/Fonts/";
+
+            RegisterArialTimesCourierGbeHack(ref registry);
+
+            // ----- Verdana fonts -----
+
+            // Keep original values for Verdana
+            var fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + VerdanaRegular))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + VerdanaBold))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + VerdanaItalic))!;
+            registry.RegisterFont(fontSource);
+
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + VerdanaBoldItalic))!;
+            registry.RegisterFont(fontSource);
+
+            // ----- Lucida Console fonts -----
+
+            // Keep family name Lucida Console.
+            fontSource = OpenTypeFontSource.GetOrCreateFrom(new(windowsFontsPath + LucidaConsoleRegular))!;
+            registry.RegisterFont(fontSource.OTFont, "Lucida Console");
+            //registry.RegisterFont(fontSource.OTFont, "Lucida Console", "Lucida Console");
         }
     }
 }

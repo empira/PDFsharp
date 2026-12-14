@@ -1,7 +1,9 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using Microsoft.Extensions.Logging;
 using PdfSharp.Drawing;
+using PdfSharp.Logging;
 using PdfSharp.Pdf.Annotations;
 using PdfSharp.Pdf.IO;
 
@@ -50,7 +52,13 @@ namespace PdfSharp.Pdf.Forms
                 // PdfFormFieldWidget, as the widget may also contain field keys. If it doesn’t have a name, simply
                 // return its parent’s FullName.
                 if (String.IsNullOrEmpty(name))
-                    return fullName ?? throw new NotImplementedException("Should not occur: fullName is null.");
+                {
+                    if (!String.IsNullOrEmpty(fullName))
+                        return fullName;
+
+                    PdfSharpLogHost.Logger.LogWarning($"No full name can be determined for the field with the ID '{ObjectNumber}'. This field is unusable for some matters.");
+                    return "";
+                }
 
                 fullName = String.IsNullOrEmpty(fullName)
                     ? name
@@ -586,9 +594,13 @@ namespace PdfSharp.Pdf.Forms
             {
                 // PdfFormFieldWidget doesn’t define the field type, so we ask the parent.
                 var parent = Parent;
-                if (parent == null)
-                    throw new Exception("PdfFormFieldWidget must have a parent, which defines the type of the field.");
-                return parent.FieldType;
+                if (parent != null)
+                    return parent.FieldType;
+
+                // If FieldType could not be determined via the parent, return the type of PdfFormFieldWidget
+                PdfSharpLogHost.Logger.LogWarning($"No field type can be determined for the field with the ID '{ObjectNumber}'. PdfFormFieldWidget is used as field type.");
+
+                return typeof(PdfFormFieldWidget);
             }
         }
     }
@@ -747,7 +759,7 @@ namespace PdfSharp.Pdf.Forms
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfFormPushButtonField" /> class.
         /// </summary>
-        internal PdfFormPushButtonField(PdfDocument document)
+        public PdfFormPushButtonField(PdfDocument document)
             : base(document)
         {
             Initialize();
@@ -839,7 +851,7 @@ namespace PdfSharp.Pdf.Forms
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfFormCheckBoxField" /> class.
         /// </summary>
-        internal PdfFormCheckBoxField(PdfDocument document)
+        public PdfFormCheckBoxField(PdfDocument document)
             : base(document)
         {
             Initialize();
@@ -870,7 +882,7 @@ namespace PdfSharp.Pdf.Forms
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfFormRadioButtonField" /> class.
         /// </summary>
-        internal PdfFormRadioButtonField(PdfDocument document)
+        public PdfFormRadioButtonField(PdfDocument document)
             : base(document)
         {
             Initialize();
@@ -903,7 +915,7 @@ namespace PdfSharp.Pdf.Forms
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfFormTextField" /> class.
         /// </summary>
-        internal PdfFormTextField(PdfDocument document)
+        public PdfFormTextField(PdfDocument document)
             : base(document)
         {
             Initialize();
@@ -1077,7 +1089,7 @@ namespace PdfSharp.Pdf.Forms
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfFormListBoxField" /> class.
         /// </summary>
-        internal PdfFormComboBoxField(PdfDocument document)
+        public PdfFormComboBoxField(PdfDocument document)
             : base(document)
         {
             Initialize();

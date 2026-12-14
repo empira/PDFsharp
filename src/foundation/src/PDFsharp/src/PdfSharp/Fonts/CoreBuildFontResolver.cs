@@ -1,6 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+#if true_  // DELETE
 using System.Runtime.InteropServices;
 
 // Re-Sharper disable RedundantNameQualifier
@@ -76,10 +77,10 @@ namespace PdfSharp.Fonts
             new("Verdana Italic", TypefaceInfo.FontSimulation.None, "verdanai", "Verdana-Italic", "DejaVu Sans Oblique", "Bitstream Vera Sans Italic", "FreeSansOblique"),
             new("Verdana Bold Italic", TypefaceInfo.FontSimulation.None, "verdanaz", "Verdana-BoldItalic", "DejaVu Sans Bold Oblique", "Bitstream Vera Sans Bold Italic", "FreeSansBoldOblique"),
 
-            new("Lucida Console", TypefaceInfo.FontSimulation.None, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
-            new("Lucida Console Bold", TypefaceInfo.FontSimulation.Bold, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
-            new("Lucida Console Italic", TypefaceInfo.FontSimulation.Italic, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
-            new("Lucida Console Bold Italic", TypefaceInfo.FontSimulation.Both, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
+            new("Lu/cida Console", TypefaceInfo.FontSimulation.None, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
+            new("Lu/cida Console Bold", TypefaceInfo.FontSimulation.Bold, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
+            new("Lu/cida Console Italic", TypefaceInfo.FontSimulation.Italic, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
+            new("Lu/cida Console Bold Italic", TypefaceInfo.FontSimulation.Both, "lucon", "LucidaConsole", "DejaVu Sans Mono"),
 
             new("Symbol", TypefaceInfo.FontSimulation.None, "symbol", "", "Noto Sans Symbols Regular"), // Noto Symbols may not replace exactly
             new("Symbol Bold", TypefaceInfo.FontSimulation.Bold, "symbol", "", "Noto Sans Symbols Regular"), // Noto Symbols may not replace exactly
@@ -132,12 +133,12 @@ namespace PdfSharp.Fonts
             // ReSharper restore StringLiteralTypo
         ];
 
-        static CoreBuildFontResolver_REMOVE()
-        {
-            var fcp = Environment.GetEnvironmentVariable("FONTCONFIG_PATH");
-            if (fcp is not null && !LinuxFontLocations.Contains(fcp))
-                LinuxFontLocations.Add(fcp);
-        }
+        //static CoreBuildFontResolver_REMOVE()
+        //{
+        //    var fcp = Environment.GetEnvironmentVariable("FONTCONFIG_PATH");
+        //    if (fcp is not null && !LinuxFontLocations.Contains(fcp))
+        //        LinuxFontLocations.Add(fcp);
+        //}
 
         // Returns a PlatformFontResolverInfo...
         public FontResolverInfo? ResolveTypeface(string familyName, bool isBold, bool isItalic)
@@ -332,3 +333,4 @@ namespace PdfSharp.Fonts
         }
     }
 }
+#endif

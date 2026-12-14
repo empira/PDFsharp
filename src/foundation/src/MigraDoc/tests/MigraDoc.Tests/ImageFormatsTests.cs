@@ -309,8 +309,6 @@ namespace MigraDoc.Tests
         }
 
 #if true_
-#warning Deactivate this before publishing.
-
         readonly TestImage[] _testImages =
         [
             // Test individual images.

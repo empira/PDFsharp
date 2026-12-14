@@ -9,6 +9,7 @@ using PdfSharp.Pdf.Forms;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.Annotations;
 using PdfSharp.Pdf.Internal;
+using PdfSharp.Pdf.Security;
 
 namespace PdfSharp.Pdf.IO
 {
@@ -340,24 +341,38 @@ namespace PdfSharp.Pdf.IO
                         var xrefExisting = _document.IrefTable[xrefEncrypt.ObjectID];
                     }
 #endif
+                    // In a file with more than one cross-reference section the trailer can hold a temporary
+                    // reference that Parser.ReadObject created while the cross-reference table was still
+                    // incomplete. Reading the encryption dictionary transforms it into a
+                    // PdfStandardSecurityHandler, and the transformation only updates the reference it starts
+                    // from - the table would keep the dictionary that the transformation left dead and
+                    // FinalizeReferences would stumble over it. So continue with the reference of the table.
+                    var knownEncrypt = _document.IrefTable[xrefEncrypt.ObjectID];
+                    if (knownEncrypt != null && !ReferenceEquals(knownEncrypt, xrefEncrypt))
+                    {
+                        xrefEncrypt = knownEncrypt;
+                        _document.Trailer.Elements[PdfTrailer.Keys.Encrypt] = xrefEncrypt;
+                    }
+
                     var encrypt = parser.ReadIndirectObject(xrefEncrypt, null, true);
                     encrypt.Reference = xrefEncrypt;
                     xrefEncrypt.Value = encrypt;
 
-                    _document.SecurityHandler.PrepareForReading();
+                    SecurityManager.GetSecurityHandler(_document).PrepareForReading();
                 }
                 // References available by now: All references to file-level objects.
                 // Reference.Values available by now: All trailers and cross-reference streams and the encryption dictionary.
 
                 // 3. Check password, if required.
-                var effectiveSecurityHandler = _document.EffectiveSecurityHandler;
-                if (effectiveSecurityHandler != null)
+                if (SecurityManager.IsDocumentEncrypted(_document))
                 {
-                    effectiveSecurityHandler.DoNotResetEncryption = _options.DoNotResetEncryption;
+                    var securityManager = SecurityManager.ForDocument(_document);
+
+                    securityManager.DoNotResetEncryption = _options.DoNotResetEncryption;
 
                 TryAgain: // ... after the password provider provides a valid password.
                     // ReSharper disable RedundantIfElseBlock to keep code more readable.
-                    PasswordValidity validity = effectiveSecurityHandler.ValidatePassword(password);
+                    PasswordValidity validity = securityManager.SecurityHandler.ValidatePassword(password);
                     if (validity == PasswordValidity.Invalid)
                     {
                         if (passwordProvider != null)
@@ -425,8 +440,8 @@ namespace PdfSharp.Pdf.IO
                 // Reference.Values available by now: All objects.
 
                 // 6. Reset encryption so that it must be redefined to save the document encrypted.
-                if (!_options.DoNotResetEncryption)
-                    effectiveSecurityHandler?.SetEncryptionToNoneAndResetPasswords();
+                if (!_options.DoNotResetEncryption && SecurityManager.IsDocumentEncrypted(_document))
+                    SecurityManager.ForDocument(_document).SetEncryptionToNoneAndResetPasswords();
 
                 // 7. Replace all document’s placeholder references by references knowing their objects.
                 // Placeholder references are used, when reading indirect objects referring objects stored in object streams before reading and decoding them.
@@ -434,13 +449,8 @@ namespace PdfSharp.Pdf.IO
 
                 RereadUnicodeStrings();
 
-#if DEBUG_ // TODO_OLD: Delete or rewrite.
-                // Some tests...
-                PdfReference[] reachables = document.xrefTable.TransitiveClosure(document.trailer);
-                _ = typeof(int);
-                reachables = document.xrefTable.AllXRefs;
-                document.xrefTable.CheckConsistence();
-#endif
+                RepairPageTreeRoot();
+
                 if (openMode == PdfDocumentOpenMode.Modify)
                 {
                     // Create new or change existing document IDs.
@@ -483,11 +493,26 @@ namespace PdfSharp.Pdf.IO
 
                 // Create metadata.
                 PdfMetadata.MetadataPreparer.PrepareDocument(_document);
-                // Create Acro fields and widgets.
-                PdfFormFields.AcroFieldPreparer.PrepareDocument(_document);
-                // Create annotations.
-                PdfAnnotations.AnnotationPreparer.PrepareDocument(_document);
-
+                try
+                {
+                    // Create Acro fields and widgets.
+                    PdfFormFields.AcroFieldPreparer.PrepareDocument(_document);
+                    // Create annotations.
+                    PdfAnnotations.AnnotationPreparer.PrepareDocument(_document);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    // A malformed or non-standard AcroForm (e.g. inconsistent field arrays or annotations)
+                    // must not prevent the document from being opened. This is essential for import, merge
+                    // and flattening, where the interactive form semantics are not needed - the page content
+                    // and the baked-in field appearances are still read correctly.
+                    // The document is flagged, because a caller that does work with the form would
+                    // otherwise silently see no fields at all instead of an error.
+                    _document.FormObjectsIncomplete = true;
+                    PdfSharpLogHost.PdfReadingLogger.LogError(ex,
+                        "Preparing AcroForm fields and annotations failed. The document was opened with " +
+                        "incomplete form objects, see PdfDocument.FormObjectsIncomplete.");
+                }
             }
             catch (Exception ex)
             {
@@ -589,6 +614,39 @@ namespace PdfSharp.Pdf.IO
 
             finalItem = reference;
             return isChanged;
+        }
+
+        /// <summary>
+        /// Lets /Pages of the catalog refer to the root of the page tree if it refers to a page of it.
+        /// </summary>
+        /// <remarks>
+        /// Some producers (e.g. "PDF Compressor 8.5") write the reference of the page itself, the real
+        /// root is then only reachable through /Parent. Viewers follow it, so such files look intact -
+        /// without this the document had no pages in Import mode, and an import silently added none.
+        /// </remarks>
+        void RepairPageTreeRoot()
+        {
+            var catalog = _document.Catalog;
+            if (catalog.Elements.GetReference(PdfCatalog.Keys.Pages)?.Value is not PdfDictionary node)
+                return;
+            if (node.Elements.GetName(PdfPages.Keys.Type) != "/Page")
+                return;
+
+            // Walk up to the node without parent; the visited set guards against cyclic /Parent entries.
+            var visited = new HashSet<PdfDictionary> { node };
+            while (node.Elements.GetReference(PdfPage.Keys.Parent)?.Value is PdfDictionary parent
+                   && parent.Elements.GetName(PdfPages.Keys.Type) == "/Pages"
+                   && visited.Add(parent))
+            {
+                node = parent;
+            }
+
+            if (node.Reference == null || node.Elements.GetName(PdfPages.Keys.Type) != "/Pages")
+                return;
+
+            PdfSharpLogHost.PdfReadingLogger.LogWarning(
+                "The catalog refers to a page instead of the page tree; using page tree node {ObjectID}.", node.ObjectID);
+            catalog.Elements[PdfCatalog.Keys.Pages] = node.Reference;
         }
 
         /// <summary>

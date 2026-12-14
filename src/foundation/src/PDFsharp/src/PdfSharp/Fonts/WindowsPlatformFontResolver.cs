@@ -3,8 +3,6 @@
 
 // Re- Sharper disable RedundantNameQualifier
 
-using System.Runtime.InteropServices;
-
 namespace PdfSharp.Fonts
 {
     /// <summary>
@@ -86,15 +84,15 @@ namespace PdfSharp.Fonts
         // Returns a PlatformFontResolverInfo.
         public FontResolverInfo? ResolveTypeface(string familyName, bool isBold, bool isItalic)
         {
-            var typefaces = TypefaceInfos.Where(f => f.FontFaceName.StartsWith(familyName, StringComparison.OrdinalIgnoreCase));
+            var typefaceInfos = TypefaceInfos.Where(tfi => tfi.FontFaceName.StartsWith(familyName, StringComparison.OrdinalIgnoreCase));
 
             if (isBold)
-                typefaces = typefaces.Where(f => f.FontFaceName.Contains("bold", StringComparison.OrdinalIgnoreCase));
+                typefaceInfos = typefaceInfos.Where(tfi => tfi.FontFaceName.Contains("bold", StringComparison.OrdinalIgnoreCase));
 
             if (isItalic)
-                typefaces = typefaces.Where(f => f.FontFaceName.Contains("italic", StringComparison.OrdinalIgnoreCase));
+                typefaceInfos = typefaceInfos.Where(tfi => tfi.FontFaceName.Contains("italic", StringComparison.OrdinalIgnoreCase));
 
-            var family = typefaces.FirstOrDefault();
+            var family = typefaceInfos.FirstOrDefault();
 
             if (family is not null)
                 return new PlatformFontResolverInfo(family.WindowsFileName,

@@ -4,7 +4,7 @@
 using PdfSharp.OpenType.Tests;
 using Xunit;
 
-namespace PdfSharp.OpenType.Test.FontFaces
+namespace PdfSharp.OpenType.Tests.FontFaces
 {
     public class BasicTests : OpenTypeTestBase
     {

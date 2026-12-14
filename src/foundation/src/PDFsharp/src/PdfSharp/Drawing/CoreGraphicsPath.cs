@@ -1,29 +1,42 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-namespace PdfSharp.Drawing
+#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+
+namespace PdfSharp.Drawing.Internal   // TODO #FOLDER
 {
     /// <summary>
-    /// Represents a graphics path that uses the same notation as GDI+.
+    /// Represents a graphics path that internally uses the same notation as GDI+.
     /// </summary>
-    class CoreGraphicsPath
+    public class CoreGraphicsPath
     {
+        // The class is public now because it is used in PdfSharp.Graphics.XGraphics.
+
         // Same values as GDI+ uses.
-        const byte PathPointTypeStart = 0;  // move
-        const byte PathPointTypeLine = 1;  // line
-        const byte PathPointTypeBézier = 3;  // default Bézier (= cubic Bézier)
+        const byte PathPointTypeStart = 0;            // move
+        const byte PathPointTypeLine = 1;             // line
+        const byte PathPointTypeBézier = 3;           // default Bézier (= cubic Bézier)
         const byte PathPointTypePathTypeMask = 0x07;  // type mask (lowest 3 bits).
         const byte PathPointTypeCloseSubpath = 0x80;  // closed flag
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CoreGraphicsPath" /> class.
+        /// </summary>
         public CoreGraphicsPath()
         { }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="CoreGraphicsPath" /> class.
+        /// </summary>
         public CoreGraphicsPath(CoreGraphicsPath path)
         {
-            _points = [..path._points];
-            _types = [..path._types];
+            _points = [.. path._points];
+            _types = [.. path._types];
         }
 
+        /// <summary>
+        /// Moves or draws a line to the specified point.
+        /// </summary>
         public void MoveOrLineTo(double x, double y)
         {
             // Make a MoveTo if there is no previous subpath or the previous subpath was closed.
@@ -35,12 +48,18 @@ namespace PdfSharp.Drawing
                 LineTo(x, y, false);
         }
 
+        /// <summary>
+        /// Moves to the specified point.
+        /// </summary>
         public void MoveTo(double x, double y)
         {
             _points.Add(new XPoint(x, y));
             _types.Add(PathPointTypeStart);
         }
 
+        /// <summary>
+        /// Draws a line to the specified point.
+        /// </summary>
         public void LineTo(double x, double y, bool closeSubpath)
         {
             // ReSharper disable once UseIndexFromEndExpression
@@ -51,6 +70,9 @@ namespace PdfSharp.Drawing
             _types.Add((byte)(PathPointTypeLine | (closeSubpath ? PathPointTypeCloseSubpath : 0)));
         }
 
+        /// <summary>
+        /// Adds a Bezier curve.
+        /// </summary>
         public void BezierTo(double x1, double y1, double x2, double y2, double x3, double y3, bool closeSubpath)
         {
             _points.Add(new XPoint(x1, y1));
@@ -63,7 +85,6 @@ namespace PdfSharp.Drawing
 
         /// <summary>
         /// Adds an arc that fills exactly one quadrant (quarter) of an ellipse.
-        /// Just a quick hack to draw rounded rectangles before AddArc is fully implemented.
         /// </summary>
         public void QuadrantArcTo(double x, double y, double width, double height, int quadrant, bool clockwise)
         {
@@ -180,17 +201,17 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Gets or sets the current fill mode (alternate or winding).
         /// </summary>
-        XFillMode FillMode
+        public XFillMode FillMode
         {
             get => _fillMode;
-            set => _fillMode = value;
+            internal set => _fillMode = value;
         }
         XFillMode _fillMode;
 
         public void AddArc(double x, double y, double width, double height, double startAngle, double sweepAngle)
         {
             XMatrix matrix = XMatrix.Identity;
-            List<XPoint> points = GeometryHelper.BezierCurveFromArc(x, y, width, height, startAngle, sweepAngle, PathStart.MoveTo1st, ref matrix);
+            List<XPoint> points = GeometryHelper.BezierCurveFromArc(x, y, width, height, startAngle, sweepAngle, PathStart.MoveToFirst, ref matrix);
             int count = points.Count;
             Debug.Assert((count + 2) % 3 == 0);
 
@@ -202,7 +223,7 @@ namespace PdfSharp.Drawing
         public void AddArc(XPoint point1, XPoint point2, XSize size, double rotationAngle, bool isLargeArg, XSweepDirection sweepDirection)
         {
             List<XPoint> points = GeometryHelper.BezierCurveFromArc(point1, point2, size, rotationAngle, isLargeArg,
-                sweepDirection == XSweepDirection.Clockwise, PathStart.MoveTo1st);
+                sweepDirection == XSweepDirection.Clockwise, PathStart.MoveToFirst);
             int count = points.Count;
             Debug.Assert((count + 2) % 3 == 0, $"Test {count}.");
 

@@ -1,8 +1,6 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
-
 namespace PdfSharp.Pdf.Annotations
 {
     /// <summary>
@@ -11,9 +9,13 @@ namespace PdfSharp.Pdf.Annotations
     public abstract class PdfTextMarkupAnnotation : PdfMarkupAnnotation
     {
         // Reference 2.0: 12.5.6.10  Text markup annotations / Page 492
-        [Obsolete("PDFsharp 6.4: Use a constructor with a PDF document parameter.")]
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfTextMarkupAnnotation"/> class.
+        /// </summary>
+        /// <exception cref="NotImplementedException">Use a constructor with a PDF document parameter.</exception>
+        [Obsolete("Use a constructor with a PDF document parameter.")]
         protected PdfTextMarkupAnnotation()
-            => throw new NotImplementedException("PDFsharp 6.4: Use a constructor with a PDF document parameter.");
+            => throw new NotImplementedException("Use a constructor with a PDF document parameter.");
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfTextMarkupAnnotation"/> class.

@@ -108,10 +108,11 @@ namespace PdfSharp.Pdf.Advanced
             byte[] bytes = ms.ToArray();
             ms.Close();
 
-            if (Owner.Options.CompressContentStreams)
+            if (Owner.Options.CompressContentStreams &&
+                PdfDocumentOptions.CompressibleStream(bytes.Length))
             {
                 Elements.SetName(PdfStream.Keys.Filter, "/FlateDecode");
-                Debug.Assert(ReferenceEquals(_document2, Document));
+                //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
                 bytes = Filtering.FlateDecode.Encode(bytes, Document.Options.FlateEncodeMode);
             }
             else

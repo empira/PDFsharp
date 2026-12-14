@@ -80,10 +80,10 @@ namespace PdfSharp.Internal
             ThrowParserException(message);
         }
         [DoesNotReturn]
-        public static void HandleUnexpectedToken(string token, string dump)
+        public static void HandleUnexpectedToken(string token, string expected, string dump)
         {
             string message =
-                Invariant($"Unexpected token '{token}' in PDF stream. The file may be corrupted. ") +
+                Invariant($"Unexpected token '{token}' in PDF stream. {expected} The file may be corrupted. ") +
                 Invariant($"If you think this is a bug in PDFsharp, please visit {UrlLiterals.LinkToCannotOpenPdfFile} for further information.\n") +
                 dump;
             ThrowParserException(message);

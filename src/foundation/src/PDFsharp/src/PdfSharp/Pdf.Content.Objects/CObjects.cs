@@ -893,7 +893,7 @@ namespace PdfSharp.Pdf.Content.Objects
         /// </summary>
         protected COperator() => _opCode = null!;
 
-        internal COperator(OpCode opcode) => _opCode = opcode;
+        public COperator(OpCode opcode) => _opCode = opcode;
 
         /// <summary>
         /// Creates a new object that is a copy of the current instance.

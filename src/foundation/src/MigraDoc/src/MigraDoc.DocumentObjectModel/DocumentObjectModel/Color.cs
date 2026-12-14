@@ -298,21 +298,21 @@ namespace MigraDoc.DocumentObjectModel
             //
             // Over two decades I cannot see a reason why the substitution may not be safe in any case.
             // So I asked ChatGPT today:
-            // 
-            //   Why does the C# compiler does not replace a string comparision with "" with a length comparison to 0?
-            //   
+            //
+            //   Why does the C# compiler not replace a string comparision with "" with a length comparison to 0?
+            //
             //
             //   The C# compiler does not automatically replace a string comparison with "" with a length comparison to 0
             //   because the two operations are not always equivalent.
-            //   
+            //
             //   While comparing a string to "" may seem like it’s checking for an empty string, it’s actually checking
             //   for a specific value of an empty string. This can be a problem if the empty string is represented by
             //   something other than "" in the code, such as null or white-space.
-            //   
+            //
             //   On the other hand, comparing the length of a string to 0 is always checking for an empty string,
             //   regardless of how it’s represented in the code. However, this operation can be less efficient than comparing
             //   a string to "", because it requires calculating the length of the string before doing the comparison.
-            //   
+            //
             //   Therefore, the decision of whether to use a string comparison with "" or a length comparison to 0 should
             //   depend on the specific use case and the expected behavior of the code. In general, if you want to check if
             //   a string is empty regardless of how it’s represented, a length comparison to 0 is a safer choice.

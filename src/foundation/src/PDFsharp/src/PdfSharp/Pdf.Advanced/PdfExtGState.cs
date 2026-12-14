@@ -125,7 +125,7 @@ namespace PdfSharp.Pdf.Advanced
             {
                 // #PDF-A
                 // ReSharper disable once CompareOfFloatsByEqualityOperator
-                Debug.Assert(ReferenceEquals(_document2, Document));
+                //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
                 if (Document.IsPdfA && value != 1.0)
                 {
                     PdfSharpLogHost.Logger.LogWarning("PDF/A: Stroke alpha value set to 1.");
@@ -147,7 +147,7 @@ namespace PdfSharp.Pdf.Advanced
             set
             {
                 // #PDF-A
-                Debug.Assert(ReferenceEquals(_document2, Document));
+                //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
                 // ReSharper disable once CompareOfFloatsByEqualityOperator
                 if (Document.IsPdfA && value != 1.0)
                 {

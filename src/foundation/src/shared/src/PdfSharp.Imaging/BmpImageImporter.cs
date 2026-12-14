@@ -36,9 +36,10 @@ namespace PdfSharp.Internal.Imaging
                     }
                 }
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
-                // Eat exceptions to have this image importer skipped.
+                // Eat InvalidOperationException to have this image importer skipped.
+                // Do not eat other exceptions like OutOfMemoryException.
                 // We try to find an image importer that can handle the image.
                 LogTryOpenFailure(nameof(BmpImageImporter), ex);
             }

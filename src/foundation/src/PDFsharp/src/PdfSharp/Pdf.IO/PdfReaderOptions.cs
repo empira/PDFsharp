@@ -99,6 +99,8 @@ namespace PdfSharp.Pdf.IO
 
         public ReaderProblemDelegate? ReaderProblemCallback { get; set; }
 
+        public PdfReaderProblemBehavior DictionaryKeyNotAName { get; set; } = PdfReaderProblemBehavior.SilentlyIgnore;
+
         /// <summary>
         /// Allow opening owner password secured PDF files for modification without specifying the owner password.
         /// The default behavior is to throw an exception and deny the modification to respect the author’s intention.
@@ -110,5 +112,15 @@ namespace PdfSharp.Pdf.IO
         /// The default behaviour is to reset the encryption, so that it’s on the user to set an encryption before saving.
         /// </summary>
         public bool DoNotResetEncryption { get; set; }
+
+        /// <summary>
+        /// Rebuild the cross-reference table from the indirect objects found in the file if it cannot
+        /// be read, instead of throwing an exception. Files whose 'startxref', table offsets, or stream
+        /// lengths were left behind by a producer app become readable this way. A well-formed file is
+        /// never affected, because the reconstruction is only attempted after reading has failed.
+        /// Objects residing in object streams cannot be located, so a file using cross-reference
+        /// streams is not rebuilt and reports its original problem.
+        /// </summary>
+        public bool RecoverBrokenCrossReferenceTable { get; set; } = true;
     }
 }

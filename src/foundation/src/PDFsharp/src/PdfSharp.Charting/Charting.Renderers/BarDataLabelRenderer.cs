@@ -92,7 +92,7 @@ namespace PdfSharp.Charting.Renderers
                     continue;
 
                 int columnIndex = 0;
-                foreach (ColumnRendererInfo bar in sri.PointRendererInfos)
+                foreach (var bar in (ColumnRendererInfo[])sri.PointRendererInfos)
                 {
                     var dleri = sri.DataLabelRendererInfo.Entries[columnIndex++];
 

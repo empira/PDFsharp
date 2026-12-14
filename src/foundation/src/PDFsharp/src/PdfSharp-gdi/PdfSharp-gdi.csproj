@@ -100,6 +100,7 @@
     <Compile Include="..\PdfSharp\Drawing\XGraphicsState.cs" Link="Drawing\XGraphicsState.cs" />
     <Compile Include="..\PdfSharp\Drawing\XImage.cs" Link="Drawing\XImage.cs" />
     <Compile Include="..\PdfSharp\Drawing\XImageFormat.cs" Link="Drawing\XImageFormat.cs" />
+    <Compile Include="..\PdfSharp\Drawing\XImageInternals.cs" Link="Drawing\XImageInternals.cs" />
     <Compile Include="..\PdfSharp\Drawing\XKnownColorTable.cs" Link="Drawing\XKnownColorTable.cs" />
     <Compile Include="..\PdfSharp\Drawing\XLinearGradientBrush.cs" Link="Drawing\XLinearGradientBrush.cs" />
     <Compile Include="..\PdfSharp\Drawing\XMatrix.cs" Link="Drawing\XMatrix.cs" />
@@ -130,14 +131,17 @@
     <Compile Include="..\PdfSharp\Fonts\CMapInfo.cs" Link="Fonts\CMapInfo.cs" />
     <Compile Include="..\PdfSharp\Fonts\FontDescriptorCache.cs" Link="Fonts\FontDescriptorCache.cs" />
     <Compile Include="..\PdfSharp\Fonts\FontFactory.cs" Link="Fonts\FontFactory.cs" />
-    <Compile Include="..\PdfSharp\Fonts\FontFamilyCache.cs" Link="Fonts\FontFamilyCache.cs" />
+    <Compile Include="..\PdfSharp\Fonts\PsFontFamilyCache.cs" Link="Fonts\PsFontFamilyCache.cs" />
+    <Compile Include="..\PdfSharp\Fonts\PsFontResolverInfoCache.cs" Link="Fonts\PsFontResolverInfoCache.cs" />
     <Compile Include="..\PdfSharp\Fonts\FontFamilyInternal.cs" Link="Fonts\FontFamilyInternal.cs" />
+    <Compile Include="..\PdfSharp\Fonts\FontRegistryFontResolver.cs" Link="Fonts\FontRegistryFontResolver.cs" />
     <Compile Include="..\PdfSharp\Fonts\FontResolverInfo.cs" Link="Fonts\FontResolverInfo.cs" />
-    <Compile Include="..\PdfSharp\Fonts\FontSourceCache.cs" Link="Fonts\FontSourceCache.cs" />
+    <Compile Include="..\PdfSharp\Fonts\PsCacheBase.cs" Link="Fonts\PsCacheBase.cs" />
+    <Compile Include="..\PdfSharp\Fonts\PsFontSourceCache.cs" Link="Fonts\PsFontSourceCache.cs" />
     <Compile Include="..\PdfSharp\Fonts\FontWriter.cs" Link="Fonts\FontWriter.cs" />
     <Compile Include="..\PdfSharp\Fonts\GlobalFontSettings.cs" Link="Fonts\GlobalFontSettings.cs" />
     <Compile Include="..\PdfSharp\Fonts\GlyphHelper.cs" Link="Fonts\GlyphHelper.cs" />
-    <Compile Include="..\PdfSharp\Fonts\GlyphTypefaceCache.cs" Link="Fonts\GlyphTypefaceCache.cs" />
+    <Compile Include="..\PdfSharp\Fonts\PsGlyphTypefaceCache.cs" Link="Fonts\PsGlyphTypefaceCache.cs" />
     <Compile Include="..\PdfSharp\Fonts\IFontResolver.cs" Link="Fonts\IFontResolver.cs" />
     <Compile Include="..\PdfSharp\Fonts\PlatformFontResolver.cs" Link="Fonts\PlatformFontResolver.cs" />
     <Compile Include="..\PdfSharp\Fonts\PlatformFontResolverInfo.cs" Link="Fonts\PlatformFontResolverInfo.cs" />
@@ -239,6 +243,7 @@
     <Compile Include="..\PdfSharp\Pdf.Annotations\PdfCaretAnnotation.cs" Link="Pdf.Annotations\PdfCaretAnnotation.cs" />
     <Compile Include="..\PdfSharp\Pdf.Annotations\PdfFileAttachmentAnnotation.cs" Link="Pdf.Annotations\PdfFileAttachmentAnnotation.cs" />
     <Compile Include="..\PdfSharp\Pdf.Annotations\PdfFreeTextAnnotation.cs" Link="Pdf.Annotations\PdfFreeTextAnnotation.cs" />
+    <Compile Include="..\PdfSharp\Pdf.Annotations\PdfGenericAnnotation.cs" Link="Pdf.Annotations\PdfGenericAnnotation.cs" />
     <Compile Include="..\PdfSharp\Pdf.Annotations\PdfInkAnnotation.cs" Link="Pdf.Annotations\PdfInkAnnotation.cs" />
     <Compile Include="..\PdfSharp\Pdf.Annotations\PdfLineAnnotation.cs" Link="Pdf.Annotations\PdfLineAnnotation.cs" />
     <Compile Include="..\PdfSharp\Pdf.Annotations\PdfMarkupAnnotation.cs" Link="Pdf.Annotations\PdfMarkupAnnotation.cs" />
@@ -284,6 +289,7 @@
     <Compile Include="..\PdfSharp\Pdf.Filters\LzwDecode.cs" Link="Pdf.Filters\LzwDecode.cs" />
     <Compile Include="..\PdfSharp\Pdf.Filters\NoOpFilter.cs" Link="Pdf.Filters\NoOpFilter.cs" />
     <Compile Include="..\PdfSharp\Pdf.Filters\PngFilter.cs" Link="Pdf.Filters\PngFilter.cs" />
+    <Compile Include="..\PdfSharp\Pdf.Filters\RunLengthDecode.cs" Link="Pdf.Filters\RunLengthDecode.cs" />
     <Compile Include="..\PdfSharp\Pdf.Filters\StreamDecoder.cs" Link="Pdf.Filters\StreamDecoder.cs" />
     <Compile Include="..\PdfSharp\Pdf.Forms\enums\PdfFormFieldFlags.cs" Link="Pdf.Forms\enums\PdfFormFieldFlags.cs" />
     <Compile Include="..\PdfSharp\Pdf.Forms\enums\PdfFormSignatureFlags.cs" Link="Pdf.Forms\enums\PdfFormSignatureFlags.cs" />
@@ -312,11 +318,11 @@
     <Compile Include="..\PdfSharp\Pdf.Internal\ColorSpaceHelper.cs" Link="Pdf.Internal\ColorSpaceHelper.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\DocEncoding.cs" Link="Pdf.Internal\DocEncoding.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\GlobalObjectTable.cs" Link="Pdf.Internal\GlobalObjectTable.cs" />
+    <Compile Include="..\PdfSharp\Pdf.Internal\PdfDebugDictionary.cs" Link="Pdf.Internal\PdfDebugDictionary.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\PdfDebugItem.cs" Link="Pdf.Internal\PdfDebugItem.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\PdfDebugObject.cs" Link="Pdf.Internal\PdfDebugObject.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\PdfDiagnostics.cs" Link="Pdf.Internal\PdfDiagnostics.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\PdfEncoders.cs" Link="Pdf.Internal\PdfEncoders.cs" />
-    <Compile Include="..\PdfSharp\Pdf.Internal\PdfRawDictionary.cs" Link="Pdf.Internal\PdfRawDictionary.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\RawEncoding.cs" Link="Pdf.Internal\RawEncoding.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\RawUnicodeEncoding.cs" Link="Pdf.Internal\RawUnicodeEncoding.cs" />
     <Compile Include="..\PdfSharp\Pdf.Internal\ThreadLocalStorage.cs" Link="Pdf.Internal\ThreadLocalStorage.cs" />
@@ -329,6 +335,7 @@
     <Compile Include="..\PdfSharp\Pdf.IO\Lexer.cs" Link="Pdf.IO\Lexer.cs" />
     <Compile Include="..\PdfSharp\Pdf.IO\ObjectNotAvailableException.cs" Link="Pdf.IO\ObjectNotAvailableException.cs" />
     <Compile Include="..\PdfSharp\Pdf.IO\Parser.cs" Link="Pdf.IO\Parser.cs" />
+    <Compile Include="..\PdfSharp\Pdf.IO\Parser.XRefRecovery.cs" Link="Pdf.IO\Parser.XRefRecovery.cs" />
     <Compile Include="..\PdfSharp\Pdf.IO\PdfReader.cs" Link="Pdf.IO\PdfReader.cs" />
     <Compile Include="..\PdfSharp\Pdf.IO\PdfReaderException.cs" Link="Pdf.IO\PdfReaderException.cs" />
     <Compile Include="..\PdfSharp\Pdf.IO\PdfReaderOptions.cs" Link="Pdf.IO\PdfReaderOptions.cs" />
@@ -343,7 +350,6 @@
     <Compile Include="..\PdfSharp\Pdf.Security.Encryption\PdfEncryptionV1To4.cs" Link="Pdf.Security.Encryption\PdfEncryptionV1To4.cs" />
     <Compile Include="..\PdfSharp\Pdf.Security.Encryption\PdfEncryptionV5.cs" Link="Pdf.Security.Encryption\PdfEncryptionV5.cs" />
     <Compile Include="..\PdfSharp\Pdf.Security.Encryption\RC4.cs" Link="Pdf.Security.Encryption\RC4.cs" />
-    <Compile Include="..\PdfSharp\Pdf.Security.Encryption\SASLprep.cs" Link="Pdf.Security.Encryption\SASLprep.cs" />
     <Compile Include="..\PdfSharp\Pdf.Security\CryptFilterBase.cs" Link="Pdf.Security\CryptFilterBase.cs" />
     <Compile Include="..\PdfSharp\Pdf.Security\enums\PdfDefaultEncryption.cs" Link="Pdf.Security\enums\PdfDefaultEncryption.cs" />
     <Compile Include="..\PdfSharp\Pdf.Security\enums\PdfUserAccessPermission.cs" Link="Pdf.Security\enums\PdfUserAccessPermission.cs" />
@@ -484,10 +490,8 @@
     <EmbeddedResource Include="..\PdfSharp\Resources\sRGB2014.icc" Link="Resources\sRGB2014.icc" />
   </ItemGroup>
 
-  <ItemGroup >
-    <Reference Include="PdfSharp.License">
-      <HintPath>..\..\..\..\..\..\assets\license\bin\$(PdfSharpLicenseVersion)\PdfSharp.License.dll</HintPath>
-    </Reference>
+  <ItemGroup>
+    <PackageReference Include="empira.License" />
   </ItemGroup>
 
   <ItemGroup>

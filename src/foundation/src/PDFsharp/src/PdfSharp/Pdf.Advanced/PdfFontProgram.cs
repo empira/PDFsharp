@@ -29,11 +29,10 @@ namespace PdfSharp.Pdf.Advanced
 
         internal void CreateFontFileAndAddToDescriptor(PdfFontDescriptor pdfFontDescriptor, CMapInfo cmapInfo, bool cidFont)
         {
-            //var x = pdfFontDescriptor.Elements[PdfFontDescriptor.Keys.FontFile2];
-            var x = pdfFontDescriptor.Elements.GetValue(PdfFontDescriptor.Keys.FontFile2); // #US373
+            var x = pdfFontDescriptor.Elements.GetValue(PdfFontDescriptor.Keys.FontFile2);
 
-            OpenTypeFontFace subSet = pdfFontDescriptor.Descriptor.FontFace.CreateFontSubset(cmapInfo.GlyphIndices, cidFont);
-            byte[] fontData = subSet.OTFontSource.Bytes;
+            OpenTypeFont subSet = pdfFontDescriptor.Descriptor.Font.CreateFontSubset(cmapInfo.GlyphIndices, cidFont);
+            byte[] fontData = subSet.FontSource.Bytes;
 
             Owner.Internals.AddObject(this);
             pdfFontDescriptor.Elements[PdfFontDescriptor.Keys.FontFile2] = RequiredReference;

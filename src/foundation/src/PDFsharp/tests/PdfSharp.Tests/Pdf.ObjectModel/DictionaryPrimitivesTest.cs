@@ -313,20 +313,9 @@ namespace PdfSharp.Tests.Pdf.ObjectModel
                 r2.Should().NotBeNull();
                 dict.Elements.GetValue("/rect-na").Should().BeNull();
 
-                //var r3 = dict.Elements.GetRectangle2("/rect-new1", true, null);
-                //dict.Elements.GetValue("/rect-new1").Should().NotBeNull();
-
-                var r4 = dict.Elements.GetRectangle("/rect-new1", true, new(1, 2, 3, 4));
-                r4.Should().NotBeNull();
+                var r3 = dict.Elements.GetRectangle("/rect-new1", true, new(1, 2, 3, 4));
+                r3.Should().NotBeNull();
                 dict.Elements.GetValue("/rect-new1").Should().NotBeNull();
-
-
-                //dict.Elements.Add("/rect1", rect);
-                //var r1 = dict.Elements.GetRectangle("/rect1");
-                //ReferenceEquals(rect, r1).Should().BeFalse();
-                //var r2 = dict.Elements.GetArray("/rect1");
-                //r2.Should().NotBeNull();
-                //r2.Elements.Count.Should().Be(4);
             }
 
 

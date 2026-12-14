@@ -171,6 +171,73 @@ namespace PdfSharp.Pdf.Security
         }
 
         /// <summary>
+        /// A human-readable string to display the used encryption method.
+        /// The Version number is followed by brackets containing the valid settings for that encryption
+        /// (revision, algorithms, key length range, [minimum PDF version]).
+        /// The actual settings are displayed afterward
+        /// (revision, [algorithm], key length, [don’t encrypt metadata]).
+        /// </summary>
+        public string EncryptionTypeString
+        {
+            get
+            {
+                if (!IsEncrypted)
+                    return "None";
+                
+                // Longest valid value:    V4 (R4_RC4/AES_128bit_PDF1.5) R4 AES 128bit no_meta
+                // Longest invalid values: V4 (R4_RC4/AES_128bit_PDF1.5) R?? invalid 128bit no_meta
+                //                         V3 (non-conforming R3_40-128bit_PDF1.4) R4 128bit
+
+                var version = _encryption!.VersionValue;
+
+                // Build the definitionStr with the valid revision, algorithm, key length and minimum PDF version for the given encryption version.
+                var definitionStr = version switch
+                {
+                    0 => "non-conforming",
+                    1 => "R2/3_RC4_40bit",
+                    2 => "R3_RC4_40-128bit_PDF1.4",
+                    3 => "non-conforming R3_40-128bit_PDF1.4",
+                    4 => "R4_RC4/AES_128bit_PDF1.5",
+                    5 => "R6_AES_256bit_PDF2.0",
+                    _ => "invalid"
+                };
+
+                // Display actual version value, the definition for that version and the actual revision value.
+                var result = $"V{DisplayNullableInt(version)} ({definitionStr}), R{DisplayNullableInt(_encryption.RevisionValue)}";
+
+                // For version 4 append the actual used algorithm.
+                if (version == 4)
+                {
+                    var cryptFilter = GetOrAddStandardCryptFilter();
+                    var cryptFilterMethod = cryptFilter.GetCryptFilterMethod();
+
+                    var algorithmStr = cryptFilterMethod switch
+                    {
+                        PdfCryptFilter.CryptFilterMethod.V2 => "RC4",
+                        PdfCryptFilter.CryptFilterMethod.AESV2 => "AES",
+                        _ => "invalid"
+                    };
+
+                    result += $", {algorithmStr}";
+                }
+
+                // Append the actual key length.
+                result += $", {_encryption.LengthValue}bit";
+
+                // For version 4 and 5 append "no_meta" if the metadata shall not be encrypted.
+                if (version is 4 or 5 && !_encryption.EncryptMetadata)
+                    result += ", no_meta";
+
+                return result;
+
+                string DisplayNullableInt(int? value)
+                {
+                    return value.HasValue ? value.Value.ToString(CultureInfo.InvariantCulture) : "??";
+                }
+            }
+        }
+
+        /// <summary>
         /// Returns this SecurityHandler, if it shall be written to PDF (if an encryption is chosen).
         /// </summary>
         internal PdfStandardSecurityHandler? GetIfEncryptionIsActive() => IsEncrypted ? this : null;
@@ -274,9 +341,17 @@ namespace PdfSharp.Pdf.Security
             var currentTrailer = Document.Trailer;
             while (currentTrailer != null)
             {
-                // Compare PdfReference, as currentTrailer.SecurityHandler contains the dictionary converted to PdfStandardSecurityHandler,
-                // while document.IrefTable.AllReferences still references the original PdfDictionary.
-                if (pdfDictionary.Reference == currentTrailer.SecurityHandler.Reference)
+                // Read the raw reference instead of currentTrailer.SecurityHandler: that property uses
+                // VCF.CreateIndirect, so it adds an empty /Encrypt dictionary to trailers that have none and
+                // transforms an existing entry into a PdfStandardSecurityHandler. Damaged files whose
+                // /Encrypt does not point to a dictionary - e.g. an incremental update that left the entry
+                // behind as a null object - make that transformation throw while objects are still being read.
+                var encryptReference = currentTrailer.Elements.GetReference(PdfTrailer.Keys.Encrypt);
+
+                // Compare the object ID, as the trailer may already hold the dictionary converted to
+                // PdfStandardSecurityHandler, while document.IrefTable.AllReferences still references the
+                // original PdfDictionary.
+                if (encryptReference != null && pdfDictionary.Reference?.ObjectID == encryptReference.ObjectID)
                     return true;
 
                 currentTrailer = currentTrailer.PreviousTrailer;
@@ -586,7 +661,7 @@ namespace PdfSharp.Pdf.Security
             inputPassword ??= "";
 
             var passwordValidity = GetEncryption().ValidatePassword(inputPassword);
-            Document.SecuritySettings.HasFullPermission = passwordValidity == PasswordValidity.OwnerPassword;
+            SecurityManager.ForDocument(Document).DocumentPasswordValidity = passwordValidity;
 
             return passwordValidity;
         }

@@ -33,14 +33,18 @@ namespace MigraDoc.Tests
             GlobalFontSettings.ResetFontManagement();
             GlobalFontSettings.FontResolver = new UnitTestFontResolver();
         }
-        
+
         public void Dispose()
         {
             GlobalFontSettings.ResetFontManagement();
         }
 
-        // Notice: Test opening files written by these tests in Adobe Acrobat Reader after changes that may affect encryption.
-        // These tests are not able to test the correct encryption of these files, even if decryption with these tests works.
+        // IMPORTANT:
+        // The resulting files have to be checked in Acrobat Reader after changes that may affect encryption.
+        // If encryption and decryption works in these tests, the algorithm is symmetric, but it still could be wrong.
+        //
+        // PDF file creating is disabled by default. To enable it, change the #if in SecurityTestHelper.CreateTempStream().
+        // To open the PDFs automatically, change the #if in OpenPdf() below.
         //
         // PDFs written by these tests, Acrobat Reader must and must only be able to open the files WITH THE PASSWORD(S) assigned:
         // - "* w U*" meaning files written with user password, as the user password is required to open the file.
@@ -125,6 +129,8 @@ namespace MigraDoc.Tests
 
             var pdfDoc = PdfReader.Open(tempFile);
             var pdfRenderer = new PdfDocumentRenderer { PdfDocument = pdfDoc };
+
+            SecurityManager.ForDocument(pdfDoc).HasFullPermission.Should().BeTrue();
 
             var stream = AddPrefixToFilename("r.pdf");
             pdfRenderer.Save(stream, false);
@@ -242,6 +248,8 @@ namespace MigraDoc.Tests
 
             var pdfDoc = PdfReader.Open(tempFile, options.UserPassword!);
 
+            SecurityManager.ForDocument(pdfDoc).HasFullPermission.Should().BeTrue();
+
             var pdfRenderer = new PdfDocumentRenderer { PdfDocument = pdfDoc };
 
             var stream = AddPrefixToFilename("r U.pdf", options);
@@ -305,6 +313,9 @@ namespace MigraDoc.Tests
 
             // Default OpenMode in PdfReader.Open() is Modify, but with user password modification is not allowed. So we use OpenMode Import and import the pages instead.
             var pdfDocImport = PdfReader.Open(tempFile, PdfDocumentOpenMode.Import);
+
+            SecurityManager.ForDocument(pdfDocImport).HasFullPermission.Should().BeFalse();
+
             var pdfDoc = new PdfDocument();
             foreach (var page in pdfDocImport.Pages)
                 pdfDoc.AddPage(page);
@@ -356,6 +367,8 @@ namespace MigraDoc.Tests
             var tempFile = GetSecuredStandardTestDocument(options);
 
             var pdfDoc = PdfReader.Open(tempFile, options.OwnerPassword!);
+
+            SecurityManager.ForDocument(pdfDoc).HasFullPermission.Should().BeTrue();
 
             var pdfRenderer = new PdfDocumentRenderer { PdfDocument = pdfDoc };
 
@@ -477,6 +490,9 @@ namespace MigraDoc.Tests
 
             // Default OpenMode in PdfReader.Open() is Modify, but with user password modification is not allowed. So we use OpenMode Import and import the pages instead.
             var pdfDocImport = PdfReader.Open(tempFile, PasswordUserDefault, PdfDocumentOpenMode.Import);
+
+            SecurityManager.ForDocument(pdfDocImport).HasFullPermission.Should().BeFalse();
+
             var pdfDoc = new PdfDocument();
             foreach (var page in pdfDocImport.Pages)
                 pdfDoc.AddPage(page);
@@ -502,6 +518,8 @@ namespace MigraDoc.Tests
 
             var pdfDoc = PdfReader.Open(tempFile, options.OwnerPassword!);
 
+            SecurityManager.ForDocument(pdfDoc).HasFullPermission.Should().BeTrue();
+
             var pdfRenderer = new PdfDocumentRenderer { PdfDocument = pdfDoc };
 
             var stream = AddPrefixToFilename("r UO-O.pdf", options);
@@ -518,7 +536,7 @@ namespace MigraDoc.Tests
 
             var options = TestOptions.ByEnum(optionsEnum);
             const string userPassword =
-            "User56789a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789k123456789l123456789m123456789n123456789o123456789p123456789q123456789r123456789s123456789t123456789u123456789v123456789w123456789x123456789y123456";
+                "User56789a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789k123456789l123456789m123456789n123456789o123456789p123456789q123456789r123456789s123456789t123456789u123456789v123456789w123456789x123456789y123456";
             const string ownerPassword =
                 "Owner6789a123456789b123456789c123456789d123456789e123456789f123456789g123456789h123456789i123456789j123456789k123456789l123456789m123456789n123456789o123456789p123456789q123456789r123456789s123456789t123456789u123456789v123456789w123456789x123456789y123456";
             options.SetPasswords(userPassword, ownerPassword);
@@ -764,7 +782,7 @@ namespace MigraDoc.Tests
 
             var pdfRenderer = RenderSecuredDocument(document, options);
             var pdfDocument = pdfRenderer.PdfDocument;
-            pdfDocument.SecurityHandler.EncryptEmbeddedFileStreamsOnly();
+            SecurityManager.ForDocument(pdfDocument).SecurityHandler.EncryptEmbeddedFileStreamsOnly();
             pdfRenderer.Save(stream, false);
 
             // Read encrypted file and write it without encryption.
@@ -786,7 +804,7 @@ namespace MigraDoc.Tests
             var options = TestOptions.ByEnum(optionsEnum);
             options.SetDefaultPasswords(true);
             // Get all permission properties of PdfSecuritySettings by filtering with type bool and Name.StartsWith("Permit").
-            var properties = typeof(PdfSecuritySettings).GetProperties();
+            var properties = typeof(SecurityManager).GetProperties();
             var permissionProperties = properties.Where(x => x.PropertyType == typeof(bool) && x.Name.StartsWith("Permit")).OrderBy(x => x.Name).ToList();
             var count = permissionProperties.Count;
 
@@ -797,29 +815,31 @@ namespace MigraDoc.Tests
 
                 var pdfRenderer = RenderSecuredStandardTestDocument(options);
                 var pdfDoc = pdfRenderer.PdfDocument;
+                var securityManager = SecurityManager.ForDocument(pdfDoc);
 
                 // For this document set all properties from 0 to falseCount to false.
                 for (var i = 0; i < falseCount; i++)
                 {
                     var permissionProperty = permissionProperties[i];
-                    permissionProperty.SetValue(pdfDoc.SecuritySettings, false);
+                    permissionProperty.SetValue(securityManager, false);
                 }
 
                 pdfRenderer.Save(stream, false);
 
                 var pdfDocRead = PdfReader.Open(stream, PasswordUserDefault);
+                var securityManagerRead = SecurityManager.ForDocument(pdfDocRead);
 
                 // All properties from 0 to falseCount should be false.
                 for (var i = 0; i < falseCount; i++)
                 {
                     var permissionProperty = permissionProperties[i];
-                    permissionProperty.GetValue(pdfDocRead.SecuritySettings).Should().Be(false, $"{permissionProperty.Name} was set to 'false'.");
+                    permissionProperty.GetValue(securityManagerRead).Should().Be(false, $"{permissionProperty.Name} was set to 'false'.");
                 }
                 // All other properties (from falseCount to count) should be true.
                 for (var i = falseCount; i < count; i++)
                 {
                     var permissionProperty = permissionProperties[i];
-                    permissionProperty.GetValue(pdfDocRead.SecuritySettings).Should().Be(true, $"{permissionProperty.Name} was not set to 'false'.");
+                    permissionProperty.GetValue(securityManagerRead).Should().Be(true, $"{permissionProperty.Name} was not set to 'false'.");
                 }
             }
         }
@@ -1022,9 +1042,9 @@ namespace MigraDoc.Tests
             };
             // Layout and render document to PDF.
             pdfRenderer.RenderDocument();
-            // Set security settings directly on the PDF document
-            var securitySettings = pdfRenderer.PdfDocument.SecuritySettings;
-            securitySettings.OwnerPassword = "Secret";
+            // Set security settings.
+            var securityManager = SecurityManager.ForDocument(pdfRenderer.PdfDocument);
+            securityManager.OwnerPassword = "Secret";
             // Save the document...
             var filename = PdfFileUtility.GetTempPdfFullFileName("HyperlinkWithEncryptionTest");
             pdfRenderer.PdfDocument.Save(filename);

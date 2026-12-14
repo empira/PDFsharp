@@ -114,7 +114,7 @@ namespace PdfSharp.Drawing
         //public StringTrimming Trimming { get; set; }
 
         /// <summary>
-        /// Gets a new XStringFormat object that aligns the text left on the base line.
+        /// Gets a new XStringFormat object that aligns the text left on the baseline.
         /// </summary>
         [Obsolete("Use XStringFormats.Default. (Note plural in class name.)")]
         public static XStringFormat Default => XStringFormats.Default;

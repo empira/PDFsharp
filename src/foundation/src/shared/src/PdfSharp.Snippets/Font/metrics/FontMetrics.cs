@@ -124,10 +124,10 @@ namespace PdfSharp.Snippets.Font
                 Debug.Assert(Math.Abs(xCellHeightPix - (xAscentPix + xDescentPix)) < 0.00001);
 
                 // Returns the line spacing, in pixels, of this font. The line spacing is the vertical distance
-                // between the base lines of two consecutive lines of text. Thus, the line spacing includes the
+                // between the baselines of two consecutive lines of text. Thus, the line spacing includes the
                 // blank space between lines along with the height of the character itself.
                 //   The Font::GetHeight method gets the line spacing, in pixels, of this font. 
-                //   The line spacing is the vertical distance between the base lines of two consecutive lines of text.
+                //   The line spacing is the vertical distance between the baselines of two consecutive lines of text.
                 //   Thus, the line spacing includes the blank space between lines along with the height of the character itself.
                 //   https://msdn.microsoft.com/en-us/library/windows/desktop/ms534437%28v=vs.85%29.aspxvar lineSpacing = xfont.GetHeight();
                 var xGetLineSpacingPix = xFont.GetHeight();

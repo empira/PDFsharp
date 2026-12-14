@@ -49,7 +49,7 @@ namespace PdfSharp.Charting
         /// Gets or sets the dash style of the line.
         /// </summary>
         public XDashStyle DashStyle { get; set; }
-#if PSGFX
+#if PSG
             = XDashStyles.Solid;
 #endif
 

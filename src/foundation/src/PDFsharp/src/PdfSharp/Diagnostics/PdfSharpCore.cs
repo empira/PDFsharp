@@ -38,7 +38,29 @@ namespace PdfSharp.Diagnostics
         public static void ResetFontManagement()
         {
             GlobalFontSettings.ResetAll(true);
+            OtGlobals.RecreateOtGlobals();
             PsGlobals.Global.IncrementVersion();
+        }
+    }
+
+    /// <summary>
+    /// Allows access to internal stuff for debugging purposes.
+    /// </summary>
+    public static class PdfSharpDiagnostics // TODO FILE PdfSharpDiagnostics.cs
+    {
+        /// <summary>
+        /// Gets the internal state of the PS font caches.
+        /// </summary>
+        public static string GetFontCachesState() => FontFactory.GetFontCachesState();
+
+        /// <summary>
+        /// Checks all OpenType caches.
+        /// </summary>
+        public static string CheckAllCaches(int fontSourceCount, int fontFaceCount,
+            int glyphTypefaceCount, int fontFamilyCount)
+        {
+            return OtGlobals.CreateDebugHelper().CheckAllCaches(fontSourceCount, fontFaceCount,
+                 glyphTypefaceCount, fontFamilyCount);
         }
     }
 }

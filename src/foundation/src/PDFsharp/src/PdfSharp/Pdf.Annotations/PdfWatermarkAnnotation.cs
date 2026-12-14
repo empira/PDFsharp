@@ -85,11 +85,11 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        public class Keys : PdfAnnotation.Keys
+        public class Keys : KeysBase // not : PdfAnnotation.Keys
         {
             // Reference 2.0: Table 194 — Entries in a fixed print dictionary / Page 502
 
-            internal new static DictionaryMeta Meta => _meta ??= CreateMeta(typeof(Keys));
+            internal static DictionaryMeta Meta => _meta ??= CreateMeta(typeof(Keys));
 
             /// <summary>
             /// (Optional) The matrix used to transform the annotation’s rectangle before rendering.

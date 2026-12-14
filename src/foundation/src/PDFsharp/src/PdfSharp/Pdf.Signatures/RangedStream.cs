@@ -2,6 +2,7 @@
 // See the LICENSE file in the solution root for more information.
 
 // v7.0.0 TODO review
+// TODO: MaOs4StLa: Move classes to separate files.
 
 #pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
 
@@ -12,7 +13,7 @@ namespace PdfSharp.Pdf.Signatures
     /// It is based on a stream plus a collection of ranges that define the significant content of this stream.
     /// The ranges are used to exclude one or more areas of the original stream.
     /// </summary>
-    class RangedStream : Stream  // StL: Can I say 'RangedStream' in English? SlicedStream? TODO SlicesdStream
+    class RangedStream : Stream  // StL: Can I say 'RangedStream' in English? SlicedStream? TODO SlicedStream
     {
         public RangedStream(Stream originalStream, List<Range> ranges)
         {
@@ -159,22 +160,20 @@ namespace PdfSharp.Pdf.Internal
             Document = document;
         }
 
-        internal void Foo2() { }
-
         internal bool IsInitialized;
 
         internal PdfDocument Document { get; }
     }
 }
 
-namespace PdfSharp.Pdf.Signatures
+namespace PdfSharp.Pdf.Signatures // #FILE: SigningManager.cs
 {
     using PdfSharp.Pdf.Internal;
 
     /// <summary>
-    /// The PdfAManager bundles PDF/A specific functionality of a PDF document.
+    /// The DigitalSignatureManager is not yet implemented.
     /// </summary>
-    public class SigningManager : ManagerBase // RENAME?
+    public class DigitalSignatureManager : ManagerBase
     {
         // TODOs:
 
@@ -182,18 +181,18 @@ namespace PdfSharp.Pdf.Signatures
         /// Initialized a new instance of this class for the specified document
         /// </summary>
         /// <param name="document"></param>
-        SigningManager(PdfDocument document) : base(document)
+        DigitalSignatureManager(PdfDocument document) : base(document)
         {
             Initialize();
         }
 
-        public string SignatureType { get; } = "(TODO)";  // TODO
+        public string SignatureType { get; } = "(nyi)";  // TODO
 
         /// <summary>
         /// Gets or creates the PdfAManager for the specified document.
         /// </summary>
-        public static SigningManager ForDocument(PdfDocument document)
-            => document.SigningManager ??= new(document);
+        public static DigitalSignatureManager ForDocument(PdfDocument document)
+            => document.DigitalSignatureManager ??= new(document);
 
         void Initialize()
         {

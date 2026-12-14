@@ -66,7 +66,7 @@ namespace PdfSharp
         /// <summary>
         /// Factor to convert from degree to radian measure.
         /// </summary>
-        public const double Deg2Rad = Math.PI / 180;  // = 0.017453292519943295
+        public const double Deg2Rad = Math.PI / 180;
 
         /// <summary>
         /// Sine of the angle of 20° to turn a regular font to look oblique. Used for italic simulation.

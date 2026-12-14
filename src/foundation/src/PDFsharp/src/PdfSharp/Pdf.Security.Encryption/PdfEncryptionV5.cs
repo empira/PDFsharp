@@ -43,7 +43,7 @@ namespace PdfSharp.Pdf.Security.Encryption
         /// </summary>
         public override void InitializeFromLoadedSecurityHandler()
         {
-            var encryptMetadata = (SecurityHandler.Elements[PdfStandardSecurityHandler.Keys.EncryptMetadata] as PdfBoolean)?.Value ?? true; // GetBoolean() returns false if not existing, but default is true. // #US373
+            var encryptMetadata = SecurityHandler.Elements.GetBoolean(PdfStandardSecurityHandler.Keys.EncryptMetadata, false, true);
             Initialize(encryptMetadata);
         }
 
@@ -252,11 +252,11 @@ namespace PdfSharp.Pdf.Security.Encryption
             string saslPrep;
             try
             {
-                saslPrep = SASLprep.PrepareQuery(password);
+                saslPrep = SaslPrep.PrepareQuery(password);
             }
             catch (Exception ex)
             {
-                throw TH.ArgumentException_WrappingSASLprepException(ex);
+                throw TH2.ArgumentException_WrappingSASLprepException(ex);
             }
 
             var utf8Bytes = Encoding.UTF8.GetBytes(saslPrep);
@@ -534,7 +534,7 @@ namespace PdfSharp.Pdf.Security.Encryption
             var permissionsValue = SecurityHandler.Elements.GetUnsignedInteger(PdfStandardSecurityHandler.Keys.P);
             var permsValue = PdfEncoders.RawEncoding.GetBytes(SecurityHandler.Elements.GetString(PdfStandardSecurityHandler.Keys.Perms));
 
-            EncryptMetadata = (SecurityHandler.Elements[PdfStandardSecurityHandler.Keys.EncryptMetadata] as PdfBoolean)?.Value ?? true; // GetBoolean() returns false if not existing, but default is true. // #US373
+            EncryptMetadata = SecurityHandler.Elements.GetBoolean(PdfStandardSecurityHandler.Keys.EncryptMetadata, false, true);
 
             // 7.6.4.3.3 a) - b): Create UTF-8 password.
             var utf8InputPassword = CreateUtf8Password(inputPassword);
@@ -551,7 +551,8 @@ namespace PdfSharp.Pdf.Security.Encryption
 
             // Validate permissions only if password has been correctly validated.
             // If no password has been successful validated (and thus the retrieved encryption key is wrong),
-            // it doesn’t make sense to react to a not correctly decrypted Perms (in PDF reference, Perms is instead already mostly validated when retrieving the encryption key).
+            // it doesn’t make sense to react to a not correctly decrypted Perms (in PDF reference, Perms is
+            // instead already mostly validated when retrieving the encryption key).
             if (result != PasswordValidity.Invalid)
             {
                 if (!ValidatePermissions(permsValue, permissionsValue))
@@ -583,9 +584,10 @@ namespace PdfSharp.Pdf.Security.Encryption
             var aes = CreateAesForKeyCryptography();
 
             // If the result matches the saved owner hash value, inputPassword is the owner password.
-            // The PDF reference algorithm steps don’t state that d) and e) shall be inside these if conditions, but logically it has to be this way,
-            // as d) states to work with the owner password and e) states to work with the user password.
-            // If the same password was used for user and owner, both forks generate the same encryption key.
+            // The PDF reference algorithm steps don’t state that d) and e) shall be inside these if conditions,
+            // but logically it has to be this way, as d) states to work with the owner password and e) states
+            // to work with the user password. If the same password was used for user and owner,
+            // both forks generate the same encryption key.
             if (computedOwnerHash.SequenceEqual(ownerHashValue))
             {
                 // d) Compute an intermediate owner key by computing a hash with an input string consisting of the UTF-8 owner password

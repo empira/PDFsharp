@@ -3,14 +3,16 @@
 
 using PdfSharp.Internal;
 using PdfSharp.Pdf.Advanced;
+using PdfSharp.Pdf.Internal;
 using PdfSharp.Pdf.IO;
+using System.Drawing;
 
 namespace PdfSharp.Pdf
 {
     /// <summary>
     /// Base class of all PDF objects that can be used indirectly.
     /// </summary>
-    public abstract class PdfObject : PdfItem
+    public abstract class PdfObject : PdfItem, IPdfObjectInternals
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfObject"/> class.
@@ -180,14 +182,13 @@ namespace PdfSharp.Pdf
                     if (_document != null)
                         throw new InvalidOperationException("Cannot change document if it was once set.");
                     _document = value;
-                    _document2 = value;
+                    //DELETE _document2_ = value;
                     if (_iref != null)
                         _iref.Document = value;
                 }
             }
         }
         PdfDocument _document = null!;
-        internal PdfDocument _document2 = null!;  // TODO: Remove after testing
 
         /// <summary>
         /// Gets the ParentInfo if this object is a direct PDF object.
@@ -241,13 +242,14 @@ namespace PdfSharp.Pdf
         /// </summary>
         public bool IsIndirect => _iref is not null;
 
-        /// <summary>
-        /// Gets the PdfInternals object of this document, that grants access to some internal structures
-        /// which are not part of the public interface of PdfDocument.
-        /// </summary>
-        public PdfObjectInternals Internals => _internals ??= new PdfObjectInternals(this);
+        // DELETE
+        /////// <summary>
+        /////// Gets the PdfInternals object of this document, that grants access to some internal structures
+        /////// which are not part of the public interface of PdfDocument.
+        /////// </summary>
+        ////public PdfObjectInternals Internals => _internals ??= new PdfObjectInternals(this);
 
-        PdfObjectInternals? _internals;
+        ////PdfObjectInternals? _internals;
 
         /// <summary>
         /// When overridden in a derived class, prepares the object to get saved.
@@ -267,15 +269,39 @@ namespace PdfSharp.Pdf
         /// </summary>
         internal PdfObjectID ObjectID => _iref?.ObjectID ?? PdfObjectID.Empty;
 
+        PdfObjectID IPdfObjectInternals.ObjectID => ObjectID;
+
         /// <summary>
         /// Gets the object number.
         /// </summary>
         internal int ObjectNumber => ObjectID.ObjectNumber;
 
+        int IPdfObjectInternals.ObjectNumber => ObjectNumber;
+
         /// <summary>
         /// Gets the generation number.
         /// </summary>
         internal int GenerationNumber => ObjectID.GenerationNumber;
+
+        int IPdfObjectInternals.GenerationNumber => GenerationNumber;
+
+        string IPdfObjectInternals.TypeID
+        {
+            get
+            {
+                return this switch
+                {
+                    PdfArray => "array",
+                    PdfDictionary => "dictionary",
+                    _ => this.GetType().Name
+                };
+            }
+        }
+
+        /// <summary>
+        /// Gets access to internal members.
+        /// </summary>
+        public new IPdfObjectInternals Internals => this;
 
         ///// <summary>
         ///// Creates a deep copy of the specified value and its transitive closure and adds the
@@ -295,8 +321,7 @@ namespace PdfSharp.Pdf
                 var obj = objects[idx];
                 if (obj.Reference == null)
                 {
-                    _ = typeof(int);
-                    continue;  // HACK
+                    continue;
                 }
 
                 // TODO: Assertion fails with 
@@ -345,8 +370,7 @@ namespace PdfSharp.Pdf
                 var obj = objects[idx];
                 if (obj.Reference == null)
                 {
-                    _ = typeof(int);
-                    continue;  // HACK
+                    continue;
                 }
 
                 Debug.Assert(obj.Reference != null);
@@ -480,6 +504,31 @@ namespace PdfSharp.Pdf
         }
 
         /// <summary>
+        /// Resolves the imported reference. Returns PdfNull if the reference is free or undefined.
+        /// </summary>
+        static PdfItem ResolveImportedReference(PdfImportedObjectTable importedObjectTable, PdfDocument owner, PdfReference iref)
+        {
+            // Does the iref already belong to the owner?
+            if (iref.Document == owner)
+            {
+                // Yes: fine. Happens when an already cloned object is reused.
+                return iref;
+            }
+
+            // Already imported and not null?
+            if (importedObjectTable.TryGetValue(iref.ObjectID, out var xRef) && xRef != null)
+            {
+                Debug.Assert(xRef.Document == owner);
+                return xRef;
+            }
+
+            // Per ISO 32000-1 (7.3.10), an indirect reference to a free or undefined object
+            // is treated as the null object.
+            Debug.Assert(iref.Value == null);
+            return PdfNull.Value;
+        }
+
+        /// <summary>
         /// Replace all indirect references to external objects by their cloned counterparts
         /// owned by the importer document.
         /// </summary>
@@ -510,12 +559,19 @@ namespace PdfSharp.Pdf
                 var names = dict.Elements.KeyNames;
                 foreach (var name in names)
                 {
-                    var item = dict.Elements[name]; // Special treatment for References below. // TODO #US373
+                    // Special treatment for references below.
+                    var item = dict.Elements[name];
                     Debug.Assert(item != null, "A dictionary element cannot be null.");
 
                     // Is item an iref?
                     if (item is PdfReference iref)
                     {
+#if true
+                        var resolved = ResolveImportedReference(iot, owner, iref);
+                        if (!ReferenceEquals(resolved, iref))
+                            dict.Elements[name] = resolved;
+#else
+// DELETE 2026-12-31
                         // Case: The item is a reference.
 
                         // Does the iref already belong to the new owner?
@@ -532,6 +588,7 @@ namespace PdfSharp.Pdf
                         Debug.Assert(newXRef != null);
                         Debug.Assert(newXRef.Document == owner);
                         dict.Elements[name] = newXRef;
+#endif
                     }
                     else
                     {
@@ -580,8 +637,14 @@ namespace PdfSharp.Pdf
                     // Is item an iref?
                     if (item is PdfReference iref)
                     {
+#if true
+                        var resolved = ResolveImportedReference(iot, owner, iref);
+                        if (!ReferenceEquals(resolved, iref))
+                            array.Elements[idx] = resolved;
+#else
+// DELETE 2026-12-31
                         // Case: The item is a reference.
-                        // Does the iref already belongs to the owner?
+                        // Does the iref already belong to the owner?
                         if (iref.Document == owner)
                         {
                             // Yes: fine. Happens when an already cloned object is reused.
@@ -595,6 +658,7 @@ namespace PdfSharp.Pdf
                         Debug.Assert(newXRef != null);
                         Debug.Assert(newXRef.Document == owner);
                         array.Elements[idx] = newXRef;
+#endif
                     }
                     else
                     {
@@ -677,7 +741,7 @@ namespace PdfSharp.Pdf
         /// </summary>
         /// <exception cref="System.InvalidOperationException">The indirect reference must be not null here.</exception>
         public PdfReference RequiredReference
-            => _iref ?? throw new InvalidOperationException("The indirect reference must be not null here.");
+            => _iref ?? throw new InvalidOperationException("The indirect reference must not be null here.");
 
         /// <summary>
         /// Gets the indirect reference of this object. Throws if it is null.
@@ -692,5 +756,36 @@ namespace PdfSharp.Pdf
         /// This function exists only for PdfWidgetAnnotations that are a part of an AcroField.
         /// </summary>
         internal virtual PdfReference? ActualReference => _iref;
+    }
+}
+
+namespace PdfSharp.Pdf.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of PdfObject without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IPdfObjectInternals : IPdfItemInternals
+    {
+        /// <summary>
+        /// Gets the object identifier. Returns PdfObjectID.Empty for direct objects.
+        /// </summary>
+        PdfObjectID ObjectID { get; }
+
+        /// <summary>
+        /// Gets the object number.
+        /// </summary>
+        int ObjectNumber { get; }
+
+        /// <summary>
+        /// Gets the generation number.
+        /// </summary>
+        int GenerationNumber { get; }
+
+        /// <summary>
+        /// Gets the name of the current type.
+        /// Not a very useful property, but can be used for data binding.
+        /// </summary>
+        string TypeID { get; }
     }
 }

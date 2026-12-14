@@ -21,7 +21,15 @@ namespace PdfSharp.Snippets
 
     public class LeftToRightText
     {
+        /// <summary>
+        /// A real Arabic pangram. In English, it translates to:
+        /// “Wise text with a decisive secret and great significance, written on a green cloth and wrapped in blue leather.”
+        /// </summary>
         public static string Arabic = "نص حكيم له سر قاطع وذو شأن عظيم مكتوب على ثوب أخضر ومغلف بجلد أزرق";
+
+        /// <summary>
+        /// Just kidding.
+        /// </summary>
         public static string Arabic2 = "يقفز الثعلب البني السريع فوق الكسول. 1234567890 +-*/";
     }
 }

@@ -8,7 +8,7 @@ namespace PdfSharp.Drawing
         // Values taken from WPF.
         Normal = 0,
         Oblique = 1,
-        Italic = 3
+        Italic = 2
     }
 
     /// <summary>

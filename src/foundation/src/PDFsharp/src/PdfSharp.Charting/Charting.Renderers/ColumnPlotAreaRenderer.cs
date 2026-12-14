@@ -2,14 +2,11 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Drawing;
-#if PSGFX
-using PdfSharp.Graphics.Media.MatrixExtensions;
-#endif
 
 namespace PdfSharp.Charting.Renderers
 {
     /// <summary>
-    /// Represents a plot area renderer of clustered columns, i. e. all columns are drawn side by side.
+    /// Represents a plot area renderer of clustered columns, i.e. all columns are drawn side by side.
     /// </summary>
     abstract class ColumnPlotAreaRenderer : ColumnLikePlotAreaRenderer
     {
@@ -49,18 +46,18 @@ namespace PdfSharp.Charting.Renderers
 
             LineFormatRenderer lineFormatRenderer;
 
-            // Under some circumstances it is possible that no zero base line will be drawn,
+            // Under some circumstances it is possible that no zero baseline will be drawn,
             // e.g. because of unfavorable minimum/maximum scale and/or major tick, so force to draw
-            // a zero base line if necessary.
+            // a zero baseline if necessary.
             if (cri.YAxisRendererInfo?.MajorGridlinesLineFormat != null ||
                 cri.YAxisRendererInfo?.MinorGridlinesLineFormat != null)
             {
                 if (yMin < 0 && yMax > 0)
                 {
                     var points = new XPoint[2];
-                    points[0].X = (float_)xMin;
+                    points[0].X = (float)xMin;
                     points[0].Y = 0;
-                    points[1].X = (float_)xMax;
+                    points[1].X = (float)xMax;
                     points[1].Y = 0;
                     cri.PlotAreaRendererInfo.Matrix.TransformPoints(points);
 

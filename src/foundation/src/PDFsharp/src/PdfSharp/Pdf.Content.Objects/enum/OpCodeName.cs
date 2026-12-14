@@ -13,7 +13,6 @@ namespace PdfSharp.Pdf.Content.Objects
      whereas alternate filling (also called even-odd) simply counts the number of crossings and fills every other region. 
      non-zero = winding
      even-odd = alternate
-
      */
 
     /// <summary>

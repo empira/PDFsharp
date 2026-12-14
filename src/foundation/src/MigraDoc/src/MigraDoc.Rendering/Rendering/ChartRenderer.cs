@@ -46,7 +46,7 @@ namespace MigraDoc.Rendering
 
         FormattedTextArea? GetFormattedTextArea(TextArea? area)
         {
-            return GetFormattedTextArea(area, FLOAT_.NaN);
+            return GetFormattedTextArea(area, Single.NaN);
         }
 
         void GetLeftRightVerticalPosition(out XUnitPt top, out XUnitPt bottom)
@@ -334,6 +334,8 @@ namespace MigraDoc.Rendering
 
             chartFrame.Location = new XPoint(left, top);
             chartFrame.Size = new XSize(right - left, bottom - top);
+
+            //Debug.Assert(false, "TODO");
             chartFrame.DrawChart(_gfx);
         }
 

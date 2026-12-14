@@ -28,7 +28,7 @@ namespace PdfSharp.Drawing
         Far = 2,
 
         /// <summary>
-        /// Specifies that text is aligned relative to its base line.
+        /// Specifies that text is aligned relative to its baseline.
         /// With this option the layout rectangle must have a height of 0.
         /// </summary>
         BaseLine = 3,

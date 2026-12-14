@@ -2,9 +2,6 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Drawing;
-#if PSGFX
-using PdfSharp.Graphics.Media.MatrixExtensions;
-#endif
 
 namespace PdfSharp.Charting.Renderers
 {
@@ -36,9 +33,9 @@ namespace PdfSharp.Charting.Renderers
             XRect plotAreaBox = cri.PlotAreaRendererInfo.Rect;
 
             cri.PlotAreaRendererInfo.Matrix = new XMatrix();
-            cri.PlotAreaRendererInfo.Matrix.TranslatePrepend((float_)(-yMin), (float_)xMin);
-            //cri.PlotAreaRendererInfo.Matrix.Scale((float_)(plotAreaBox.Width / (yMax - yMin)), (float_)(plotAreaBox.Height / (xMax - xMin)), XMatrixOrder.Append);
-            cri.PlotAreaRendererInfo.Matrix.ScaleAppend((float_)(plotAreaBox.Width / (yMax - yMin)), (float_)(plotAreaBox.Height / (xMax - xMin)));
+            cri.PlotAreaRendererInfo.Matrix.TranslatePrepend((float)(-yMin), (float)xMin);
+            //cri.PlotAreaRendererInfo.Matrix.Scale((float)(plotAreaBox.Width / (yMax - yMin)), (float)(plotAreaBox.Height / (xMax - xMin)), XMatrixOrder.Append);
+            cri.PlotAreaRendererInfo.Matrix.ScaleAppend((float)(plotAreaBox.Width / (yMax - yMin)), (float)(plotAreaBox.Height / (xMax - xMin)));
             //cri.PlotAreaRendererInfo.Matrix.Translate(plotAreaBox.X, plotAreaBox.Y, XMatrixOrder.Append);
             cri.PlotAreaRendererInfo.Matrix.TranslateAppend(plotAreaBox.X, plotAreaBox.Y);
 
@@ -66,9 +63,9 @@ namespace PdfSharp.Charting.Renderers
 
             LineFormatRenderer lineFormatRenderer;
 
-            // Under some circumstances it is possible that no zero base line will be drawn,
+            // Under some circumstances it is possible that no zero baseline will be drawn,
             // e.g. because of unfavorable minimum/maximum scale and/or major tick, so force to draw
-            // a zero base line if necessary.
+            // a zero baseline if necessary.
             if (cri.YAxisRendererInfo?.MajorGridlinesLineFormat != null ||
                 cri.YAxisRendererInfo?.MinorGridlinesLineFormat != null)
             {
@@ -76,9 +73,9 @@ namespace PdfSharp.Charting.Renderers
                 {
                     XPoint[] points = new XPoint[2];
                     points[0].X = 0;
-                    points[0].Y = (float_)xMin;
+                    points[0].Y = (float)xMin;
                     points[1].X = 0;
-                    points[1].Y = (float_)xMax;
+                    points[1].Y = (float)xMax;
                     cri.PlotAreaRendererInfo.Matrix.TransformPoints(points);
 
                     if (cri.YAxisRendererInfo.MinorGridlinesLineFormat != null)
@@ -92,7 +89,7 @@ namespace PdfSharp.Charting.Renderers
 
             // Draw bars
             var state = gfx.Save();
-            foreach (SeriesRendererInfo sri in cri.SeriesRendererInfos)
+            foreach (var sri in  cri.SeriesRendererInfos)
             {
                 foreach (var info in sri.PointRendererInfos)
                 {
@@ -106,7 +103,7 @@ namespace PdfSharp.Charting.Renderers
 
             // Draw borders around bar.
             // A border can overlap neighbor bars, so it is important to draw borders at the end.
-            foreach (SeriesRendererInfo sri in cri.SeriesRendererInfos)
+            foreach (var sri in cri.SeriesRendererInfos)
             {
                 foreach (var info in sri.PointRendererInfos)
                 {

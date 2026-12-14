@@ -1,13 +1,12 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using PdfSharp.Internal;
-
 namespace PdfSharp.Pdf.Security
 {
     /// <summary>
     /// Encapsulates access to the security settings of a PDF document.
     /// </summary>
+    [Obsolete("Use SecurityManager instead.")]
     public sealed class PdfSecuritySettings
     {
         internal PdfSecuritySettings(PdfDocument document)
@@ -21,71 +20,40 @@ namespace PdfSharp.Pdf.Security
         /// Indicates whether the document is opened with full permission.
         /// Returns true unless an owner password secured document was opened with the user password.
         /// </summary>
-        public bool HasFullPermission { get; internal set; } = true;
+        public bool HasFullPermission => SecurityManager.ForDocument(_document).HasFullPermission;
 
         /// <summary>
         /// Sets the user password of the document. Setting a password automatically sets the
-        /// PdfDocumentSecurityLevel to PdfDocumentSecurityLevel.Encrypted128Bit if its current
-        /// value is PdfDocumentSecurityLevel.None.
+        /// encryption type to the default encryption (Version 4 using AES) if no encryption was chosen by now.
         /// </summary>
         public string UserPassword
         {
-            set => SecurityHandler.UserPassword = value;
+            set => SecurityManager.ForDocument(_document).UserPassword = value;
         }
 
         /// <summary>
         /// Sets the owner password of the document. Setting a password automatically sets the
-        /// PdfDocumentSecurityLevel to PdfDocumentSecurityLevel.Encrypted128Bit if its current
-        /// value is PdfDocumentSecurityLevel.None.
+        /// encryption type to the default encryption (Version 4 using AES) if no encryption was chosen by now.
         /// </summary>
         public string OwnerPassword
         {
-            set => SecurityHandler.OwnerPassword = value;
+            set => SecurityManager.ForDocument(_document).SecurityHandler.OwnerPassword = value;
         }
 
         /// <summary>
         /// Returns true, if the standard security handler exists and encryption is active.
         /// </summary>
-        public bool IsEncrypted => EffectiveSecurityHandler != null;
-
-        /// <summary>
-        /// Determines whether the document can be saved.
-        /// </summary>
-        internal bool CanSave(ref string message)
-        {
-            var effectiveSecurityHandler = EffectiveSecurityHandler;
-
-            if (effectiveSecurityHandler != null)
-            {
-                if (effectiveSecurityHandler.DoNotResetEncryption)
-                    return true;
-
-                if (String.IsNullOrEmpty(effectiveSecurityHandler.UserPassword) && String.IsNullOrEmpty(effectiveSecurityHandler.OwnerPassword))
-                {
-                    message = PsMsgs.UserOrOwnerPasswordRequired;
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        #region Permissions
+        public bool IsEncrypted => SecurityManager.ForDocument(_document).IsEncrypted;
+        
+#region Permissions
 
         /// <summary>
         /// Permits printing the document. Should be used in conjunction with PermitFullQualityPrint.
         /// </summary>
         public bool PermitPrint
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitPrint) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitPrint;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitPrint;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitPrint;
+            set => SecurityManager.ForDocument(_document).PermitPrint = value;
         }
 
         /// <summary>
@@ -93,16 +61,8 @@ namespace PdfSharp.Pdf.Security
         /// </summary>
         public bool PermitModifyDocument
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitModifyDocument) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitModifyDocument;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitModifyDocument;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitModifyDocument;
+            set => SecurityManager.ForDocument(_document).PermitModifyDocument = value;
         }
 
         /// <summary>
@@ -110,16 +70,8 @@ namespace PdfSharp.Pdf.Security
         /// </summary>
         public bool PermitExtractContent
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitExtractContent) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitExtractContent;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitExtractContent;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitExtractContent;
+            set => SecurityManager.ForDocument(_document).PermitExtractContent = value;
         }
 
         /// <summary>
@@ -127,16 +79,8 @@ namespace PdfSharp.Pdf.Security
         /// </summary>
         public bool PermitAnnotations
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitAnnotations) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitAnnotations;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitAnnotations;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitAnnotations;
+            set => SecurityManager.ForDocument(_document).PermitAnnotations = value;
         }
 
         /// <summary>
@@ -144,16 +88,8 @@ namespace PdfSharp.Pdf.Security
         /// </summary>
         public bool PermitFormsFill
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitFormsFill) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitFormsFill;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitFormsFill;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitFormsFill;
+            set => SecurityManager.ForDocument(_document).PermitFormsFill = value;
         }
 
         /// <summary>
@@ -162,16 +98,8 @@ namespace PdfSharp.Pdf.Security
         /// </summary>
         public bool PermitAssembleDocument
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitAssembleDocument) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitAssembleDocument;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitAssembleDocument;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitAssembleDocument;
+            set => SecurityManager.ForDocument(_document).PermitAssembleDocument = value;
         }
 
         /// <summary>
@@ -180,40 +108,15 @@ namespace PdfSharp.Pdf.Security
         /// </summary>
         public bool PermitFullQualityPrint
         {
-            get => (SecurityHandler.Permissions & PdfUserAccessPermission.PermitFullQualityPrint) != 0;
-            set
-            {
-                var permissions = SecurityHandler.Permissions;
-                if (value)
-                    permissions |= PdfUserAccessPermission.PermitFullQualityPrint;
-                else
-                    permissions &= ~PdfUserAccessPermission.PermitFullQualityPrint;
-                SecurityHandler.Permissions = permissions;
-            }
+            get => SecurityManager.ForDocument(_document).PermitFullQualityPrint;
+            set => SecurityManager.ForDocument(_document).PermitFullQualityPrint = value;
         }
 
         /// <summary>
         /// Returns true if there are permissions set to zero, that were introduced with security handler revision 3.
         /// </summary>
         /// <param name="permission">The permission uint value containing the PdfUserAccessPermission flags.</param>
-        public static bool HasPermissionsOfRevision3OrHigherSetTo0(uint permission)
-        {
-            var forbidFormsFill = (permission & (uint)PdfUserAccessPermission.PermitFormsFill) == 0;
-            var forbidAssembleDocument = (permission & (uint)PdfUserAccessPermission.PermitAssembleDocument) == 0;
-            var forbidFullQualityPrint = (permission & (uint)PdfUserAccessPermission.PermitFullQualityPrint) == 0;
-
-            return forbidFormsFill || forbidAssembleDocument || forbidFullQualityPrint;
-        }
-        #endregion
-
-        /// <summary>
-        /// Gets the standard security handler and creates it, if not existing.
-        /// </summary>
-        internal PdfStandardSecurityHandler SecurityHandler => _document.Trailer.SecurityHandler;
-
-        /// <summary>
-        /// Gets the standard security handler, if existing and encryption is active.
-        /// </summary>
-        internal PdfStandardSecurityHandler? EffectiveSecurityHandler => _document.Trailer.EffectiveSecurityHandler;
+        public static bool HasPermissionsOfRevision3OrHigherSetTo0(uint permission) => SecurityManager.HasPermissionsOfRevision3OrHigherSetTo0(permission);
+#endregion
     }
 }

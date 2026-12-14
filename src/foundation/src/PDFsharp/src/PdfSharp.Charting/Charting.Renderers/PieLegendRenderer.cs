@@ -39,7 +39,7 @@ namespace PdfSharp.Charting.Renderers
 
                 if (lri.Legend._lineFormat != null)
                     lri.BorderPen = Converter.ToXPen(lri.Legend._lineFormat, XColors.Black, DefaultLineWidth,
-#if PSGFX
+#if PSG
                         XDashStyles.Solid);
 #else
                         XDashStyle.Solid);

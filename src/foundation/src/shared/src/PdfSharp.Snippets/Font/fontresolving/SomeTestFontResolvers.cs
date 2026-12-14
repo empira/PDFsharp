@@ -22,7 +22,7 @@ namespace PdfSharp.Snippets.Font
     /// Version 1 does not call the platform font resolver it X-Files cannot
     /// be resolved.
     /// </summary>
-    public class TestXFilesFontResolver1 : IFontResolver
+    public class TestXFilesFontResolverXFilesOnly : IFontResolver
     {
         // The family name, the typeface name, the font face name, and the file name.
         const string XFiles = "xfiles";
@@ -51,7 +51,7 @@ namespace PdfSharp.Snippets.Font
     /// A font resolver for unit tests that only resolves the font XFiles.
     /// Version 2 tries PlatformFontResolver if the font to resolve is not X-Files.
     /// </summary>
-    public class TestXFilesFontResolver2 : IFontResolver
+    public class TestXFilesFontResolverWithPlatformFontResolver : IFontResolver
     {
         // The family name, the typeface name, the font face name, and the file name.
         const string XFiles = "xfiles";
@@ -81,7 +81,7 @@ namespace PdfSharp.Snippets.Font
     /// A font resolver for unit tests that only resolves the font XFiles.
     /// Version 3 throws an exception if font X-Files could not be resolved.
     /// </summary>
-    public class TestXFilesFontResolver3 : IFontResolver
+    public class TestXFilesFontResolverThatThrows : IFontResolver
     {
         // The family name, the typeface name, the font face name, and the file name.
         const string XFiles = "xfiles";

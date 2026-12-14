@@ -59,7 +59,7 @@ static class StringExtensions
 }
 #endif
 
-#if (NET462 || NETSTANDARD2_0)
+#if NET462 || NETSTANDARD2_0
 
 // This is just experimental. If we use it in PDFsharp, the code will move to the PDFsharp assembly
 // and the classes become internal. Otherwise, customers may run into problems of ambiguity of these classes.

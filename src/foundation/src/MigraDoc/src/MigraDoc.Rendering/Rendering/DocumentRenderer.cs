@@ -40,11 +40,7 @@ namespace MigraDoc.Rendering
             _previousListNumbers[ListType.NumberList2] = 0;
             _previousListNumbers[ListType.NumberList3] = 0;
             _formattedDocument = new FormattedDocument(_document, this);
-#if PSGFX
-            var gfx = (XGraphics)null!;  //XGraphics.CreateMeasureContext(new XSize(2000, 2000), XGraphicsUnit.Point, XPageDirection.Downwards, renderEvents);
-#else
-            var gfx = XGraphics.CreateMeasureContext(new XSize(2000, 2000), XGraphicsUnit.Point, XPageDirection.Downwards, renderEvents);
-#endif
+            var gfx = XGraphics.CreateMeasureContext(new(2000, 2000), XGraphicsUnit.Point, XPageDirection.Downwards, renderEvents);
             _previousListInfo = null;
             _formattedDocument.Format(gfx);
         }
@@ -306,7 +302,7 @@ namespace MigraDoc.Rendering
         /// </summary>
         public DateTimeOffset? PrintDate { get; set; } = null;  // TODO: Breaking change, is now 'DateTimeOffset?'.
 
-        internal PredefinedFontsAndChars FontsAndChars => _fontsAndChars ??= new ();
+        internal PredefinedFontsAndChars FontsAndChars => _fontsAndChars ??= new();
         PredefinedFontsAndChars? _fontsAndChars;
 
         internal class PredefinedFontsAndChars
@@ -314,7 +310,7 @@ namespace MigraDoc.Rendering
             /// <summary>
             /// Creates and caches the XFont used for error messages as they are of a fixed size and style.
             /// </summary>
-            internal XFont ErrorFont => _errorFont ??= 
+            internal XFont ErrorFont => _errorFont ??=
                 CreateFont(MigraDoc.PredefinedFontsAndChars.ErrorFontName, 8, XFontStyleEx.Regular, "predefined error font");
             XFont? _errorFont;
 
@@ -325,12 +321,7 @@ namespace MigraDoc.Rendering
             {
                 try
                 {
-#if PSGFX
-                    //return new(familyName, emSize, style);
-                    return null!;
-#else
                     return new(familyName, emSize, style);
-#endif
                 }
                 catch (Exception ex)
                 {
@@ -347,20 +338,20 @@ namespace MigraDoc.Rendering
             {
                 _ = ErrorFont;
             }
-            
+
             internal class PredefinedBullets
             {
-                internal XFont GetLevel1Font(double emSize, XFontStyleEx style) => 
+                internal XFont GetLevel1Font(double emSize, XFontStyleEx style) =>
                     CreateFont(MigraDoc.PredefinedFontsAndChars.Bullets.Level1FontName, emSize, style, "predefined bullet level 1 font");
 
                 internal char Level1Character => MigraDoc.PredefinedFontsAndChars.Bullets.Level1Character;
 
-                internal XFont GetLevel2Font(double emSize, XFontStyleEx style) => 
+                internal XFont GetLevel2Font(double emSize, XFontStyleEx style) =>
                     CreateFont(MigraDoc.PredefinedFontsAndChars.Bullets.Level2FontName, emSize, style, "predefined bullet level 2 font");
 
                 internal char Level2Character => MigraDoc.PredefinedFontsAndChars.Bullets.Level2Character;
-                
-                internal XFont GetLevel3Font(double emSize, XFontStyleEx style) => 
+
+                internal XFont GetLevel3Font(double emSize, XFontStyleEx style) =>
                     CreateFont(MigraDoc.PredefinedFontsAndChars.Bullets.Level3FontName, emSize, style, "predefined bullet level 3 font");
 
                 internal char Level3Character => MigraDoc.PredefinedFontsAndChars.Bullets.Level3Character;

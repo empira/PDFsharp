@@ -93,7 +93,7 @@ namespace PdfSharp.Pdf
             //_objects = new PdfObjectTable(this);
             //_trailer = new PdfTrailer(this);
             IrefTable = new PdfCrossReferenceTable(this);
-            _lexer = lexer;
+            Lexer = lexer;
         }
 
         void Initialize()
@@ -220,7 +220,7 @@ namespace PdfSharp.Pdf
                 EnsureNotYetSaved();
 
                 // Get security handler if document gets encrypted.
-                var effectiveSecurityHandler = SecuritySettings.EffectiveSecurityHandler;
+                var effectiveSecurityHandler = SecurityManager.GetEffectiveSecurityHandler(this);
 
                 var writer = new PdfWriter(OutStream, this, effectiveSecurityHandler);
                 try
@@ -297,7 +297,7 @@ namespace PdfSharp.Pdf
                 throw new PdfSharpException(message);
 
             // Get security handler if document gets encrypted.
-            var effectiveSecurityHandler = SecuritySettings.EffectiveSecurityHandler;
+            var effectiveSecurityHandler = SecurityManager.GetEffectiveSecurityHandler(this);
 
             PdfWriter? writer = null;
             try
@@ -357,14 +357,14 @@ namespace PdfSharp.Pdf
                     Trailer = new PdfTrailer(crossReferenceStream);
                 }
 
-                var effectiveSecurityHandler = _securitySettings?.EffectiveSecurityHandler;
+                var effectiveSecurityHandler = SecurityManager.GetEffectiveSecurityHandler(this);
                 if (effectiveSecurityHandler != null)
                 {
                     if (effectiveSecurityHandler.Reference == null)
                         IrefTable.Add(effectiveSecurityHandler);
                     else
                         Debug.Assert(IrefTable.Contains(effectiveSecurityHandler.ObjectID));
-                    Trailer.Elements[PdfTrailer.Keys.Encrypt] = _securitySettings!.SecurityHandler.RequiredReference;
+                    Trailer.Elements[PdfTrailer.Keys.Encrypt] = effectiveSecurityHandler.RequiredReference;
                 }
                 else
                     Trailer.Elements.Remove(PdfTrailer.Keys.Encrypt);
@@ -630,7 +630,7 @@ namespace PdfSharp.Pdf
         /// </summary>
         public bool CanSave(ref string message)
         {
-            if (!SecuritySettings.CanSave(ref message))
+            if (!SecurityManager.CanSave(this, ref message))
                 return false;
 
             if ((State & DocumentState.Saved) != 0)
@@ -759,6 +759,15 @@ namespace PdfSharp.Pdf
         public bool IsImported => (State & DocumentState.Imported) != 0;
 
         /// <summary>
+        /// Returns a value indicating whether preparing the interactive form and the annotations
+        /// failed while the document was read. If it is true, <see cref="AcroForm"/> and the
+        /// annotations of the pages may be incomplete or missing; the pages and their content are
+        /// not affected. Callers that rely on the form must check this and report a problem of
+        /// their own instead of working with an empty set of fields.
+        /// </summary>
+        public bool FormObjectsIncomplete { get; internal set; }
+
+        /// <summary>
         /// Returns a value indicating whether the document is read only or can be modified.
         /// </summary>
         public bool IsReadOnly => (OpenMode != PdfDocumentOpenMode.Modify);
@@ -851,10 +860,9 @@ namespace PdfSharp.Pdf
         /// <summary>
         /// Gets the security settings of this document.
         /// </summary>
+        [Obsolete("Use SecurityManager instead.")]
         public PdfSecuritySettings SecuritySettings
-            => _securitySettings ??= new(this);
-
-        PdfSecuritySettings? _securitySettings;
+            => field ??= new(this);
 
         /// <summary>
         /// Adds characters whose glyphs have to be embedded in the PDF file.
@@ -870,7 +878,7 @@ namespace PdfSharp.Pdf
             // Get or create PDF font with glyph encoding.
             var pdfFont = FontTable.GetOrCreateFont(font.GlyphTypeface, FontType.Type0Unicode);
             var codePoints = UnicodeHelper.Utf32FromString(chars);
-            var otDescriptor = font.OpenTypeDescriptor;
+            var otDescriptor = font.OtFontDescriptor;
             var codePointsWithGlyphIndices = otDescriptor.GlyphIndicesFromCodePoints(codePoints);
             pdfFont.AddChars(codePointsWithGlyphIndices);
         }
@@ -961,10 +969,10 @@ namespace PdfSharp.Pdf
         internal SecurityManager GetSecurityManager()
             => SecurityManager ?? SecurityManager.ForDocument(this);
 
-        internal SigningManager? SigningManager { get; set; }
+        internal DigitalSignatureManager? DigitalSignatureManager { get; set; }
 
-        internal SigningManager GetSigningManager()
-            => SigningManager ?? SigningManager.ForDocument(this);
+        internal DigitalSignatureManager GetDigitalSignatureManager()
+            => DigitalSignatureManager ?? DigitalSignatureManager.ForDocument(this);
 
         internal EmbeddedFilesManager? EmbeddedFilesManager { get; set; }
 
@@ -1127,12 +1135,14 @@ namespace PdfSharp.Pdf
         /// <summary>
         /// Gets the standard security handler and creates it, if not existing.
         /// </summary>
-        public PdfStandardSecurityHandler SecurityHandler => Trailer.SecurityHandler;
+        [Obsolete("Use SecurityManager instead.")]
+        public PdfStandardSecurityHandler SecurityHandler => SecurityManager.GetSecurityHandler(this);
 
         /// <summary>
         /// Gets the standard security handler, if existing and encryption is active.
         /// </summary>
-        internal PdfStandardSecurityHandler? EffectiveSecurityHandler => Trailer.EffectiveSecurityHandler;
+        [Obsolete("Use SecurityManager instead.")]
+        internal PdfStandardSecurityHandler? EffectiveSecurityHandler => SecurityManager.GetEffectiveSecurityHandler(this);
 
         internal PdfTrailer Trailer { get; set; } = null!;
 
@@ -1141,7 +1151,7 @@ namespace PdfSharp.Pdf
         internal Stream? OutStream { get; set; }
 
         // Imported Document.
-        internal Lexer? _lexer;
+        internal readonly Lexer? Lexer;
 
         internal DateTimeOffset CreationDate { get; }
 
@@ -1149,19 +1159,18 @@ namespace PdfSharp.Pdf
         {
             get
             {
-                if (_defaultProducer == null)
+                if (field == null)
                 {
                     // We set Producer if it is not yet set.
-                    _defaultProducer = PdfSharpProductVersionInformation.Creator;
+                    field = PdfSharpProductVersionInformation.Creator;
 #if DEBUG
                     // Add OS suffix only in DEBUG build.
-                    _defaultProducer += $" under {RuntimeInformation.OSDescription}";
+                    field += $" under {RuntimeInformation.OSDescription}";
 #endif
                 }
-                return _defaultProducer;
+                return field;
             }
         }
-        string? _defaultProducer;
 
         /// <summary>
         /// Occurs when the specified document is not used anymore for importing content.
@@ -1169,7 +1178,7 @@ namespace PdfSharp.Pdf
         internal void OnExternalDocumentFinalized(PdfDocument.DocumentHandle handle)
         {
             //PdfDocument[] documents = tls.Documents;
-            tls?.DetachDocument(handle);
+            _tls?.DetachDocument(handle);
 
             _formTable?.DetachDocument(handle);
         }
@@ -1181,9 +1190,9 @@ namespace PdfSharp.Pdf
         /// Gets the ThreadLocalStorage object. It is used for caching objects that should be created
         /// only once.
         /// </summary>
-        internal static ThreadLocalStorage Tls => tls ??= new ThreadLocalStorage();
+        internal static ThreadLocalStorage Tls => _tls ??= new ThreadLocalStorage();
 
-        [ThreadStatic] static ThreadLocalStorage? tls;
+        [ThreadStatic] static ThreadLocalStorage? _tls;
 #endif
 
         [DebuggerDisplay("(ID={ID}, alive={IsAlive})")]
@@ -1196,10 +1205,7 @@ namespace PdfSharp.Pdf
             readonly WeakReference _weakRef = new(document);
 
             public readonly string ID = document.Guid.ToString("B").ToUpper();
-
-
-
-
+            
             public override bool Equals(object? obj)
             {
                 if (obj is DocumentHandle handle)
@@ -1237,7 +1243,7 @@ namespace PdfSharp.Pdf
             // TODO
         }
 
-        //  TODO: No internal fields anymore!
+        //  TODO: No internal fields anymore.
         // /*internal*/
         // DocumentState _state;
         // /*internal*/

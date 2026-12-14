@@ -247,20 +247,28 @@ namespace PdfSharp.Pdf.IO
             }
 
             var name = Token;
-            // Check for UTF-8 encoding.
+            // Check for non-ASCII bytes that may indicate a multi-byte or legacy ANSI encoding.
             for (int idx = 0; idx < name.Length; idx++)
             {
-                // If the two top most significant bits are set this identifies a 2, 3, or 4
-                // byte UTF-8 encoding sequence.
-                if ((name[idx] & 0xC0) == 0xC0)
+                if ((name[idx] & 0x80) != 0)
                 {
-                    // Special characters in Name objects use UTF-8 encoding.
+                    // Special characters in Name objects may use UTF-8 or a legacy ANSI encoding.
                     var length = name.Length;
                     var bytes = new byte[length];
                     for (int idx2 = 0; idx2 < length; idx2++)
                         bytes[idx2] = (byte)name[idx2];
 
-                    var decodedName = Encoding.UTF8.GetString(bytes);
+                    string decodedName;
+                    try
+                    {
+                        // Try strict UTF-8 first; throws DecoderFallbackException on invalid sequences.
+                        decodedName = StrictUtf8.GetString(bytes);
+                    }
+                    catch (DecoderFallbackException)
+                    {
+                        // Fallback to ANSI code page encoding if UTF-8 decoding fails.
+                        decodedName = PdfEncoders.AnsiCodepageEncoding.GetString(bytes);
+                    }
                     _token.Clear();
                     _token.Append(decodedName);
                     break;
@@ -299,7 +307,7 @@ namespace PdfSharp.Pdf.IO
             // if this fails with 'Double.TryParse'.
             // If 'testForObjectReference' is 'true' and the value has up to 7 digits, no decimal point and no sign,
             // we look ahead whether it is an object reference having the form '{object-number} {generation-number} R'.
-            const int maxDigitsForObjectNumber = 7;      // max: 8_388_608 / 0x_7F_FF_FF
+            const int maxDigitsForObjectNumber = 7;      // max: 8_388_607 / 0x_7F_FF_FF
             const int maxDigitsForGenerationNumber = 5;  // max: 65_535    / 0x_FF_FF
             const int maxDigitsForLong = 18;             // Up to 18 digits values can safely fit into 64-bit integer.
             const int maxDecimalDigits = 10;             // Maximum number of decimal digits we process.
@@ -558,6 +566,8 @@ namespace PdfSharp.Pdf.IO
             }
         }
 
+        static UTF8Encoding StrictUtf8 => _strictUtf8 ??= new(false, true);
+        static UTF8Encoding? _strictUtf8;
         static readonly double[] PowersOf10 = [1, 10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000, 100_000_000, 1_000_000_000, 10_000_000_000];
 
         /// <summary>
@@ -835,7 +845,7 @@ namespace PdfSharp.Pdf.IO
 
                 ScanNextChar(true);
 
-                // Does the string ends before the 2nd hex value?
+                // Does the string end before the 2nd hex value?
                 if (_currChar == '>')
                 {
                     if (tryUsePanoseHack)
@@ -1100,6 +1110,15 @@ namespace PdfSharp.Pdf.IO
                 SuppressExceptions.HandleError(suppressObjectOrderExceptions, () => throw TH.ObjectNotAvailableException_CannotRetrieveStreamLength(start));
                 return -1;
             }
+
+            // The end-of-line marker in front of 'endstream' belongs to the keyword, not to the
+            // stream content (Reference 2.0: 7.3.8.1  General / Page 31). Without trimming it every
+            // measured stream comes out one or two bytes too long. That stays unnoticed for a Flate
+            // stream, whose decoder stops on its own, but corrupts an unfiltered one.
+            if (idxEndStream > 0 && rawString[idxEndStream - 1] == Chars.LF)
+                idxEndStream--;
+            if (idxEndStream > 0 && rawString[idxEndStream - 1] == Chars.CR)
+                idxEndStream--;
 
             return idxEndStream;
         }
@@ -1405,6 +1424,48 @@ namespace PdfSharp.Pdf.IO
                 Debug.Assert(Symbol == Symbol.ObjRef);
                 return _tokenAsObjectID;
             }
+        }
+
+        /// <summary>
+        /// Gets the position of the last occurrence of the marker given, or -1 when the file does not
+        /// contain it. The marker is matched against the raw bytes, one character to one byte, the way
+        /// the rest of the lexer reads them.
+        /// </summary>
+        /// <remarks>
+        /// The file is read backwards a chunk at a time and no part of it is ever turned into a string,
+        /// so looking for a marker only requires the buffer size, no matter how large the file is.
+        /// </remarks>
+        internal SizeType FindLastMarker(string marker)
+        {
+            const int backwardScanChunkSize = 64 * 1024;
+
+            Debug.Assert(marker.Length is > 0 and < backwardScanChunkSize);
+
+            var pattern = new byte[marker.Length];
+            for (var idx = 0; idx < marker.Length; idx++)
+                pattern[idx] = (byte)marker[idx];
+
+            // A marker straddling a chunk boundary is in neither chunk, so each chunk reaches the
+            // length of the marker less one byte into the chunk already searched.
+            var overlap = pattern.Length - 1;
+            var buffer = new byte[backwardScanChunkSize + overlap];
+            var end = _pdfLength;
+
+            while (end >= marker.Length)
+            {
+                var start = Math.Max(0, end - backwardScanChunkSize);
+                var count = (int)(Math.Min(end + overlap, _pdfLength) - start);
+
+                _pdfStream.Position = start;
+                var read = _pdfStream.Read(buffer, 0, count);
+
+                var idx = buffer.AsSpan(0, read).LastIndexOf(pattern.AsSpan());
+                if (idx >= 0)
+                    return start + idx;
+
+                end = start;
+            }
+            return -1;
         }
 
         /// <summary>

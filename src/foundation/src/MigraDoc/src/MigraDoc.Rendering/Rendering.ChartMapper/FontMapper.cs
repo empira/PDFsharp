@@ -17,10 +17,10 @@ namespace MigraDoc.Rendering.ChartMapper
             font.Bold = domFont.Bold;
             if (domFont.Color.IsEmpty)
             {
-#if PSGFX
+#if PSG_
                 font.Color = new XColor();
 #else
-                font.Color = PdfSharp.Drawing.XColor.Empty;
+                font.Color = XColor.Empty;
 #endif
             }
             else

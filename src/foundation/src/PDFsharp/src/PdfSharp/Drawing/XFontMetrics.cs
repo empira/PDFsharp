@@ -1,12 +1,36 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using PdfSharp.Drawing.Internal;
+
+namespace PdfSharp.Drawing.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of XFontMetrics without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public static class XFontMetricsCreator
+    {
+        /// <summary>
+        /// Creates an instance of XFontMetrics.
+        /// </summary>
+        public static XFontMetrics Create(
+            string name, int unitsPerEm, int ascent, int descent, int leading, int lineSpacing,
+            int capHeight, int xHeight, int stemV, int stemH, int averageWidth, int maxWidth,
+            int underlinePosition, int underlineThickness, int strikethroughPosition, int strikethroughThickness)
+            => new(name, unitsPerEm, ascent, descent, leading, lineSpacing,
+                capHeight, xHeight, stemV, stemH, averageWidth, maxWidth,
+                underlinePosition, underlineThickness, strikethroughPosition, strikethroughThickness);
+    }
+}
+
 namespace PdfSharp.Drawing
 {
     /// <summary>
     /// Collects information of a physical font face.
     /// </summary>
     public sealed class XFontMetrics
+
     {
         internal XFontMetrics(string name, int unitsPerEm, int ascent, int descent, int leading, int lineSpacing,
             int capHeight, int xHeight, int stemV, int stemH, int averageWidth, int maxWidth,

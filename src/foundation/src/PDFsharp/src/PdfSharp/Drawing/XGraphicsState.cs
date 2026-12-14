@@ -33,6 +33,6 @@ namespace PdfSharp.Drawing
         internal XGraphicsState()
         { }
 #endif
-        internal InternalGraphicsState InternalState = default!;
+        internal InternalGraphicsState InternalState = null!;
     }
 }

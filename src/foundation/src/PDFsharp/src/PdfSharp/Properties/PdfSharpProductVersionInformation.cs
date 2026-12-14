@@ -220,19 +220,17 @@ namespace PdfSharp
 #if CORE
         // .NET 6.0 without GDI+ and WPF
         public const string Technology = "";  // no tag
-#elif GDI && !WPF
+#elif GDI
         // GDI+ - Windows Forms (System.Drawing)
         public const string Technology = "-gdi";
-#elif WPF && !GDI
+#elif WPF
         // WPF - Windows Presentation Foundation
         public const string Technology = "-wpf";
-#elif WPF && GDI
+#endif
+#if WPF && GDI
         // Hybrid - for testing only
         public const string Technology = "-h";
-#error Should not come here anymore. May be revived in the future.
-#elif WUI
-        // WUI - Universal Windows Platform
-        public const string Technology = "-uwp";
+#error Should not come here. Hybrid build is not supported anymore.
 #endif
     }
 }

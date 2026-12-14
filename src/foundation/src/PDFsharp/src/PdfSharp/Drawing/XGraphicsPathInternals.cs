@@ -1,51 +1,50 @@
-// PDFsharp - A .NET library for processing PDF
-// See the LICENSE file in the solution root for more information.
+////// PDFsharp - A .NET library for processing PDF
+////// See the LICENSE file in the solution root for more information.
 
-#if GDI
-using System.Drawing;
-using System.Drawing.Drawing2D;
-#endif
-#if WPF
-using System.Windows;
-using System.Windows.Media;
-#endif
-#if WUI
-using Windows.UI.Xaml.Media;
-#endif
+// DELETE 26-12-31
 
-namespace PdfSharp.Drawing
-{
-    /// <summary>
-    /// Provides access to the internal data structures of XGraphicsPath.
-    /// This class prevents the public interface from pollution with internal functions.
-    /// </summary>
-    public sealed class XGraphicsPathInternals
-    {
-        internal XGraphicsPathInternals(XGraphicsPath path)
-        {
-            _path = path;
-        }
+////#if GDI
+////using System.Drawing;
+////using System.Drawing.Drawing2D;
+////#endif
+////#if WPF
+////using System.Windows;
+////using System.Windows.Media;
+////#endif
 
-        XGraphicsPath _path;
+////namespace PdfSharp.Drawing
+////{
+////    /// <summary>
+////    /// Provides access to the internal data structures of XGraphicsPath.
+////    /// This class prevents the public interface from pollution with internal functions.
+////    /// </summary>
+////    public sealed class XGraphicsPathInternals
+////    {
+////        internal XGraphicsPathInternals(XGraphicsPath path)
+////        {
+////            _path = path;
+////        }
 
-#if GDI
-        /// <summary>
-        /// Gets the underlying GDI+ path object.
-        /// </summary>
-        public GraphicsPath GdiPath
-        {
-            get { return _path.GdipPath; }
-        }
-#endif
+////        XGraphicsPath _path;
 
-#if WPF || WUI
-        /// <summary>
-        /// Gets the underlying WPF path geometry object.
-        /// </summary>
-        public PathGeometry WpfPath
-        {
-            get { return _path.PathGeometry; }
-        }
-#endif
-    }
-}
+////#if GDI
+////        /// <summary>
+////        /// Gets the underlying GDI+ path object.
+////        /// </summary>
+////        public GraphicsPath GdiPath
+////        {
+////            get { return _path.GdipPath; }
+////        }
+////#endif
+
+////#if WPF
+////        /// <summary>
+////        /// Gets the underlying WPF path geometry object.
+////        /// </summary>
+////        public PathGeometry WpfPath
+////        {
+////            get { return _path.PathGeometry; }
+////        }
+////#endif
+////    }
+////}

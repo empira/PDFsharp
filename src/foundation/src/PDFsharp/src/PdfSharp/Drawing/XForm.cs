@@ -1,11 +1,15 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+#if CORE
+using PdfSharp.Pdf.Filters;
+#endif
 #if GDI
 using PdfSharp.Pdf.Filters;
 #endif
 #if WPF
 #endif
+using PdfSharp.Drawing.Internal;
 using PdfSharp.Drawing.Pdf;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
@@ -18,7 +22,7 @@ namespace PdfSharp.Drawing
     /// Represents a graphical object that can be used to render retained graphics on it.
     /// In GDI+ it is represented by a Metafile, in WPF by a DrawingVisual, and in PDF by a Form XObjects.
     /// </summary>
-    public class XForm : XImage, IContentStream
+    public class XForm : XImage, IContentStream, IXFormInternals
     {
         internal enum FormState
         {
@@ -104,7 +108,8 @@ namespace PdfSharp.Drawing
             // I must tie the XPdfForm to a document immediately, because otherwise I would have no place where
             // to store the resources.
             if (document == null!)
-                throw new ArgumentNullException(nameof(document), "An XPdfForm template must be associated with a document at creation time.");
+                throw new ArgumentNullException(nameof(document),
+                    "An XPdfForm template must be associated with a document at creation time.");
 
             _formState = FormState.Created;
             _document = document;
@@ -130,8 +135,9 @@ namespace PdfSharp.Drawing
             // I must tie the XPdfForm to a document immediately, because otherwise I would have no place where
             // to store the resources.
             if (document == null!)
-                throw new ArgumentNullException(nameof(document), "An XPdfForm template must be associated with a document at creation time.");
-            
+                throw new ArgumentNullException(nameof(document),
+                    "An XPdfForm template must be associated with a document at creation time.");
+
             _formState = FormState.Created;
             _document = document;
             _pdfForm = formXObject;
@@ -173,7 +179,8 @@ namespace PdfSharp.Drawing
         /// <param name="height">The height of the page</param>
         public XForm(PdfDocument document, XUnit width, XUnit height)
             : this(document, new XRect(0, 0, width.Point, height.Point))
-        { }
+        {
+        }
 
         /// <summary>
         /// This function should be called when drawing the content of this form is finished.
@@ -188,7 +195,8 @@ namespace PdfSharp.Drawing
                 return;
 
             if (_formState == FormState.NotATemplate)
-                throw new InvalidOperationException("This object is an imported PDF page and you cannot finish drawing on it because you must not draw on it at all.");
+                throw new InvalidOperationException(
+                    "This object is an imported PDF page and you cannot finish drawing on it because you must not draw on it at all.");
 
             Finish();
         }
@@ -211,6 +219,7 @@ namespace PdfSharp.Drawing
             _formState = FormState.UnderConstruction;
             Gfx = gfx;
         }
+
         internal XGraphics? Gfx;
 
 #if true_
@@ -228,38 +237,14 @@ namespace PdfSharp.Drawing
         /// </summary>
         internal virtual void Finish()
         {
-#if CORE
+#if GDI || CORE
             if (_formState is FormState.NotATemplate or FormState.Finished)
                 return;
 
-
-            Debug.Assert(_formState is FormState.Created or FormState.UnderConstruction);
-            _formState = FormState.Finished;
-            Gfx?.Dispose();
-            Gfx = null;
-
-            if (PdfRenderer != null!)
-            {
-                //pdfForm.CreateStream(PdfEncoders.RawEncoding.GetBytes(PdfRenderer.GetContent()));
-                PdfRenderer.Close();
-                Debug.Assert(PdfRenderer == null!);
-#if true_
-                if (_document.Options.CompressContentStreams)
-                {
-                    _pdfForm!.Stream!.Value = Filtering.FlateDecode.Encode(_pdfForm.Stream.Value, _document.Options.FlateEncodeMode);
-                    _pdfForm.Elements.SetName(PdfStream.Keys.Filter, "/FlateDecode");
-                }
-#endif
-                int length = _pdfForm!.Stream!.Length;
-                _pdfForm.Elements.SetInteger("/Length", length);
-            }
-#endif
 #if GDI
-            if (_formState is FormState.NotATemplate or FormState.Finished)
-                return;
-
             if (Gfx?.Metafile != null)
                 _gdiImage = Gfx.Metafile;
+#endif
 
             Debug.Assert(_formState is FormState.Created or FormState.UnderConstruction);
             _formState = FormState.Finished;
@@ -268,15 +253,16 @@ namespace PdfSharp.Drawing
 
             if (PdfRenderer != null!)
             {
-                //pdfForm.CreateStream(PdfEncoders.RawEncoding.GetBytes(PdfRenderer.GetContent()));
                 PdfRenderer.Close();
                 Debug.Assert(PdfRenderer == null!);
 
-                if (_document.Options.CompressContentStreams)
+                if (_document.Options.CompressibleContentStream(_pdfForm))
                 {
-                    _pdfForm!.Stream!.Value = Filtering.FlateDecode.Encode(_pdfForm.Stream.Value, _document.Options.FlateEncodeMode);
+                    _pdfForm!.Stream!.Value =
+                        Filtering.FlateDecode.Encode(_pdfForm.Stream.Value, _document.Options.FlateEncodeMode);
                     _pdfForm.Elements.SetName(PdfStream.Keys.Filter, "/FlateDecode");
                 }
+
                 int length = _pdfForm!.Stream!.Length;
                 _pdfForm.Elements.SetInteger(PdfStream.Keys.Length, length);
             }
@@ -316,13 +302,15 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Get the width of the page identified by the property PageNumber.
         /// </summary>
-        [Obsolete("Use either PixelWidth or PointWidth. Temporarily obsolete because of rearrangements for WPF. Currently same as PixelWidth, but will become PointWidth in future releases of PDFsharp.")]
+        [Obsolete(
+            "Use either PixelWidth or PointWidth. Temporarily obsolete because of rearrangements for WPF. Currently same as PixelWidth, but will become PointWidth in future releases of PDFsharp.")]
         public override double Width => _viewBox.Width;
 
         /// <summary>
         /// Get the width of the page identified by the property PageNumber.
         /// </summary>
-        [Obsolete("Use either PixelHeight or PointHeight. Temporarily obsolete because of rearrangements for WPF. Currently same as PixelHeight, but will become PointHeight in future releases of PDFsharp.")]
+        [Obsolete(
+            "Use either PixelHeight or PointHeight. Temporarily obsolete because of rearrangements for WPF. Currently same as PixelHeight, but will become PointHeight in future releases of PDFsharp.")]
         public override double Height => _viewBox.Height;
 
         /// <summary>
@@ -391,9 +379,13 @@ namespace PdfSharp.Drawing
                 _transform = value;
             }
         }
+
         XMatrix _transform;
 
-        internal PdfResources Resources
+        /// <summary>
+        /// Gets the resources of the underlying PdfForm.
+        /// </summary>
+        public PdfResources Resources
         {
             get
             {
@@ -404,7 +396,8 @@ namespace PdfSharp.Drawing
                 //return resources;
             }
         }
-        //PdfResources resources;
+
+        PdfResources IXFormInternals.Resources => Resources;
 
         /// <summary>
         /// Implements the interface because the primary function is internal.
@@ -508,7 +501,7 @@ namespace PdfSharp.Drawing
         /// The PdfFormXObject gets invalid when PageNumber or transform changed. This is because a modification
         /// of an XPdfForm must not change objects that have already been drawn.
         /// </summary>
-        internal PdfFormXObject? _pdfForm;  // TODO_OLD: make private
+        internal PdfFormXObject? _pdfForm; // TODO_OLD: make private
 
         internal XGraphicsPdfRenderer PdfRenderer = null!;
 
@@ -531,5 +524,20 @@ namespace PdfSharp.Drawing
         /// <value>The memory.</value>
         public override MemoryStream Memory => throw new NotImplementedException();
 #endif
+    }
+}
+
+namespace PdfSharp.Drawing.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of XForm without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IXFormInternals
+    {
+        /// <summary>
+        /// Gets the PDF resources.
+        /// </summary>
+        PdfResources Resources { get; }
     }
 }

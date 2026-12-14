@@ -5,6 +5,7 @@ using MigraDoc.DocumentObjectModel;
 using MigraDoc.Rendering;
 using PdfSharp.Quality;
 using System.IO;
+using PdfSharp.Pdf.Metadata;
 using static PdfSharp.TestHelper.SecurityTestHelper;
 
 namespace MigraDoc.Tests.Helper
@@ -30,6 +31,8 @@ namespace MigraDoc.Tests.Helper
             var pdfRenderer = new PdfDocumentRenderer { Document = document };
             pdfRenderer.RenderDocument();
 
+            MetadataManager.ForDocument(pdfRenderer.PdfDocument).Strategy = DocumentMetadataStrategy.AutoGenerate;
+
             return pdfRenderer;
         }
 
@@ -37,6 +40,8 @@ namespace MigraDoc.Tests.Helper
         {
             var pdfRenderer = new PdfDocumentRenderer { Document = document };
             pdfRenderer.RenderDocument();
+
+            MetadataManager.ForDocument(pdfRenderer.PdfDocument).Strategy = DocumentMetadataStrategy.AutoGenerate;
 
             SecureDocument(pdfRenderer.PdfDocument, options);
 

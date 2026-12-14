@@ -46,14 +46,16 @@ namespace PdfSharp.Features.Drawing
 
             // German version of 'The quick brown fox...' with umlauts, sharp s, digits, and some symbols.
             // English: 'Twelve boxers chase Viktor across the large Sylt dike'
+            // ReSharper disable StringLiteralTypo because this is German.
             var pangram = "Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich, 1234567890 +-*/";
+            // ReSharper restore StringLiteralTypo
             for (int idx = 0; idx < fontFiles.Length; idx++)
             {
                 var file = fontFiles[idx];
 
                 var source = XFontSource.CreateFromFile(file);
 
-                var glyphTypeface = new XGlyphTypeface(source);
+                var glyphTypeface =  XGlyphTypeface.CreateFrom(source);
 
                 font = new XFont(glyphTypeface, 10);
                 if (font.IsSymbolFont)

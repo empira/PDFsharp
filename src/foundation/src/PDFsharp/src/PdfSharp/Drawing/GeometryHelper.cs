@@ -11,11 +11,6 @@ using System.Windows.Media;
 using SysPoint = System.Windows.Point;
 using SysSize = System.Windows.Size;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-#endif
 using PdfSharp.Internal;
 
 // ReSharper disable RedundantNameQualifier
@@ -28,7 +23,7 @@ namespace PdfSharp.Drawing
     /// </summary>
     static class GeometryHelper
     {
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Appends a Bézier segment from a curve.
         /// </summary>
@@ -49,7 +44,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Creates a path geometry from a polygon.
         /// </summary>
@@ -77,7 +72,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Creates a path geometry from a polygon.
         /// </summary>
@@ -93,7 +88,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Creates the arc segment from parameters of the GDI+ DrawArc function.
         /// </summary>
@@ -230,13 +225,13 @@ namespace PdfSharp.Drawing
                     else if (currentQuadrant == endQuadrant)
                     {
                         double ξ = currentQuadrant * 90 + (clockwise ? 0 : 90);
-                        AppendPartialArcQuadrant(points, x, y, width, height, ξ, β, PathStart.Ignore1st, matrix);
+                        AppendPartialArcQuadrant(points, x, y, width, height, ξ, β, PathStart.IgnoreFirst, matrix);
                     }
                     else
                     {
                         double ξ1 = currentQuadrant * 90 + (clockwise ? 0 : 90);
                         double ξ2 = currentQuadrant * 90 + (clockwise ? 90 : 0);
-                        AppendPartialArcQuadrant(points, x, y, width, height, ξ1, ξ2, PathStart.Ignore1st, matrix);
+                        AppendPartialArcQuadrant(points, x, y, width, height, ξ1, ξ2, PathStart.IgnoreFirst, matrix);
                     }
 
                     // Don’t stop immediately if arc is greater than 270 degrees.
@@ -344,15 +339,15 @@ namespace PdfSharp.Drawing
                 // Calculation for quarter 0 and 1.
                 switch (pathStart)
                 {
-                    case PathStart.MoveTo1st:
+                    case PathStart.MoveToFirst:
                         points.Add(matrix.Transform(new XPoint(x0 + δx * cosα, y0 + δy * sinα)));
                         break;
 
-                    case PathStart.LineTo1st:
+                    case PathStart.LineToFirst:
                         points.Add(matrix.Transform(new XPoint(x0 + δx * cosα, y0 + δy * sinα)));
                         break;
 
-                    case PathStart.Ignore1st:
+                    case PathStart.IgnoreFirst:
                         break;
                 }
                 points.Add(matrix.Transform(new XPoint(x0 + δx * (cosα - κ * sinα), y0 + δy * (sinα + κ * cosα))));
@@ -364,15 +359,15 @@ namespace PdfSharp.Drawing
                 // Calculation for quarter 2 and 3.
                 switch (pathStart)
                 {
-                    case PathStart.MoveTo1st:
+                    case PathStart.MoveToFirst:
                         points.Add(matrix.Transform(new XPoint(x0 - δx * cosα, y0 - δy * sinα)));
                         break;
 
-                    case PathStart.LineTo1st:
+                    case PathStart.LineToFirst:
                         points.Add(matrix.Transform(new XPoint(x0 - δx * cosα, y0 - δy * sinα)));
                         break;
 
-                    case PathStart.Ignore1st:
+                    case PathStart.IgnoreFirst:
                         break;
                 }
                 points.Add(matrix.Transform(new XPoint(x0 - δx * (cosα - κ * sinα), y0 - δy * (sinα + κ * cosα))));
@@ -460,7 +455,7 @@ namespace PdfSharp.Drawing
         // with the MinBar Test Suite from QualityLogic and could not find out why it does not match.
         // My Bézier curves came very close to the arc, but in some cases they do simply not match.
         // So I gave up and use the original WPF code.
-#if WPF || WUI
+#if WPF
 
         // ReSharper disable InconsistentNaming
         const double FUZZ = 1e-6;           // Relative 0

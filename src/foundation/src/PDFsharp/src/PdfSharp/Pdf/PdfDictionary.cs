@@ -1,17 +1,18 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using System.Runtime.CompilerServices;
-using System.Collections;
-using System.Text;
 using Microsoft.Extensions.Logging;
+using PdfSharp.Drawing;
 using PdfSharp.Internal;
 using PdfSharp.Logging;
-using PdfSharp.Drawing;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.Filters;
+using PdfSharp.Pdf.Forms;
 using PdfSharp.Pdf.Internal;
 using PdfSharp.Pdf.IO;
+using System.Collections;
+using System.Runtime.CompilerServices;
+using System.Text;
 
 // TODO REMOVE
 #pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
@@ -197,7 +198,7 @@ namespace PdfSharp.Pdf
             if (writer.IsVerboseLayout)
             {
                 var list = new List<PdfName>(keys);
-                list.Sort(/*PdfName.*/Comparer);
+                list.Sort(Comparer);
                 list.CopyTo(keys, 0);
             }
 
@@ -215,10 +216,8 @@ namespace PdfSharp.Pdf
         internal void WriteDictionaryElement(PdfWriter writer, PdfName key)
         {
             Debug.Assert(key != null);
-            var item = Elements[key]!; // We need references here. GetValue is harmful and leads to broken files. // #US373
+            var item = Elements[key]!; // We need references here. GetValue is harmful and leads to broken files. // #US373 ??????????????
             key.WriteObject(writer);
-            //if (writer.Layout == PdfWriterLayout.Verbose)
-            //    writer.WriteSpace();
             item.WriteObject(writer);
             if (writer.IsVerboseLayout)
                 writer.NewLine();
@@ -417,8 +416,7 @@ namespace PdfSharp.Pdf
                 bool throwOnTypeMismatch)
             {
                 Name.EnsureName(key);
-                //var value = this[key];
-                var value = GetValue(key); // #US373
+                var value = GetValue(key);
                 if (value == null)
                 {
                     result = defaultValue;
@@ -430,7 +428,6 @@ namespace PdfSharp.Pdf
                     return false;
                 }
 
-                // PdfReference.Dereference(ref value); // #US373
                 bool success = true;
                 result = value switch
                 {
@@ -487,8 +484,7 @@ namespace PdfSharp.Pdf
                 bool throwOnTypeMismatch)
             {
                 Name.EnsureName(key);
-                //var value = this[key];
-                var value = GetValue(key, VCF.NoTransform); // #US373
+                var value = GetValue(key, VCF.NoTransform);
                 if (value == null)
                 {
                     result = defaultValue;
@@ -500,7 +496,6 @@ namespace PdfSharp.Pdf
                     return false;
                 }
 
-                // PdfReference.Dereference(ref value); // #US373
                 bool success = true;
                 result = value switch
                 {
@@ -598,7 +593,6 @@ namespace PdfSharp.Pdf
                         SetValueInternal(key, new PdfInteger(unchecked((int)defaultValue)));
                         return true;
                     }
-
                     return false;
                 }
 
@@ -1020,19 +1014,11 @@ namespace PdfSharp.Pdf
                 };
                 return success;
 
-                //PdfRectangle FromRectangle(PdfRectangle rc)  // DELETE
-                //{
-                //    // PdfRectangle objects should be replaced by PdfArray.
-                //    throw new InvalidOperationException("Should not come here anymore");
-                //}
-
                 PdfRectangle? FromArray(PdfArray array)
                 {
                     if (array.Elements.Count == 4)
                     {
-                        var rectangle = new PdfRectangle(array.Elements.GetReal(0), array.Elements.GetReal(1),
-                            array.Elements.GetReal(2), array.Elements.GetReal(3));
-
+                        var rectangle = new PdfRectangle(array);
                         return rectangle;
                     }
                     return Fail("A PdfRectangle expects a PdfArray with 4 real values.");
@@ -1068,8 +1054,7 @@ namespace PdfSharp.Pdf
             /// If the value is not convertible, the function throws an InvalidCastException.
             public XMatrix GetMatrix(string key, bool create = false, XMatrix? defaultMatrix = null)
             {
-                //var item = this[key];
-                var item = GetValue(key); // #US373
+                var item = GetValue(key);
                 if (item == null)
                 {
                     if (create)
@@ -1247,10 +1232,6 @@ namespace PdfSharp.Pdf
                                             DynamicallyAccessedMemberTypes.NonPublicConstructors)]
                 Type? valueType = null)
             {
-#if PDFSHARP_DEBUG_
-                if (ShouldBreak5)
-                    Debugger.Break();
-#endif
                 Name.EnsureName(key);
                 if (valueType != null)
                     EnsureValueType<PdfItem>(valueType);
@@ -1680,7 +1661,12 @@ namespace PdfSharp.Pdf
                 if (item == null)
                 {
                     if (create)
-                        SetValueInternal(key, new PdfName(defaultValue.ToString()!));
+                    {
+                        if (defaultValue == null!)
+                            throw new ArgumentNullException(nameof(defaultValue));
+                        SetValueInternal(key, new PdfName(defaultValue.ToString()
+                                                          ?? throw new InvalidOperationException("ToString returns null.")));
+                    }
 
                     // ReSharper disable once PossibleInvalidCastException because Enum objects can always be cast to int.
                     return (int)defaultValue;
@@ -1752,11 +1738,7 @@ namespace PdfSharp.Pdf
                     _ = typeof(int);
                 }
 #endif
-#if DEBUG_
-                if (typeof(PdfNameDictionary) == valueType)
-                    _ = typeof(int);
-#endif
-                // Name.EnsureName(key) must be done by caller.
+                // Note that Name.EnsureName(key) must be done by caller.
 
                 bool valueIsAlreadyOfSuitableType = false;
                 if (!_elements.TryGetValue(key, out var value))
@@ -2084,7 +2066,7 @@ namespace PdfSharp.Pdf
                                              type == typeof(PdfReal))
                                     {
                                         value = new PdfReal(integer.Value);
-                                        SetValueInternal(key, value);
+                                        SetValueInternal(key, value);  // TODO OK???
                                     }
                                     // #US373 end
                                     else
@@ -2279,7 +2261,6 @@ namespace PdfSharp.Pdf
             /// </summary>
             public PdfItem? this[string key]
             {
-                // #US373 [Obsolete("Make sure references are handled correctly.")]
                 get
                 {
                     Name.EnsureName(key);
@@ -2302,7 +2283,6 @@ namespace PdfSharp.Pdf
             /// </summary>
             public PdfItem? this[Name name]
             {
-                // #US373 [Obsolete("Make sure references are handled correctly.")]
                 get => this[name.Value];
                 set => this[name.Value] = value;
             }
@@ -2312,7 +2292,6 @@ namespace PdfSharp.Pdf
             /// </summary>
             public PdfItem? this[PdfName key]
             {
-                // #US373 [Obsolete("Make sure references are handled correctly.")]
                 get => this[key.Value];
                 set => this[key.Value] = value;
             }
@@ -2641,7 +2620,6 @@ namespace PdfSharp.Pdf
                     if (_value != null)
                     {
                         var filter = _ownerDictionary.Elements.GetValue(Keys.Filter);
-                        //var filter = _ownerDictionary.Elements[Keys.Filter]; #US373
                         if (filter != null)
                         {
                             var decodeParms = _ownerDictionary.Elements.GetValue(Keys.DecodeParms);
@@ -2706,7 +2684,6 @@ namespace PdfSharp.Pdf
                 if (_value != null)
                 {
                     var filter = _ownerDictionary.Elements.GetValue(Keys.Filter);
-                    // var filter = _ownerDictionary.Elements[Keys.Filter]; #US373
                     if (filter == null)
                         return false;
 
@@ -2750,7 +2727,7 @@ namespace PdfSharp.Pdf
                 if (_value != null)
                 {
                     // TODO #US373: Check documentation. Returns false if Filter is set, but stream is not.
-                    return _ownerDictionary.Elements.HasValue(Keys.Filter); // #US373
+                    return _ownerDictionary.Elements.HasValue(Keys.Filter);
                 }
                 return false;
             }
@@ -2758,13 +2735,15 @@ namespace PdfSharp.Pdf
             /// <summary>
             /// Compresses the stream with the FlateDecode filter.
             /// If a filter is already defined, the function has no effect.
+            /// Only streams larger than PdfDocumentOptions.StreamLengthCompressionThreshold will be compressed.
             /// </summary>
             public void Zip()
             {
                 if (_value == null)
                     return;
 
-                if (!_ownerDictionary.Elements.ContainsKey(Keys.Filter))
+                if (!_ownerDictionary.Elements.ContainsKey(Keys.Filter) &&
+                    PdfDocumentOptions.CompressibleStream(_value.Length))
                 {
                     _value = Filtering.FlateDecode.Encode(_value, _ownerDictionary.Document.Options.FlateEncodeMode);
                     _ownerDictionary.Elements.SetName(Keys.Filter, "/FlateDecode");
@@ -2877,7 +2856,7 @@ namespace PdfSharp.Pdf
         /// Implements a comparer that is used to sort the keys of a dictionary.
         /// It puts /Type and /Subtype at the top.
         /// </summary>
-        class KeyComparer : IComparer<PdfName>
+        protected internal class KeyComparer : IComparer<PdfName>
         {
             public int Compare(PdfName? l, PdfName? r)
             {
@@ -2903,7 +2882,7 @@ namespace PdfSharp.Pdf
             }
         }
 
-        static KeyComparer Comparer => _keyComparer ??= new();
+        protected internal static KeyComparer Comparer => _keyComparer ??= new();
 
         static KeyComparer? _keyComparer;
 

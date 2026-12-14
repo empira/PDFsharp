@@ -26,7 +26,7 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        public new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
             // Reference 2.0: Table 181 — Additional entries specific to a polygon or polyline annotation / Page 491
 
@@ -91,7 +91,7 @@ namespace PdfSharp.Pdf.Annotations
             /// PolygonDimension (PDF 1.7) The polygon annotation is intended to function as a dimension.
             /// </summary>
             [KeyInfo(KeyType.Name | KeyType.Optional)]
-            public const string IT = "/IT";
+            public new const string IT = "/IT";
 
             /// <summary>
             /// (Optional; PDF 1.7) A measure dictionary (see "Table 266 — Entries in a measure dictionary")

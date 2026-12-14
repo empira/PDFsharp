@@ -30,7 +30,7 @@ namespace PdfSharp.Internal
     // exists before the project is compiled. I assume regular files are collected in a snapshot
     // taken when the parallel build process starts.
     // But we will not try this, because SemVersion.props nevertheless does not exist when
-    // build begins. Therefore, we must compile PdfSharp.Gitversion.proj at least once before
+    // build begins. Therefore, we must compile PdfSharp.BuildConfig.proj at least once before
     // we build the solution to get correct version information.
     // But because of conditions in the build process the build will not fail even after a
     // git clone command after that the two generated files do not yet exist.

@@ -90,24 +90,24 @@ namespace PdfSharp.Charting.Renderers
             if (lri.BorderPen != null!)
                 paddingFactor = 2;
             XRect legendRect = lri.Rect;
-            legendRect.X += (float_)(LegendRenderer.LeftPadding * paddingFactor);
-            legendRect.Y += (float_)(LegendRenderer.TopPadding * paddingFactor);
+            legendRect.X += (float)(LegendRenderer.LeftPadding * paddingFactor);
+            legendRect.Y += (float)(LegendRenderer.TopPadding * paddingFactor);
             if (cri.LegendRendererInfo != null)
             {
                 foreach (var leri in cri.LegendRendererInfo.Entries)
                 {
                     XRect entryRect = legendRect;
-                    entryRect.Width = (float_)leri.Width;
-                    entryRect.Height = (float_)leri.Height;
+                    entryRect.Width = (float)leri.Width;
+                    entryRect.Height = (float)leri.Height;
 
                     leri.Rect = entryRect;
                     parms.RendererInfo = leri;
                     ler.Draw();
 
                     if (verticalLegend)
-                        legendRect.Y += (float_)(entryRect.Height + LegendRenderer.EntrySpacing);
+                        legendRect.Y += (float)(entryRect.Height + LegendRenderer.EntrySpacing);
                     else
-                        legendRect.X += (float_)(entryRect.Width + LegendRenderer.EntrySpacing);
+                        legendRect.X += (float)(entryRect.Width + LegendRenderer.EntrySpacing);
                 }
             }
 
@@ -115,10 +115,10 @@ namespace PdfSharp.Charting.Renderers
             if (lri.BorderPen != null)
             {
                 XRect borderRect = lri.Rect;
-                borderRect.X += (float_)LegendRenderer.LeftPadding;
-                borderRect.Y += (float_)LegendRenderer.TopPadding;
-                borderRect.Width -= (float_)(LegendRenderer.LeftPadding + LegendRenderer.RightPadding);
-                borderRect.Height -= (float_)(LegendRenderer.TopPadding + LegendRenderer.BottomPadding);
+                borderRect.X += (float)LegendRenderer.LeftPadding;
+                borderRect.Y += (float)LegendRenderer.TopPadding;
+                borderRect.Width -= (float)(LegendRenderer.LeftPadding + LegendRenderer.RightPadding);
+                borderRect.Height -= (float)(LegendRenderer.TopPadding + LegendRenderer.BottomPadding);
                 gfx.DrawRectangle(lri.BorderPen, borderRect);
             }
         }

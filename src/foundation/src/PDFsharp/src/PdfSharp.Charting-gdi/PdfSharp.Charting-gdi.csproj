@@ -105,6 +105,8 @@
     <Compile Include="..\PdfSharp.Charting\Charting\XValue.cs" Link="Charting\XValue.cs" />
     <Compile Include="..\PdfSharp.Charting\Charting\XValues.cs" Link="Charting\XValues.cs" />
     <Compile Include="..\PdfSharp.Charting\Properties\GlobalDeclarations.cs" Link="Properties\GlobalDeclarations.cs" />
+    <Compile Include="..\..\..\MigraDoc\src\MigraDoc.Rendering\Properties\GraphicsDeclarations.cs" Link="Properties\GraphicsDeclarations.cs" />
+    <Compile Include="..\PdfSharp.Charting\Properties\NoPsgExtensions.cs" Link="Properties\NoPsgExtensions.cs" />
   </ItemGroup>
 
   <ItemGroup>

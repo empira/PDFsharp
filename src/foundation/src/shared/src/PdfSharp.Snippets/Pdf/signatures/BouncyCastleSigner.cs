@@ -4,12 +4,15 @@
 #if WPF
 using System.IO;
 #endif
-using System.Security.Cryptography.X509Certificates;
-using System.Security.Cryptography;
+using Org.BouncyCastle.Asn1;
+using Org.BouncyCastle.Asn1.Cms;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.Security;
 using Org.BouncyCastle.Utilities.Collections;
 using PdfSharp.Pdf.Signatures;
+//using System.Reflection.Metadata;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace PdfSharp.Snippets.Pdf
 {

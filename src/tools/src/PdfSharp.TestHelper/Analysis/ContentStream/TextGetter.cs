@@ -266,9 +266,9 @@ namespace PdfSharp.TestHelper.Analysis.ContentStream
                 text = args2.Text;
 
                 var codePoints = font.IsSymbolFont
-                    ? UnicodeHelper.SymbolCodePointsFromString(text, font.OpenTypeDescriptor)
+                    ? UnicodeHelper.SymbolCodePointsFromString(text, font.OtFontDescriptor)
                     : UnicodeHelper.Utf32FromString(text /*, font.AnsiEncoding*/);
-                var otDescriptor = font.OpenTypeDescriptor;
+                var otDescriptor = font.OtFontDescriptor;
                 var codePointsWithGlyphIndices = otDescriptor.GlyphIndicesFromCodePoints(codePoints);
 
                 // Invoke RenderEvent.

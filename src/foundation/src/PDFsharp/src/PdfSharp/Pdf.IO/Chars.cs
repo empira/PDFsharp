@@ -58,7 +58,7 @@ namespace PdfSharp.Pdf.IO
         /// <summary>
         /// The non-breakable space character (aka no-break space or non-breaking space).
         /// </summary>
-        public const char NonBreakableSpace = (char)160;  // char(160)
+        public const char NonBreakableSpace = (char)160;
 
         // The following names come from "PDF Reference Third Edition"
         // Appendix D.1, Latin Character Set and Encoding

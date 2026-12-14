@@ -2,14 +2,11 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Drawing;
-#if PSGFX
-using PdfSharp.Graphics.Media.MatrixExtensions;
-#endif
 
 namespace PdfSharp.Charting.Renderers
 {
     /// <summary>
-    /// Represents a plot area renderer of clustered bars, i. e. all bars are drawn side by side.
+    /// Represents a plot area renderer of clustered bars, i.e. all bars are drawn side by side.
     /// </summary>
     class BarClusteredPlotAreaRenderer : BarPlotAreaRenderer
     {
@@ -65,20 +62,20 @@ namespace PdfSharp.Charting.Renderers
                         double x1 = x - dx - columnWidth;
                         double y1 = column.Point.Value;
 
-                        // Draw from zero base line, if it exists.
+                        // Draw from zero baseline, if it exists.
                         if (y0 < 0 && yMax >= 0)
                             y0 = 0;
 
-                        // y0 should always be lower than y1, i. e. draw bar from bottom to top.
+                        // y0 should always be lower than y1, i.e. draw bar from bottom to top.
                         if (y1 < 0 && y1 < y0)
                         {
                             (y0, y1) = (y1, y0);
                         }
 
-                        points[0].X =(float_)y0; // upper left
-                        points[0].Y =(float_)x0;
-                        points[1].X =(float_)y1; // lower right
-                        points[1].Y =(float_)x1;
+                        points[0].X =(float)y0; // upper left
+                        points[0].Y =(float)x0;
+                        points[1].X =(float)y1; // lower right
+                        points[1].Y =(float)x1;
 
                         cri.PlotAreaRendererInfo.Matrix.TransformPoints(points);
 

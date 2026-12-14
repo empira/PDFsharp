@@ -25,7 +25,7 @@ namespace PdfSharp.Tests.Pdf
             {
                 StreamLength = -42 // Illegal value.
             };
-            dict.Stream = new PdfDictionary.PdfStream("Hello, World!"u8.ToArray(), dict);
+            dict.Stream = new("Hello, World!"u8.ToArray(), dict);
 
             document.Internals.AddObject(dict);
             document.Catalog.Elements.Add("/SomeRawDict", dict.RequiredReference);
@@ -45,10 +45,10 @@ namespace PdfSharp.Tests.Pdf
         [Theory]
         [InlineData(20, 10, Chars.LF, false)]
         [InlineData(20, 10, 'x', false)]
-        [InlineData(6000, 10, Chars.LF, true)] // Should work, but does not yet work with 6.2.0 Preview 2.
-        [InlineData(6000, 10, 'X', true)] // Should work, but does not yet work with 6.2.0 Preview 2.
+        [InlineData(6000, 10, Chars.LF, false)]
+        [InlineData(6000, 10, 'X', false)]
         [InlineData(0, 5555, Chars.NUL, false)]
-        [InlineData(5555, 0, Chars.SP, true)] // Should work, but does not yet work with 6.2.0 Preview 2.
+        [InlineData(5555, 0, Chars.SP, false)]
         public void Create_and_read_a_raw_stream(int size, int reportedLength, char content, bool shouldFail)
         {
 #pragma warning disable CS0162 // Unreachable code detected
@@ -121,6 +121,12 @@ namespace PdfSharp.Tests.Pdf
                     openedDocument = PdfReader.Open(memoryStream);
                 }
                 openedDocument.PageCount.Should().Be(1);
+
+                // The reported length was wrong, so the stream had to be measured up to 'endstream'.
+                // Opening the file alone would not show whether the whole content was found.
+                var streamDict = openedDocument.Catalog.Elements.GetDictionary("/SomeRawDict");
+                streamDict.Should().NotBeNull();
+                (streamDict!.Stream?.Value.Length ?? 0).Should().Be(size);
             }
 #pragma warning restore CS0162 // Unreachable code detected
         }
@@ -137,7 +143,7 @@ namespace PdfSharp.Tests.Pdf
         [InlineData(100, 1, 'x', false)]
         [InlineData(100, 512, 'x', false)]
         [InlineData(100, -1, Chars.NumberSign, false)] // -1 means use correct length.
-        [InlineData(100, 1, Chars.NumberSign, true)] // Should work, but does not yet work with 6.2.0 Preview 2.
+        [InlineData(100, 1, Chars.NumberSign, false)]
         [InlineData(100, 512, Chars.NumberSign, false)]
         public void Create_and_read_a_flate_decoded_raw_stream(int size, int reportedLength, char content, bool shouldFail)
         {
@@ -201,7 +207,6 @@ namespace PdfSharp.Tests.Pdf
                     var openDocument = () => PdfReader.Open(memoryStream);
                     openDocument.Should().Throw<ObjectNotAvailableException>();
                 }
-
             }
             else
             {
@@ -217,6 +222,12 @@ namespace PdfSharp.Tests.Pdf
                     openedDocument = PdfReader.Open(memoryStream);
                 }
                 openedDocument.PageCount.Should().Be(1);
+
+                // Same as above, but the decoded content is what has to be complete: a stream cut
+                // short by a wrong length would not inflate to its original size.
+                var streamDict = openedDocument.Catalog.Elements.GetDictionary("/SomeRawDict");
+                streamDict.Should().NotBeNull();
+                (streamDict!.Stream?.UnfilteredValue.Length ?? 0).Should().Be(size);
             }
 #pragma warning restore CS0162 // Unreachable code detected
         }

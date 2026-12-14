@@ -20,7 +20,7 @@ namespace PdfSharp.Internal
 
         public static PsGlobals Global => _global;
 
-        internal static void RecreatePsGlobals()
+        public static void RecreatePsGlobals()
         {
             _global = new();
         }
@@ -54,10 +54,10 @@ namespace PdfSharp.Internal
 
             internal PsFontStorage()
             {
-                FontSourceCache = new(this);
-                GlyphTypefaceCache = new(this);
-                FontDescriptorCache = new(this);
-                FontFamilyCache = new(this);
+                PsFontResolverInfoCache = new(this);
+                PSFontSourceCache = new(this);
+                PSGlyphTypefaceCache = new(this);
+                PSFontFamilyCache = new(this);
 
                 _globalFontStorageVersionCount++;
             }
@@ -71,10 +71,15 @@ namespace PdfSharp.Internal
                 }
             }
 
-            public readonly PsFontSourceCache FontSourceCache;
-            public readonly PsGlyphTypefaceCache GlyphTypefaceCache;
-            public readonly PsFontDescriptorCache FontDescriptorCache;
-            public readonly PsFontFamilyCache FontFamilyCache;
+            // ReSharper disable InconsistentNaming
+            public readonly PsFontResolverInfoCache PsFontResolverInfoCache;
+
+            public readonly PsFontSourceCache PSFontSourceCache;
+
+            public readonly PsGlyphTypefaceCache PSGlyphTypefaceCache;
+
+            public readonly PsFontFamilyCache PSFontFamilyCache;
+            // ReSharper restore InconsistentNaming
 
             /// <summary>
             /// Gets the version of this instance.

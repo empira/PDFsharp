@@ -90,7 +90,7 @@ namespace PdfSharp.Pdf.Actions
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal new class Keys : PdfAction.Keys
+        public new class Keys : PdfAction.Keys
         {
             ///// <summary>
             ///// (Required) The type of action that this dictionary describes;

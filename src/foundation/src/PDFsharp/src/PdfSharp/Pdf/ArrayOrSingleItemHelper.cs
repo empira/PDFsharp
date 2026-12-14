@@ -8,7 +8,7 @@ namespace PdfSharp.Pdf
     /// <summary>
     /// Provides methods to handle keys that may contain a PdfArray or a single PdfItem.
     /// </summary>
-    public class ArrayOrSingleItemHelper  // #US373 StL: review
+    public class ArrayOrSingleItemHelper
     {
         /// <summary>
         /// Initializes ArrayOrSingleItemHelper with PdfDictionary.DictionaryElements to work with.
@@ -28,7 +28,6 @@ namespace PdfSharp.Pdf
         /// <param name="prepend">True, if value shall be prepended instead of appended.</param>
         public void Add(string key, PdfItem value, bool prepend = false)
         {
-            // #US373
             if (value is PdfReference reference)
             {
                 if (reference.Value != null!)
@@ -38,8 +37,7 @@ namespace PdfSharp.Pdf
                 }
             }
 
-            //var oldValue = _elements[key]; // #US373: Should we expect references here?
-            var oldValue = _elements.GetValue(key); // #US373
+            var oldValue = _elements.GetValue(key);
             // oldValue can be null, a PDF item, or an array.
             var array = oldValue as PdfArray;
 
@@ -146,8 +144,7 @@ namespace PdfSharp.Pdf
 
         bool Remove(string key, Func<PdfItem, bool> predicate)
         {
-            //var obj = _elements[key]; // #US373: Should we expect references here?
-            var obj = _elements.GetValue(key); // #US373
+            var obj = _elements.GetValue(key);
 
             if (obj is null)
                 return false;

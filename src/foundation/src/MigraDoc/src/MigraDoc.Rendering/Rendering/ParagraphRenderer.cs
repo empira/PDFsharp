@@ -2677,11 +2677,7 @@ namespace MigraDoc.Rendering
         {
             XUnitPt yPosition = CurrentBaselinePosition;
             yPosition += 0.33 * _currentVerticalInfo.Descent;
-#if PSGFX
-            _gfx.DrawLine(pen, new(_underlineStartPos, yPosition), new(xPosition, yPosition));
-#else
             _gfx.DrawLine(pen, _underlineStartPos, yPosition, xPosition, yPosition);
-#endif
         }
 
         XPen? _currentUnderlinePen;
@@ -2744,16 +2740,16 @@ namespace MigraDoc.Rendering
             XPen pen = new XPen(XColor.FromArgb(font.Color.Argb), font.Size / 16);
 #else
             Debug.Assert(_paragraph.Document != null, "_paragraph.Document != null");
-#if PSGFX
+#if PSG_
             var xxx = ColorHelper.ToXColor(font.Color, _paragraph.Document.UseCmykColor);
-            var pen = new XPen(new XSolidBrush(xxx), (float_)font.Size.Point / 16);
+            var pen = new XPen(new XSolidBrush(xxx), (float)font.Size.Point / 16);
 #else
-            var pen = new XPen(ColorHelper.ToXColor(font.Color, _paragraph.Document.UseCmykColor), font.Size.Point / 16);
+            var pen = new XPen(ColorHelper.ToXColor(font.Color, _paragraph.Document.UseCmykColor), (float)font.Size.Point / 16);
 #endif
 #endif
             pen.DashStyle = font.Underline switch
             {
-#if PSGFX
+#if PSG  // TODO using
                 Underline.DotDash => XDashStyles.DashDot,
                 Underline.DotDotDash => XDashStyles.DashDotDot,
                 Underline.Dash => XDashStyles.Dash,

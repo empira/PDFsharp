@@ -9,6 +9,21 @@
     * ~~DefaultFontResolver~~
     * FailsafeFontResolver
 
+✔ means finialized
+
+## Notes
+
+We have 4 categoiers of classes.
+
+Classes with the prefix **OpenType** like **OpenTypeFontDescriptor** belong to the PDFsharp internal OpenType font handling library.
+These classes are considerted not to be used by application developers.
+
+Classes with the prefix **Pdf** like **PdfFontDescriptor** belong to the PDF specific dictionaries used in a PDF document.
+
+Classes with the prefix **X** like **XFont** belong to the XGraphics specific classes used to draw on a PDF page.
+
+Classes with no previx like **FontFace** belong to the new PDFsharp Graphics library, a modern, powerful, and portable replacement
+for XGraphis. (This is not (yet) part of the Open Source version of PDFsharp).
 
 ## Terms
 
@@ -44,6 +59,7 @@ Typeface and font or font face are often used similarly. In general, a typeface 
 the visual appearance while a font is a physical representaion of a typeface. A typeface is what a font designer
 cerates in his mind. A font is what was created from the typeface to actually print text. Ancient fonts were made
 of wood or lead (plumbum), while todays computer fonts are mostly OpenType fonts with e.g. TrueType outlines.
+
 The following example may clarify the difference absed on **Arial**.
 
 *A lot of font designers consider **Arial** a poor typeface, because it is (or at least looks like as) just an unambitious copy of **Helvetica**.
@@ -106,24 +122,21 @@ The class **XTypeface** represents a combination of **XFontFamily**, **XFontWeig
 It is used to describe a particular typeface of a font family.
 The concept was taken from WPF.
 
-
 ### XGlyphTypeface
 The class **XGlyphTypeface** specifies a physical font face that corresponds to a font file on the disk or in memory.
 While a **XFont** or a **XTypeface** specifiy what you want to get from the font resolver, a **XGlypeTypeface** identifies
 what you actually get. For instance, when you specify you want to get an italic typeface of a particular font family, you may
 actually get a font face of a non-italic physical font, but the **XGlyphTypeface** specifies that the italic style is simulated
-by skewing characters from the font face by 20�.
+by skewing characters from the font face by 20°.
 The concept was taken from WPF.
-
 
 ### XFontSource
 The class **XFontSource** represents the bytes of font file in memory. The concept comes from Silverlight.
 PDFsharp only supports TrueType font files. TrueType font collections and OpenType files with TrueType Outlines may be on the todo list.
 
-
 ### XStyleSimulations
 The class **XStyleSimulation** describes the simulation style of a font.
-Bold, Italic, or both can be simulated for a font that doesn�t have these faces physically.
+Bold, Italic, or both can be simulated for a font that doesn’t have these faces physically.
 The concept was taken from WPF.
 PDFsharp only simules the italic face by sloping the font 20 degrees to the right.
 
@@ -193,55 +206,14 @@ of a font face request.
 Font related classes that are used by PDFsharp to handle font files has no specific prefix.
 They are internal
 
-### FontDescriptor
-The class **FontDescriptor** is the base class for font face specific font descriptors.
-The only derived class in PDFsharp is **OpenTypeDescriptor**
-### FontFamilyInternal
-The class **FontFamilyInternal** is the cached implementation class of **XFontFamily**
-### OpenTypeDescriptor : FontDescriptor
-The class **OpenTypeDescriptor** holds information about a font face and has a one to one
-relationship to **OpenTypeFontFace**.
-The **OpenTypeDescriptor** is shared between PDF documents.
-### CMapInfo
-The class **CMapInfo** holds information about the used characters of a font face in a
-particular PDF document. When drawing text with a particualr **XFont** using an **XGraphics** instance
-all used code points are collected in an **CMapInfo** within the **PdfFontDescriptor** for the
-underlying font face that belongs to this document.
-This information is used by the **PdfFontDescriptor** to compile a appropriate font subset
-out of the original font face when the PDF file is created.
-### OpenTypeFontFace
-The class **OpenTypeFontFace** represents a font face in memory.
-It holds a decompiled representation of all the OpenType font tables used by PDFsharp.
-PDFsharp supports only OpenType fonts with PostScirpt or TrueType outline.
-You can think of an **OpenTypeFontFace** object as the internal representation of an **XFontSource** object.
-An **OpenTypeFontFace** may belong to more that one **XGlyphTypeface** because **XGlyphTypeface** takes
-style simulation into account.
-### OpenTypeFontTable
-The class **OpenTypeFontTable** is the base class of currently 22 derived classes that represent the
-decompiled content of the OpenType font tables PDFsharp uses from a font face.
+
 ### FontResolverInfo
 ### PlatformFontResolverInfo : FontResolverInfo
 
-## Font caches and keys
+### OpenTypeFontFamily
 
-### FontFactory
-The class **FontFactory** maps the request for a typeface to a physical font face in memory.
+### OpenTypeGlyphTypeface
 
-### OpenTypeFontFaceCache
-The class **OpenTypeFontFaceCache** caches **OpenTypeFontFace**
-### PdfFontTable
-The class **PdfFontTable** maps **XFont** objects to **PdfFont** objects.
-Key: {facename}{ () | (b)old | (i)talic | (bi)bolditalic }/{ (A)NSI | (U)nicode }
-### FontDescriptorCache
-The class **FontDescriptorCache** caches **OpenTypeFontdescriptor**.
-Key format: {name}/{ () | (b)old | (i)talic | (bi)bolditalic }
-Example:    arial/b
-### FontFamilyCache
-The class **FontFamilyCache** caches **FontFamilyInternal**.
-### GlyphTypefaceCache
-The class **GlyphTypefaceCache** caches **XGlyphTypeface**.
-Key format: {family-name}/{(N)ormal | (O)blique | (I)talic}/{weight}/{stretch}|{(B)old|not (b)old}/{(I)talic|not (i)talic}:tk  
-Example:     arial/I/400/500|B/i:tk  
 
 ## Development
 ### FontsDevHelper

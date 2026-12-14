@@ -2,6 +2,7 @@
 // See the LICENSE file in the solution root for more information.
 
 using Microsoft.Extensions.Logging;
+using PdfSharp.Drawing.Internals;
 using PdfSharp.Internal;
 using PdfSharp.Internal.Threading;
 using PdfSharp.Internal.Imaging;
@@ -19,9 +20,6 @@ using System.Drawing.Imaging;
 #if WPF
 using System.Text;
 using System.Windows.Media.Imaging;
-#endif
-#if WUI
-using Windows.UI.Xaml.Media.Imaging;
 #endif
 
 namespace PdfSharp.Drawing
@@ -44,7 +42,7 @@ namespace PdfSharp.Drawing
         //
         // XImage                       <-- ImageSource
         //   XForm
-        //   PdfForm
+        //     PdfForm
         //   XBitmapSource              <-- BitmapSource
         //     XBitmapImage             <-- BitmapImage
 
@@ -137,26 +135,12 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WUI
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XImage"/> class from a WUI image.
-        /// </summary>
-        XImage(BitmapSource image)
-        {
-            _wrtImage = image;
-            Initialize();
-        }
-#endif
-
         // Useful stuff here: http://stackoverflow.com/questions/350027/setting-wpf-image-source-in-code
         XImage(string path)
         {
-#if !WUI
             path = Path.GetFullPath(path);
             if (!File.Exists(path))
                 throw new FileNotFoundException(PsMsgs.FileNotFound(path));
-            //throw new FileNotFoundException(PsMgs.FileNotFound(path), path);
-#endif
             _path = path;
 
             // Use ImageImporter for supported formats.
@@ -258,16 +242,6 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WUI
-        /// <summary>
-        /// Conversion from BitmapSource to XImage.
-        /// </summary>
-        public static XImage FromBitmapSource(BitmapSource image)
-        {
-            return new XImage(image);
-        }
-#endif
-
 #if GDI || WPF
         /// <summary>
         /// Creates an image from the specified file.
@@ -334,11 +308,11 @@ namespace PdfSharp.Drawing
             if (PdfReader.TestPdfFile(path) > 0)
                 return new XPdfForm(path);
 
-            PdfSharp.Internal.Imaging.ImportedImage ii;
+            ImportedImage ii;
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 // We can use FromStream, now that we have a stream.
-                var success = ToBeNamed.TryImportImage(stream, out ii!);
+                var success = ImageImporter.TryImportImage(stream, out ii!);
                 if (!success)
                     throw new InvalidOperationException("Unsupported image format.");
             }
@@ -364,7 +338,7 @@ namespace PdfSharp.Drawing
             if (PdfReader.TestPdfFile(stream) > 0)
                 return new XPdfForm(stream);
 
-            var success = ToBeNamed.TryImportImage(stream, out var ii);
+            var success = ImageImporter.TryImportImage(stream, out var ii);
             if (!success)
                 throw new InvalidOperationException("Unsupported image format.");
 
@@ -386,7 +360,7 @@ namespace PdfSharp.Drawing
                 throw new InvalidOperationException("Use this function only for streams that do not support Seek.");
 
             var worker = new StreamReaderWorker(stream);
-            var success = ToBeNamed.TryImportImage(worker.Data, out var i);
+            var success = ImageImporter.TryImportImage(worker.Data, out var i);
             if (!success)
                 throw new InvalidOperationException("Unsupported image format.");
 
@@ -411,7 +385,7 @@ namespace PdfSharp.Drawing
             // TODO_OLD: Check PDF file.
 
             var reader = new StreamReaderWorker(path);
-            var success = ToBeNamed.TryImportImage(reader.Data, out var img);
+            var success = ImageImporter.TryImportImage(reader.Data, out var img);
             if (!success)
                 throw new InvalidOperationException("Unsupported image format."); ;
 
@@ -436,7 +410,7 @@ namespace PdfSharp.Drawing
             if (stream == null)
                 throw new ArgumentNullException(nameof(stream));
 
-            var success = ToBeNamed.TryImportImage(stream, out var img);
+            var success = ImageImporter.TryImportImage(stream, out var img);
             if (!success)
                 throw new InvalidOperationException("Unsupported image format.");
 
@@ -475,11 +449,7 @@ namespace PdfSharp.Drawing
 
             if (PdfReader.TestPdfFile(path) > 0)
                 return true;
-#if !WUI
             return File.Exists(path);
-#else
-            return false;
-#endif
         }
 
         internal XImageState XImageState { get; set; }
@@ -852,7 +822,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -866,14 +836,11 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiWidth == wpfWidth);
                 return wpfWidth;
 #endif
-                //#if GDI && !WPF
+                //#if GDI
                 //                return _gdiImage.Width;
                 //#endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.PixelWidth;
-#endif
-#if WUI
-                return 100;
 #endif
             }
         }
@@ -893,7 +860,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -907,14 +874,11 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiHeight == wpfHeight);
                 return wpfHeight;
 #endif
-                //#if GDI && !WPF
+                //#if GDI
                 //                return _gdiImage.Height;
                 //#endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.PixelHeight;
-#endif
-#if WUI
-                return _wrtImage.PixelHeight;
 #endif
             }
         }
@@ -949,7 +913,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -964,14 +928,9 @@ namespace PdfSharp.Drawing
                 Debug.Assert(DoubleUtil.AreRoughlyEqual(gdiWidth, wpfWidth, 5));
                 return wpfWidth;
 #endif
-#if WPF && !GDI
+#if WPF
                 Debug.Assert(Math.Abs(_wpfImage.PixelWidth * 72 / _wpfImage.DpiX - _wpfImage.Width * (72.0 / 96.0)) < 0.001);
                 return _wpfImage.Width * (72.0 / 96.0);
-#endif
-#if WUI
-                //var wb = new WriteableBitmap();
-                //GetImagePropertiesAsync
-                return 100;
 #endif
             }
         }
@@ -992,7 +951,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -1006,12 +965,9 @@ namespace PdfSharp.Drawing
                 Debug.Assert(DoubleUtil.AreRoughlyEqual(gdiHeight, wpfHeight, 5));
                 return wpfHeight;
 #endif
-#if WPF && !GDI
+#if WPF
                 Debug.Assert(Math.Abs(_wpfImage.PixelHeight * 72 / _wpfImage.DpiY - _wpfImage.Height * (72.0 / 96.0)) < 0.001);
                 return _wpfImage.Height * (72.0 / 96.0);
-#endif
-#if WUI
-                return _wrtImage.PixelHeight; //_gdi Image.Width * 72 / _gdiImage.HorizontalResolution;
 #endif
             }
         }
@@ -1030,7 +986,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -1044,11 +1000,8 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiWidth == wpfWidth);
                 return wpfWidth;
 #endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.PixelWidth;
-#endif
-#if WUI
-                return _wrtImage.PixelWidth;
 #endif
             }
         }
@@ -1067,7 +1020,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -1081,14 +1034,11 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiHeight == wpfHeight);
                 return wpfHeight;
 #endif
-                //#if GDI && !WPF
+                //#if GDI
                 //                return _gdiImage.Height;
                 //#endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.PixelHeight;
-#endif
-#if WUI
-                return _wrtImage.PixelHeight;
 #endif
             }
         }
@@ -1114,7 +1064,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 96;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -1128,14 +1078,11 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiResolution == wpfResolution);
                 return wpfResolution;
 #endif
-                //#if GDI && !WPF
+                //#if GDI
                 //                return _gdiImage.HorizontalResolution;
                 //#endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.DpiX; //.PixelWidth * 96.0 / _wpfImage.Width;
-#endif
-#if WUI
-                return 96;
 #endif
             }
         }
@@ -1156,7 +1103,7 @@ namespace PdfSharp.Drawing
 #if CORE
                 return 96;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -1170,11 +1117,8 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiResolution == wpfResolution);
                 return wpfResolution;
 #endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.DpiY; //.PixelHeight * 96.0 / _wpfImage.Height;
-#endif
-#if WUI
-                return 96;
 #endif
             }
         }
@@ -1204,7 +1148,7 @@ namespace PdfSharp.Drawing
             {
                 using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
-                    var success = ToBeNamed.TryImportImage(stream, out image!);
+                    var success = ImageImporter.TryImportImage(stream, out image!);
                     if (!success)
                         return false;
                 }
@@ -1223,7 +1167,7 @@ namespace PdfSharp.Drawing
             [MaybeNullWhen(false)] out ImportedImage image)
         {
             image = null!;
-            var success = ToBeNamed.TryImportImage(stream, out image!);
+            var success = ImageImporter.TryImportImage(stream, out image!);
             if (!success)
                 return false;
 
@@ -1419,6 +1363,15 @@ namespace PdfSharp.Drawing
         }
         XGraphics? _associatedGraphics;
 
+        /// <summary>
+        /// Gets the XImageInternals object  that grants access to some internal structures
+        /// which are not part of the public interface.
+        /// </summary>
+        public XImageInternals Internals
+            => _internals ??= new XImageInternals(this);
+
+        XImageInternals? _internals;
+
 #if CORE || GDI || WPF
         internal ImportedImage? _importedImage;
 #endif
@@ -1428,9 +1381,6 @@ namespace PdfSharp.Drawing
 #endif
 #if WPF
         internal BitmapSource _wpfImage = null!;
-#endif
-#if WUI
-        internal BitmapSource _wrtImage = null!;
 #endif
 
         /// <summary>

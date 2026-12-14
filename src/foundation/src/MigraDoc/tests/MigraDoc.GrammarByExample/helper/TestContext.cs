@@ -1,12 +1,8 @@
 ﻿// MigraDoc - Creating Documents on the Fly
 // See the LICENSE file in the solution root for more information.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using GdiGrammarByExample;
+using PdfSharp.Quality;
 using PdfSharp.TestHelper;
 
 namespace MigraDoc.GrammarByExample
@@ -19,7 +15,7 @@ namespace MigraDoc.GrammarByExample
             DeploymentDirectory = Path.GetDirectoryName(assembly.GetOriginalLocation())!;
             //Console.WriteLine($"DeploymentDirectory {DeploymentDirectory})");
 
-            var folder0 = @"D:\GBE-Output\";
+            var folder0 = IOUtility.GetTempPath("unit-tests/GBE-Output/");
             Directory.CreateDirectory(DdlGbeTestBase.WslPathHack(folder0));
             var now = DateTimeOffset.Now;
             //Console.WriteLine($"Now {now})");
@@ -99,13 +95,10 @@ namespace MigraDoc.GrammarByExample
             return result;
         }
 
-        public string DeploymentDirectory
-        { get; }
+        public string DeploymentDirectory { get; }
 
-        public string TempDirectory
-        { get; }
+        public string TempDirectory { get; }
 
-        public string OutputDirectory
-        { get; }
+        public string OutputDirectory { get; }
     }
 }

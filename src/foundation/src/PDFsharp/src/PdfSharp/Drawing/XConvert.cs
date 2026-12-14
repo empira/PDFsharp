@@ -28,7 +28,6 @@ namespace PdfSharp.Drawing
         }
         static readonly LineJoin[] GdiLineJoin = [LineJoin.Miter, LineJoin.Round, LineJoin.Bevel];
 #endif
-
 #if GDI
         /// <summary>
         /// Converts XLineCap to LineCap.
@@ -39,7 +38,6 @@ namespace PdfSharp.Drawing
         }
         static readonly LineCap[] GdiLineCap = [LineCap.Flat, LineCap.Round, LineCap.Square];
 #endif
-
 #if WPF
         /// <summary>
         /// Converts XLineJoin to PenLineJoin.
@@ -50,7 +48,6 @@ namespace PdfSharp.Drawing
         }
         static readonly PenLineJoin[] WpfLineJoin = [PenLineJoin.Miter, PenLineJoin.Round, PenLineJoin.Bevel];
 #endif
-
 #if WPF
         /// <summary>
         /// Converts XLineCap to PenLineCap.

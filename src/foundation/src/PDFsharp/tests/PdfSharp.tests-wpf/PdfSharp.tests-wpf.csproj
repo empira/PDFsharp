@@ -30,6 +30,8 @@
   <ItemGroup>
     <!--<Compile Include="..\..\..\shared\src\PdfSharp.System\System\CompilerServices.cs" Link="Build\CompilerServices.cs" />-->
     <Compile Include="..\..\..\shared\src\PdfSharp.Shared\dotnet\GetSubArray.cs" Link="Properties\GetSubArray(included).cs" />
+    <Compile Include="..\PdfSharp.Tests\Filters\Ascii85Tests.cs" Link="Filters\Ascii85Tests.cs" />
+    <Compile Include="..\PdfSharp.Tests\Filters\FilteringTests.cs" Link="Filters\FilteringTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Initializer.cs" Link="Initializer.cs" />
     <Compile Include="..\PdfSharp.Tests\Pdf.Annotations\AnnotationTestBase.cs" Link="Pdf.Annotations\AnnotationTestBase.cs" />
     <Compile Include="..\PdfSharp.Tests\Properties\GlobalDeclarations.cs" Link="Properties\GlobalDeclarations.cs" />
@@ -40,9 +42,15 @@
     <Compile Include="..\PdfSharp.Tests\Core\GlobalsTests.cs" Link="Core\GlobalsTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Drawing\images\ImageTests.cs" Link="Drawing\images\ImageTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Encodings\EncodingTests.cs" Link="Encodings\EncodingTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\FailsafeFontResolverTests.cs" Link="FontResolvers\FailsafeFontResolverTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\FontRegistryResolverTests.cs" Link="FontResolvers\FontRegistryResolverTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\FontResolverTests.cs" Link="FontResolvers\FontResolverTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\FontResolverTestsBase.cs" Link="FontResolvers\FontResolverTestsBase.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\PlatformFontResolverTests.cs" Link="FontResolvers\PlatformFontResolverTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\StyleSimulationsTests.cs" Link="FontResolvers\StyleSimulationsTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\FontResolvers\UnitTestFontResolverTests.cs" Link="FontResolvers\UnitTestFontResolverTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Fonts\FontEmbeddingTests.cs" Link="Fonts\FontEmbeddingTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Fonts\FontHelperTests.cs" Link="Fonts\FontHelperTests.cs" />
-    <Compile Include="..\PdfSharp.Tests\Fonts\FontResolverTests.cs" Link="Fonts\FontResolverTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Fonts\UseWindowsFontsTests.cs" Link="Fonts\UseWindowsFontsTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Drawing\text\GlyphHelperTests.cs" Link="Drawing\text\GlyphHelperTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Drawing\text\MeasurementTests.cs" Link="Drawing\text\MeasurementTests.cs" />
@@ -54,7 +62,12 @@
     <Compile Include="..\PdfSharp.Tests\IO\LexerTests.cs" Link="IO\LexerTests.cs" />
     <Compile Include="..\PdfSharp.Tests\IO\ReaderTests.cs" Link="IO\ReaderTests.cs" />
     <Compile Include="..\PdfSharp.Tests\IO\WriterTests.cs" Link="IO\WriterTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\IO\XRefRecoveryTests.cs" Link="IO\XRefRecoveryTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Pdf\creation\CreationTests.cs" Link="PDF\creation\CreationTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\Pdf\streams\StreamTests.cs" Link="PDF\streams\StreamTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\Pdf\PdfPageInheritanceTests.cs" Link="PDF\PdfPageInheritanceTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\Pdf\PdfPageTreeRootTests.cs" Link="PDF\PdfPageTreeRootTests.cs" />
+    <Compile Include="..\PdfSharp.Tests\Pdf\PdfRectangleTests.cs" Link="PDF\PdfRectangleTests.cs" />
     <Compile Include="..\PdfSharp.Tests\Structs\XUnitTests.cs" Link="Structs\XUnitTests.cs" />
   </ItemGroup>
 
@@ -73,6 +86,5 @@
     <ProjectReference Include="..\..\src\PdfSharp-wpf\PdfSharp-wpf.csproj" />
     <ProjectReference Include="..\..\src\PdfSharp.Cryptography\PdfSharp.Cryptography.csproj" />
   </ItemGroup>
-
 
 </Project>

@@ -97,19 +97,19 @@ namespace PdfSharp.Tests.Pdf.ObjectModel
             // public const float MaxValue = (float)3.40282346638528859e+38; // .NET 6/8
 
             // 340282346638528859811704183484516925440
-            string max1 = Single.MaxValue.ToString("#");           // is "340282300000000000000000000000000000000"
-            string max2 = ((double)Single.MaxValue).ToString("#"); // is "340282346638529000000000000000000000000"
+            string max1 = Single.MaxValue.ToString("#");                  // is "340282300000000000000000000000000000000"
+            string max2 = ((double)Single.MaxValue).ToString("#");        // is "340282346638529000000000000000000000000"
             string max3 = ((float)(double)Single.MaxValue).ToString("#"); // is "340282346638529000000000000000000000000"
-            string max4 = ((float)Double.MaxValue).ToString("#"); // is "340282346638529000000000000000000000000"
+            string max4 = ((float)Double.MaxValue).ToString("#");         // is "340282346638529000000000000000000000000"
 
-            var parsed1 = Single.Parse(((double)Single.MaxValue).ToString("#"));
-            var parsed2 = Double.Parse(((double)Single.MaxValue).ToString("#"));
+            var parsed1 = Single.Parse(((double)Single.MaxValue).ToString("#"), CultureInfo.InvariantCulture);
+            var parsed2 = Double.Parse(((double)Single.MaxValue).ToString("#"), CultureInfo.InvariantCulture);
 
 #if NET8_0_OR_GREATER
             // Throws in .NET Framework
-            var parsed3 = Single.Parse("3402823466385288598117041834845169259990");
+            var parsed3 = Single.Parse("3402823466385288598117041834845169259990", CultureInfo.InvariantCulture);
 #endif
-            var parsed4 = Double.Parse(((double)Single.MaxValue).ToString("#"));
+            var parsed4 = Double.Parse(((double)Single.MaxValue).ToString("#"), CultureInfo.InvariantCulture);
             var xxxx = new PdfReal(Single.MaxValue);
             var yyyy = new PdfReal(Single.MinValue);
         }

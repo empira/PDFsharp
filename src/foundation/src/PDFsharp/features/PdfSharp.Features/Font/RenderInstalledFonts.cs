@@ -22,11 +22,7 @@ namespace PdfSharp.Features.Font
         protected static void RenderSnippetAsPdf(RenderInstalledFontsSnippet snippet)
         {
             snippet.RenderSnippetAsPdfMultiPage();
-#if !WUI
             snippet.SaveAndShowFile(snippet.PdfBytes, "Test_tempfile.pdf", true);
-#else
-            snippet.UwpSaveAndShowFile(snippet.PdfBytes, "Test_tempfile.pdf", true);
-#endif
         }
     }
 

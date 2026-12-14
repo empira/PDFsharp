@@ -17,13 +17,13 @@ namespace PdfSharp.Drawing
     public static class XStringFormats
     {
         /// <summary>
-        /// Gets a new XStringFormat object that aligns the text left on the base line.
+        /// Gets a new XStringFormat object that aligns the text left on the baseline.
         /// This is the same as BaseLineLeft.
         /// </summary>
         public static XStringFormat Default => BaseLineLeft;
 
         /// <summary>
-        /// Gets a new XStringFormat object that aligns the text left on the base line.
+        /// Gets a new XStringFormat object that aligns the text left on the baseline.
         /// This is the same as Default.
         /// </summary>
         public static XStringFormat BaseLineLeft
@@ -92,7 +92,7 @@ namespace PdfSharp.Drawing
         }
 
         /// <summary>
-        /// Gets a new XStringFormat object that centers the text in the middle of the base line.
+        /// Gets a new XStringFormat object that centers the text in the middle of the baseline.
         /// </summary>
         public static XStringFormat BaseLineCenter
         {
@@ -160,7 +160,7 @@ namespace PdfSharp.Drawing
         }
 
         /// <summary>
-        /// Gets a new XStringFormat object that aligns the text in right on the base line.
+        /// Gets a new XStringFormat object that aligns the text in right on the baseline.
         /// </summary>
         public static XStringFormat BaseLineRight
         {

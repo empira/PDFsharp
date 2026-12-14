@@ -66,15 +66,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="helper\" />
-    <Folder Include="helper\" />
-    <Folder Include="Extensions\" />
-    <Folder Include="tests\" />
-    <Folder Include="tests\" />
-    <Folder Include="Properties\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Xunit.SkippableFact" />
   </ItemGroup>
 

@@ -10,11 +10,6 @@ using System.Runtime.InteropServices;
 using SysPoint = System.Windows.Point;
 using SysSize = System.Windows.Size;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-#endif
 using PdfSharp.Internal;
 
 namespace PdfSharp.Drawing
@@ -48,7 +43,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Initializes a new instance of the XPoint class with the specified point.
         /// </summary>
@@ -174,7 +169,7 @@ namespace PdfSharp.Drawing
         public PointF ToPointF() => new((float)_x, (float)_y);
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Converts this XPoint to a System.Windows.Point.
         /// </summary>
@@ -301,7 +296,7 @@ namespace PdfSharp.Drawing
         /// </summary>
         public static explicit operator XVector(XPoint point) => new(point._x, point._y);
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Performs an implicit conversion from XPoint to Point.
         /// </summary>

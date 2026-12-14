@@ -192,7 +192,7 @@ namespace PdfSharp.Internal.OpenType
             DirectoryEntry.Tag = TableTagNames.Glyf;
         }
 
-        public GlyphDataTable(OpenTypeFontFace fontData)
+        public GlyphDataTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             DirectoryEntry.Tag = TableTagNames.Glyf;
@@ -225,7 +225,7 @@ namespace PdfSharp.Internal.OpenType
             int next = GetOffset(glyph + 1);
             int count = next - start;
             byte[] bytes = new byte[count];
-            Buffer.BlockCopy(FontData!.OTFontSource!.Bytes, start, bytes, 0, count);
+            Buffer.BlockCopy(FontData!.FontSource!.Bytes, start, bytes, 0, count);
             return bytes;
         }
 
@@ -258,7 +258,7 @@ namespace PdfSharp.Internal.OpenType
             if (!glyphs.ContainsKey(0))
                 glyphs.Add(0, null);
             // #NFM
-            // Ensure no other threads can alter the Position property of this OpenTypeFontFace instance,
+            // Ensure no other threads can alter the Position property of this OpenTypeFont instance,
             // see https://forum.pdfsharp.net/viewtopic.php?f=2&t=2248#p10378
             try
             {

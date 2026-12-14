@@ -47,7 +47,7 @@ namespace PdfSharp.Pdf
         PDF_1_5 = 15,
 
         /// <summary>
-        /// PDF version 1.6 (%PDF–1.6.
+        /// PDF version 1.6 (%PDF–1.6).
         /// </summary>
         PDF_1_6 = 16,
 

@@ -15,6 +15,10 @@ using PdfSharp.Quality;
 
 namespace PdfSharp.Snippets.Font
 {
+    /// <summary>
+    /// Oblivious and X-Files are part of the repository (i.e. they are not in the assets folder)
+    /// and embedded resources in the snippets assembly.
+    /// </summary>
     public static class ExoticFontsDataHelper
     {
         public static byte[] Oblivious
@@ -50,7 +54,6 @@ namespace PdfSharp.Snippets.Font
 //                return FontHelper.LoadFontData("PdfSharp.Snippets.assets.fonts.xfiles.ttf", Assembly.GetExecutingAssembly());
 //#endif
                 return FontHelper.LoadFontData("PdfSharp.Snippets.assets.fonts.xfiles.ttf", Assembly.GetExecutingAssembly());
-
             }
         }
     }

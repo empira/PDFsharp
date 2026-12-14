@@ -42,24 +42,24 @@ namespace MigraDoc.Rendering
 
             var path = new XGraphicsPath();
 
-#if !PSGFX
+#if PSG
             switch (roundedCorner)
             {
                 case RoundedCorner.TopLeft:
-                    path.AddArc(new XRect(x, y, width * 2, height * 2), 180, 90); // Error in Core: _corePath.AddArc().
-                    path.AddLine(new XPoint(x + width, y), new XPoint(x + width, y + height));
+                    path.AddArc(new XRect(x, y, width * 2, height * 2).AsXRect, 180, 90); // Error in Core: _corePath.AddArc().
+                    path.AddLine(new XPoint(x + width, y).AsXPoint, new XPoint(x + width, y + height).AsXPoint);
                     break;
                 case RoundedCorner.TopRight:
-                    path.AddArc(new XRect(x - width, y, width * 2, height * 2), 270, 90); // Error in Core: _corePath.AddArc().
-                    path.AddLine(new XPoint(x + width, y + height), new XPoint(x, y + height));
+                    path.AddArc(new XRect(x - width, y, width * 2, height * 2).AsXRect, 270, 90); // Error in Core: _corePath.AddArc().
+                    path.AddLine(new XPoint(x + width, y + height).AsXPoint, new XPoint(x, y + height).AsXPoint);
                     break;
                 case RoundedCorner.BottomRight:
-                    path.AddArc(new XRect(x - width, y - height, width * 2, height * 2), 0, 90); // Error in Core: _corePath.AddArc().
-                    path.AddLine(new XPoint(x, y + height), new XPoint(x, y));
+                    path.AddArc(new XRect(x - width, y - height, width * 2, height * 2).AsXRect, 0, 90); // Error in Core: _corePath.AddArc().
+                    path.AddLine(new XPoint(x, y + height).AsXPoint, new XPoint(x, y).AsXPoint);
                     break;
                 case RoundedCorner.BottomLeft:
-                    path.AddArc(new XRect(x, y - height, width * 2, height * 2), 90, 90); // Error in Core: _corePath.AddArc().
-                    path.AddLine(new XPoint(x, y), new XPoint(x + width, y));
+                    path.AddArc(new XRect(x, y - height, width * 2, height * 2).AsXRect, 90, 90); // Error in Core: _corePath.AddArc().
+                    path.AddLine(new XPoint(x, y).AsXPoint, new XPoint(x + width, y).AsXPoint);
                     break;
             }
 #endif

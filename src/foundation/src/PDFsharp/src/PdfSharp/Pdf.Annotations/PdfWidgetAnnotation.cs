@@ -6,9 +6,7 @@ using PdfSharp.Logging;
 using PdfSharp.Pdf.Forms;
 using PdfSharp.Pdf.Advanced;
 
-// v7.0.0 TODO review
-
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Annotations
 {
@@ -19,10 +17,18 @@ namespace PdfSharp.Pdf.Annotations
     {
         // Reference 2.0: 12.5.6.19  Widget annotations / Page 498
 
-        [Obsolete("PDFsharp 6.4: Use a constructor with a PDF document parameter.")]
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfWidgetAnnotation"/> class.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">Use a constructor with a PDF document parameter.</exception>
+        [Obsolete("Use a constructor with a PDF document parameter.")]
         public PdfWidgetAnnotation()
-            => throw new InvalidOperationException("PDFsharp 6.4: Use a constructor with a PDF document parameter.");
+            => throw new InvalidOperationException("Use a constructor with a PDF document parameter.");
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfWidgetAnnotation"/> class.
+        /// </summary>
+        /// <param name="document"></param>
         public PdfWidgetAnnotation(PdfDocument document)
             : base(document)
         {
@@ -39,6 +45,10 @@ namespace PdfSharp.Pdf.Annotations
             Initialize();
         }
 
+        /// <summary>
+        /// Creates a new PdfWidgetAnnotation that shares its Elements with the given PdfFormField.
+        /// This widget gets its own Reference, but the actually used reference referring the field instance can be accessed via ActualReference.
+        /// </summary>
         internal PdfWidgetAnnotation(PdfFormField acroField)
         {
             Document = acroField.Owner;
@@ -117,15 +127,13 @@ namespace PdfSharp.Pdf.Annotations
             return field;
         }
 
-
         PdfFormField? GetParent()
         {
-            var parentFromKey = Elements.GetDictionary<PdfFormField>(Keys.Parent);
 
-            var parentFromSearch = FindParent();
-            Debug.Assert(parentFromKey == null || parentFromSearch == parentFromKey, "Check for the correct parent.");
-
-            return parentFromSearch; // By now, we always return the parent from search.
+            // The /Parent entry is deliberately not read here. Elements.GetDictionary<PdfFormField>
+            // would not query but transform the referenced dictionary, and PdfFormField is abstract,
+            // so an untyped /Parent makes the transformation throw.
+            return FindParent();
         }
 
         PdfFormField? FindParent()
@@ -146,7 +154,6 @@ namespace PdfSharp.Pdf.Annotations
                 return null;
 
             var allFields = GetAllFields(acroForm.Fields);
-
 
             return allFields.SingleOrDefault(f => f.GetKids().Any(field =>
             {
@@ -267,9 +274,16 @@ namespace PdfSharp.Pdf.Annotations  // #FILE PdfWidgetAnnotationAppearanceCharac
     /// </summary>
     public sealed class PdfWidgetAnnotationAppearanceCharacteristics : PdfDictionary
     {
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfWidgetAnnotationAppearanceCharacteristics"/> class.
+        /// </summary>
         public PdfWidgetAnnotationAppearanceCharacteristics()
         { }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfWidgetAnnotationAppearanceCharacteristics"/> class.
+        /// </summary>
+        /// <param name="document">The document.</param>
         public PdfWidgetAnnotationAppearanceCharacteristics(PdfDocument document)
             : base(document)
         { }

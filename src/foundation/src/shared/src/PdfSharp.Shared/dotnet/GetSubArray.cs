@@ -16,7 +16,7 @@ namespace System.Runtime.CompilerServices
     /// Fun fact: This class must be compiled into each assembly. If it is only visible through
     /// InternalsVisibleTo code will not compile with .NET Framework 4.6.2 and .NET Standard 2.0.
     /// </summary>
-    /*public*/
+    /*public */ // Do not make range operator visible in projects that are just using PDFsharp.
     static class RuntimeHelpers
     {
         /// <summary>

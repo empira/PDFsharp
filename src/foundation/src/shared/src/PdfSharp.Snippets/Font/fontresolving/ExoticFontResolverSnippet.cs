@@ -18,23 +18,23 @@ namespace PdfSharp.Snippets.Font
         {
             PdfSharpCore.ResetFontManagement();
             GlobalFontSettings.FontResolver = new ExoticFontsFontResolver();
+            GlobalFontSettings.UseWindowsFontsUnderWindows = true;
         }
 
         public override void RenderSnippet(XGraphics gfx)
         {
-
             XPdfFontOptions options = XPdfFontOptions.WinAnsiDefault;
 
             // Create a font.
             const double fontSize = 16;
-            var times = new XFont("Times New Roman", fontSize, XFontStyleEx.Regular, options);
-            _ = times;
+            //var times = new XFont("Times New Roman", fontSize, XFontStyleEx.Regular, options);
+            //_ = times;
 
-            var obliviousFont = new XFont("Oblivious", fontSize, XFontStyleEx.Regular, options);
-            var xFilesFont = new XFont("XFiles", fontSize, XFontStyleEx.Regular, options);
+            //var obliviousFont = new XFont("Oblivious", fontSize, XFontStyleEx.Regular, options);
+            //var xFilesFont = new XFont("XFiles", fontSize, XFontStyleEx.Regular, options);
 
             var obliviousItalicFont = new XFont("Oblivious", fontSize, XFontStyleEx.Italic, options);
-            var xFilesItalicFont = new XFont("XFiles", fontSize, XFontStyleEx.Italic, options);
+            //var xFilesItalicFont = new XFont("XFiles", fontSize, XFontStyleEx.Italic, options);
 
             // Draw the text.
             string text = "Sphinx ";
@@ -42,16 +42,16 @@ namespace PdfSharp.Snippets.Font
             double y = 50;
             double dy = 35;
 
-            gfx.DrawString(text + "(Oblivious - regular)", obliviousFont, XBrushes.Black, x, y);
+            //gfx.DrawString(text + "(Oblivious - regular)", obliviousFont, XBrushes.Black, x, y);
             y += dy;
 
             gfx.DrawString(text + "(Oblivious - italic simulated)", obliviousItalicFont, XBrushes.Black, x, y);
             y += dy;
 
-            gfx.DrawString(text + "(X-Files - regular)", xFilesFont, XBrushes.Black, x, y);
+            //gfx.DrawString(text + "(X-Files - regular)", xFilesFont, XBrushes.Black, x, y);
             y += dy;
 
-            gfx.DrawString(text + "(X-Files - italic simulated)", xFilesItalicFont, XBrushes.Black, x, y);
+            //gfx.DrawString(text + "(X-Files - italic simulated)", xFilesItalicFont, XBrushes.Black, x, y);
             //y += dy;
         }
     }

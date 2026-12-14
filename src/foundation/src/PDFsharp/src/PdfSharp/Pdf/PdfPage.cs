@@ -9,17 +9,33 @@ using PdfSharp.Internal.Imaging;
 using PdfSharp.Logging;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.Annotations;
+using PdfSharp.Pdf.Internal;
 using PdfSharp.Pdf.IO;
 using System.ComponentModel;
 
 // v7.0.0 TODO review, TODO Keys 2.0
+
+namespace PdfSharp.Pdf.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of PdfPage without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IPdfPageInternals
+    {
+        /// <summary>
+        /// The content stream currently used by an XGraphics object for rendering.
+        /// </summary>
+        PdfContent? RenderContent { get; set; }
+    }
+}
 
 namespace PdfSharp.Pdf
 {
     /// <summary>
     /// Represents a page in a PDF document.
     /// </summary>
-    public sealed class PdfPage : PdfPageTreeBase, IContentStream
+    public sealed class PdfPage : PdfPageTreeBase, IContentStream, IPdfPageInternals
     {
         // 7.7.3.3 Page objects
         /// <summary>
@@ -31,7 +47,7 @@ namespace PdfSharp.Pdf
         public PdfPage()
         {
             Elements.SetName(Keys.Type, "/Page");
-            Initialize(false);
+            Size = RegionInfo.CurrentRegion.IsMetric ? PageSize.A4 : PageSize.Letter;
         }
 
         /// <summary>
@@ -43,7 +59,6 @@ namespace PdfSharp.Pdf
         {
             Elements.SetName(Keys.Type, "/Page");
             Elements[Keys.Parent] = document.Pages.RequiredReference;
-            Initialize(false);
         }
 
         /// <summary>
@@ -52,28 +67,28 @@ namespace PdfSharp.Pdf
         /// </summary>
         internal PdfPage(PdfDictionary dict)
             : base(dict)
-        {
-            Initialize(true);
-        }
+        { }
 
-        internal void Initialize(bool setupSizeFromMediaBox)
+        /// <summary>
+        /// Initializes page size from MediaBox or use default size.
+        /// </summary>
+        internal void Initialize()
         {
-            if (setupSizeFromMediaBox)
+            // Adobe Reader shows pages without MediaBox in size 612 x 792 points.
+            // This size is US Letter / ANSI A (8.5 by 11 inches or 215.9 by 279.4 mm).
+            // A page without MediaBox is not a valid PDF page. But as always, Acrobat 
+            // accepts it and shows it anyway with this default size.
+            var rectangle = Elements.GetRectangle(InheritablePageKeys.MediaBox, false);
+            if (rectangle == null)
             {
-                // Setup page size from MediaBox.
-                var rectangle = Elements.GetRectangle(InheritablePageKeys.MediaBox, false);
-                if (rectangle == null)
-                    throw new InvalidOperationException("Page has no MediaBox.");
-
-                _width = XUnit.FromPoint(rectangle.X2 - rectangle.X1);
-                _height = XUnit.FromPoint(rectangle.Y2 - rectangle.Y1);
-                UpdateOrientation();
+                PdfSharpLogHost.Logger.LogError("Page with no MediaBox gets the default size US Letter / ANSI A.");
+                // Use same default size as used by Adobe Reader.
+                rectangle = new(0, 0, 612, 792);
+                Elements.SetRectangle(InheritablePageKeys.MediaBox, rectangle);
             }
-            else
-            {
-                // Setting the MediaBox is done in Size.
-                Size = RegionInfo.CurrentRegion.IsMetric ? PageSize.A4 : PageSize.Letter;
-            }
+            _width = XUnit.FromPoint(rectangle.X2 - rectangle.X1);
+            _height = XUnit.FromPoint(rectangle.Y2 - rectangle.Y1);
+            UpdateOrientation();
         }
 
         /// <summary>
@@ -87,10 +102,7 @@ namespace PdfSharp.Pdf
         /// get an XGraphics object for a closed page. Closing a page is not required, but may save
         /// resources if the document has many pages.
         /// </summary>
-        public void Close()
-        {
-            _closed = true;
-        }
+        public void Close() => _closed = true;
         bool _closed;
 
         /// <summary>
@@ -120,9 +132,17 @@ namespace PdfSharp.Pdf
         /// </summary>
         public PageOrientation Orientation
         {
-            get => _orientation;
+            get
+            {
+                if (_orientation == UndefinedOrientation)
+                    Initialize();
+                return _orientation;
+            }
             set
             {
+                if (_orientation == UndefinedOrientation)
+                    Initialize();
+
                 // In case that _width == _height orientation is already Portrait and cannot be changed.
                 switch (value)
                 {
@@ -133,7 +153,7 @@ namespace PdfSharp.Pdf
                             Debug.Assert(_orientation == PageOrientation.Landscape);
                             (_width, _height) = (_height, _width);
                             _orientation = value;
-                            MediaBox = new PdfRectangle(0, 0, _width.Point, _height.Point);
+                            MediaBox = new(0, 0, _width.Point, _height.Point);
                         }
                         else
                         {
@@ -148,7 +168,7 @@ namespace PdfSharp.Pdf
                             Debug.Assert(_orientation == PageOrientation.Portrait);
                             (_width, _height) = (_height, _width);
                             _orientation = value;
-                            MediaBox = new PdfRectangle(0, 0, _width.Point, _height.Point);
+                            MediaBox = new(0, 0, _width.Point, _height.Point);
                         }
                         else
                         {
@@ -162,10 +182,19 @@ namespace PdfSharp.Pdf
                 }
             }
         }
-        PageOrientation _orientation;
+
+        /// <summary>
+        /// Indicates that _orientation, _width, and _height is not yet calculates.
+        /// Used to defer the calculation of these values from the MediaBox because the MediaBox
+        /// may not be defined in an imported page when the page is constructed.
+        /// </summary>
+        const PageOrientation UndefinedOrientation = (PageOrientation)(-1);
+
+        PageOrientation _orientation = UndefinedOrientation;
 
         void UpdateOrientation()
         {
+            // _width and _height must be set here.
             // Quadratic page is considered to be Portrait.
             _orientation = _width <= _height
                 ? PageOrientation.Portrait
@@ -373,55 +402,30 @@ namespace PdfSharp.Pdf
         }
 
         /// <summary>
-        /// Gets or sets the height of the page.
-        /// If the page width is less than or equal to page height, the orientation is Portrait;
-        /// otherwise Landscape.
-        /// </summary>
-        public XUnit Height
-        {
-#if DEBUG
-            get
-            {
-                var rectangle = Elements.GetRequiredRectangle(InheritablePageKeys.MediaBox);
-                var height = XUnit.FromPoint(rectangle.Y2 - rectangle.Y1);
-                Debug.Assert(height == _height);
-                return _height;
-            }
-#else
-            get => _height;
-#endif
-            set
-            {
-                // #PageOrientation
-                _height = value;
-                var rect = MediaBox;
-                MediaBox = new PdfRectangle(rect.X1, 0, rect.X2, _height.Point);
-                UpdateOrientation();
-            }
-        }
-        XUnit _height;
-
-        /// <summary>
         /// Gets or sets the width of the page.
         /// If the page width is less than or equal to page height, the orientation is Portrait;
         /// otherwise Landscape.
         /// </summary>
         public XUnit Width
         {
-#if DEBUG
             get
             {
+                // MediaBox must already exist here.
+                if (_orientation == UndefinedOrientation)
+                    Initialize();
+#if DEBUG
                 var rectangle = Elements.GetRequiredRectangle(InheritablePageKeys.MediaBox);
                 var width = XUnit.FromPoint(rectangle.X2 - rectangle.X1);
                 Debug.Assert(width == _width);
+#endif
                 return _width;
             }
-#else
-            get => _width;
-#endif
+
             set
             {
-                // #PageOrientation
+                if (_orientation == UndefinedOrientation)
+                    Initialize();
+
                 _width = value;
                 var rect = MediaBox;
                 MediaBox = new PdfRectangle(0, rect.Y1, _width.Point, rect.Y2);
@@ -429,6 +433,39 @@ namespace PdfSharp.Pdf
             }
         }
         XUnit _width;
+
+        /// <summary>
+        /// Gets or sets the height of the page.
+        /// If the page width is less than or equal to page height, the orientation is Portrait;
+        /// otherwise Landscape.
+        /// </summary>
+        public XUnit Height
+        {
+            get
+            {
+                if (_orientation == UndefinedOrientation)
+                    Initialize();
+#if DEBUG
+                var rectangle = Elements.GetRequiredRectangle(InheritablePageKeys.MediaBox);
+                var height = XUnit.FromPoint(rectangle.Y2 - rectangle.Y1);
+                Debug.Assert(height == _height);
+#endif
+                return _height;
+            }
+
+            set
+            {
+                // MediaBox must already exist here.
+                if (_orientation == UndefinedOrientation)
+                    Initialize();
+
+                _height = value;
+                var rect = MediaBox;
+                MediaBox = new PdfRectangle(rect.X1, 0, rect.X2, _height.Point);
+                UpdateOrientation();
+            }
+        }
+        XUnit _height;
 
         /// <summary>
         /// Gets or sets the height of the page in point.
@@ -514,6 +551,12 @@ namespace PdfSharp.Pdf
         /// </summary>
         internal PdfContent? RenderContent;
 
+        PdfContent? IPdfPageInternals.RenderContent
+        {
+            get => RenderContent;
+            set => RenderContent = value;
+        }
+
         /// <summary>
         /// Gets the array of content streams of the page.
         /// </summary>
@@ -525,8 +568,7 @@ namespace PdfSharp.Pdf
                 {
                     if (true) // || Document.IsImported)
                     {
-                        //var item = Elements[Keys.Contents];
-                        var item = Elements.GetValue(Keys.Contents); // #US373
+                        var item = Elements.GetValue(Keys.Contents);
                         if (item == null)
                         {
                             _contents = new PdfContents(Owner);
@@ -534,9 +576,6 @@ namespace PdfSharp.Pdf
                         }
                         else
                         {
-                            //if (item is PdfReference reference) // TODO #US373
-                            //    item = reference.Value;
-
                             if (item is PdfArray array)
                             {
                                 // It is already an array of content streams.
@@ -879,43 +918,21 @@ namespace PdfSharp.Pdf
 #if true
             if (inheritedValues.Resources != null)
             {
-                var resources = Elements.GetDictionary(InheritablePageKeys.Resources);
-                //if (res is PdfReference pdfReference)
-                //{
-                //    resources = (PdfDictionary)pdfReference.Value.Clone();
-                //    resources.Document = Owner;
-                //}
-                //else
-                //    resources = (PdfDictionary?)res;
-
                 // The PDF 2.0 specifications states:
                 // “All values shall be inherited as-is, without merging, even for composite data types such as arrays and dictionaries.”
-
+                var resources = Elements.GetDictionary(InheritablePageKeys.Resources);
                 if (resources == null)
                 {
-                    //resources = values.Resources.Clone();
-                    //resources.Document = Owner;
                     Elements.Add(InheritablePageKeys.Resources, inheritedValues.Resources);
-                }
-                else
-                {
-
-                    //foreach (var name in values.Resources.Elements.KeyNames)
-                    //{
-                    //    if (!resources.Elements.ContainsKey(name.Value))
-                    //    {
-                    //        var item = values.Resources.Elements[name];
-                    //        Debug.Assert(item != null);
-                    //        if (item is PdfObject)
-                    //            item = item.Clone();
-                    //        resources.Elements.Add(name.ToString(), item);
-                    //    }
-                    //}
                 }
             }
 
             if (inheritedValues.MediaBox != null && Elements.GetValue(InheritablePageKeys.MediaBox) == null)
+            {
                 Elements[InheritablePageKeys.MediaBox] = inheritedValues.MediaBox;
+            }
+
+            Initialize();
 
             if (inheritedValues.CropBox != null && Elements.GetValue(InheritablePageKeys.CropBox) == null)
                 Elements[InheritablePageKeys.CropBox] = inheritedValues.CropBox;
@@ -923,7 +940,8 @@ namespace PdfSharp.Pdf
             if (inheritedValues.Rotate != null && Elements.GetValue(InheritablePageKeys.Rotate) == null)
                 Elements[InheritablePageKeys.Rotate] = inheritedValues.Rotate;
 #else
-            // Old code - DELETE
+            // DELETE 26-12-31
+            // Old code - DELETE, but double check new implementation.
             if (values.Resources != null!)
             {
                 PdfDictionary? resources;

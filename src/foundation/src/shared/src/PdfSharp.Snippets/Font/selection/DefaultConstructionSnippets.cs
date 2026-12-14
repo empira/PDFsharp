@@ -32,9 +32,6 @@ using GdiFont = System.Drawing.Font;
 using System.Windows;
 using System.Windows.Media;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-#endif
 using PdfSharp.Drawing;
 using PdfSharp.Internal;
 using PdfSharp.Pdf;
@@ -70,7 +67,7 @@ namespace PdfSharp.Snippets.Font
         {
             XPoint pos;
 
-#if true || CORE || GDI || WPF || WUI
+#if true || CORE || GDI || WPF
             var fntRegular = new XFont(FamilyName, EmSize, XFontStyleEx.Regular, _fontOptions);
             var fntBold = new XFont(FamilyName, EmSize, XFontStyleEx.Bold, _fontOptions);
             var fntItalic = new XFont(FamilyName, EmSize, XFontStyleEx.Italic, _fontOptions);
@@ -272,13 +269,9 @@ namespace PdfSharp.Snippets.Font
 
         public override void RenderSnippet(XGraphics gfx)
         {
-#if CORE || GDI || WUI
+#if CORE || GDI
 #if TIMES_NEW_ROMAN
-#if !WUI
             var times = new FontFamily("Times New Roman");
-#else
-            var times = "Times New Roman";
-#endif
             var timesRegular = new XFont(times, 32, XFontStyleEx.Bold);
             var timesBold = new XFont(times, 32, XFontStyleEx.Bold);
             var timesItalic = new XFont(times, 32, XFontStyleEx.Italic);
@@ -290,7 +283,7 @@ namespace PdfSharp.Snippets.Font
             var timesBoldItalic2 = new XFont(times, 42, XFontStyleEx.BoldItalic);
 #endif
 #if SEGOE_UI
-#if !WUI && false
+#if true_
             var segoe = new FontFamily("Segoe UI");
 #else
             var segoe = "Segoe UI";

@@ -18,7 +18,8 @@ namespace GdiGrammarByExample
 {
     public abstract class VisualComparisonTestBase
     {
-        public string CreatePdfFromDocument(string pdfFile, Document document, string testName, string workingDirectory, InitializeDocumentCallbackType? callback = null)
+        public string CreatePdfFromDocument(string pdfFile, Document document, string testName, 
+            string workingDirectory, InitializeDocumentCallbackType? callback = null)
         {
             // Create a renderer for PDF that uses Unicode font encoding.
             var pdfRenderer = new PdfDocumentRenderer();
@@ -150,7 +151,7 @@ namespace GdiGrammarByExample
                 pdfResultDocument.Info.Title = "PDFsharp Unit Tests based on WPF";
 #else
                 pdfResultDocument.Info.Title = "PDFsharp Unit Tests";
-#warning Unsupported platform.
+#error Unsupported platform.
 #endif
                 pdfResultDocument.Info.Author = "Stefan Lange";
             }

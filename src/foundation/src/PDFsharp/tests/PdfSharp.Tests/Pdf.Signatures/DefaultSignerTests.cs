@@ -339,7 +339,7 @@ namespace PdfSharp.Tests.Pdf.Signatures
             var rawData = File.ReadAllBytes(pfxFile);
 
             // Do not use password literals for real certificates in source code.
-            var certificatePassword = "Seecrit1243";  //@@@???
+            var certificatePassword = "Seecrit1243";
 
 #if NET9_0_OR_GREATER
             // New API introduced with .NET 9.

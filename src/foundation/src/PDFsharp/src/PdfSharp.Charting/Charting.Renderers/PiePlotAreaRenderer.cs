@@ -41,17 +41,17 @@ namespace PdfSharp.Charting.Renderers
 
             // Draw sectors.
             var sri = cri.SeriesRendererInfos[0];
-            foreach (SectorRendererInfo sector in sri.PointRendererInfos)
+            foreach (var sector in (SectorRendererInfo[])sri.PointRendererInfos)
             {
                 if (!Double.IsNaN(sector.StartAngle) && !Double.IsNaN(sector.SweepAngle))
-                    gfx.DrawPie(sector.FillFormat, sector.Rect, (float_)sector.StartAngle, (float_)sector.SweepAngle);
+                    gfx.DrawPie(sector.FillFormat, sector.Rect, (float)sector.StartAngle, (float)sector.SweepAngle);
             }
 
             // Draw border of the sectors.
-            foreach (SectorRendererInfo sector in sri.PointRendererInfos)
+            foreach (var sector in (SectorRendererInfo[])sri.PointRendererInfos)
             {
                 if (!Double.IsNaN(sector.StartAngle) && !Double.IsNaN(sector.SweepAngle))
-                    gfx.DrawPie(sector.LineFormat, sector.Rect, (float_)sector.StartAngle, (float_)sector.SweepAngle);
+                    gfx.DrawPie(sector.LineFormat, sector.Rect, (float)sector.StartAngle, (float)sector.SweepAngle);
             }
 
             gfx.Restore(state);

@@ -5,8 +5,6 @@ using PdfSharp.Pdf.IO;
 
 // v7.0.0 TODO
 
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
-
 namespace PdfSharp.Pdf.Actions
 {
     /// <summary>
@@ -132,11 +130,11 @@ namespace PdfSharp.Pdf.Actions
             }
 
             // The destination is the last segment of the path. It has to be saved in the embedded GoTo-Action’s Elements.
-            var destination = segments[segments.Length - 1];
+            var destination = segments[^1];
             Elements.SetString(Keys.D, destination);
         }
         /// <summary>
-        /// Separator for splitting destination path segments ans destination name.
+        /// Separator for splitting destination path segments and destination name.
         /// </summary>
         public const char Separator = '\\';
 
@@ -148,7 +146,7 @@ namespace PdfSharp.Pdf.Actions
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal new class Keys : PdfAction.Keys
+        public new class Keys : PdfAction.Keys
         {
             ///// <summary>
             ///// (Required) The type of action that this dictionary describes;
@@ -190,6 +188,10 @@ namespace PdfSharp.Pdf.Actions
         }
     }
 
+    /// <summary>
+    /// A class holding the target of an action.
+    /// </summary>
+    /// <seealso cref="PdfSharp.Pdf.PdfDictionary" />
     public class TargetDictionary : PdfDictionary
     {
         TargetDictionary()
@@ -203,6 +205,9 @@ namespace PdfSharp.Pdf.Actions
             : base(dict)
         { }
 
+        /// <summary>
+        /// Creates the target child.
+        /// </summary>
         public static TargetDictionary CreateTargetChild(string name)
         {
             var target = new TargetDictionary();
@@ -213,6 +218,9 @@ namespace PdfSharp.Pdf.Actions
             return target;
         }
 
+        /// <summary>
+        /// Creates the target parent.
+        /// </summary>
         public static TargetDictionary CreateTargetParent()
         {
             var target = new TargetDictionary();

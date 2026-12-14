@@ -5,13 +5,10 @@ using PdfSharp.Fonts;
 
 namespace PdfSharp.Snippets.Font
 {
-    // PDFsharp development
-    // edf\src\internal\PDFsharp\snippets\font\fontresolving\ExoticFontsFontResolver.cs
-    // Copy any changes to edf\src\public\PDFsharp\samples\core\FontResolver\SegoeWpFontResolver.cs
-    // and remove 'Edf.WPFonts.'
-
     /// <summary>
-    /// Maps font requests for a SegoeWP font to a bunch of 6 specific font files. These 6 fonts are embedded as resources in the WPFonts assembly.
+    /// Resolves the two fonts X-Files and Oblivious. Both fonts have only one face and are used for
+    /// style simulations test. They also have a characteristic typeface that can immediately be
+    /// recognized when visual reviewing a unit test output PDF file.
     /// </summary>
     public class ExoticFontsFontResolver : IFontResolver
     {
@@ -53,7 +50,7 @@ namespace PdfSharp.Snippets.Font
         public FontResolverInfo? ResolveTypeface(string familyName, bool isBold, bool isItalic)
         {
             // Bold simulation is not yet implemented in PDFsharp.
-            const bool simulateBold = false;
+            bool simulateBold = isBold;
 
             // Since all typefaces do not contain any italic typeface
             // always simulate italic if it is requested.
@@ -63,7 +60,7 @@ namespace PdfSharp.Snippets.Font
 
             // In this sample family names are case-sensitive. You can relax this in your own implementation
             // and make them case-insensitive.
-            switch (familyName.ToLower())
+            switch (familyName.ToLowerInvariant())
             {
                 case FamilyNames.Oblivious:
                     faceName = FaceNames.Oblivious;
@@ -77,19 +74,14 @@ namespace PdfSharp.Snippets.Font
             if (faceName != null)
                 return new FontResolverInfo(faceName, simulateBold, simulateItalic);
 
-            //// Return null means that the typeface cannot be resolved and PDFsharp stops working.
-            //// Alternatively forward call to PlatformFontResolver.
-            //return FailsafeFontResolver.ResolveTypeface(familyName, isBold, isItalic);
-            return null;
+            // Delegate everything ese to PlatformFontResolver.
+            return PlatformFontResolver.ResolveTypeface(familyName, isBold, isItalic);
         }
 
         /// <summary>
         /// Gets the bytes of a physical font with specified face name.
         /// </summary>
         /// <param name="faceName">A face name previously retrieved by ResolveTypeface.</param>
-        /// <returns>
-        /// The bytes of the font.
-        /// </returns>
         public byte[]? GetFont(string faceName)
         {
             // Note that PDFsharp never calls GetFont twice with the same face name.
@@ -100,11 +92,9 @@ namespace PdfSharp.Snippets.Font
                 FaceNames.Oblivious => ExoticFontsDataHelper.Oblivious,
                 FaceNames.XFiles => ExoticFontsDataHelper.XFiles,
                 // PDFsharp never calls GetFont with a face name that was not returned by ResolveTypeface.
-                //_ => FailsafeFontResolver.GetFont(faceName)
+                // We can safely ignore the default case.
                 _ => null
             };
         }
-
-        //static readonly FailsafeFontResolver FailsafeFontResolver = new();
     }
 }

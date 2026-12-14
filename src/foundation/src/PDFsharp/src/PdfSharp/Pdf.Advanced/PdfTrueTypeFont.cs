@@ -39,14 +39,14 @@ namespace PdfSharp.Pdf.Advanced
             // TrueType with WinAnsiEncoding only.
             //var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
             //OpenTypeDescriptor otDescriptor = (OpenTypeDescriptor)fontDescriptorCache.GetOrCreateDescriptorFor(font);
-            OpenTypeFontDescriptor otDescriptor = font.GlyphTypeface.OTFontFace.OTDescriptor;
+            OpenTypeFontDescriptor otDescriptor = font.GlyphTypeface.OtFont.FontDescriptor;
 
             FontDescriptor = document.PdfFontDescriptorCache.GetOrCreatePdfDescriptorFor(otDescriptor, font.GlyphTypeface.GetBaseName());
 
             // When the font subset is created, the cmap table must be added.
             FontDescriptor.AddCmapTable = true;
 
-            CMapInfo = new CMapInfo(otDescriptor.FontFace.GlyphCount);
+            CMapInfo = new CMapInfo(otDescriptor.Font.GlyphCount);
 
             BaseFont = font.GlyphTypeface.GetBaseName();
             // Fonts are always embedded.
@@ -73,7 +73,7 @@ namespace PdfSharp.Pdf.Advanced
             // TrueType with WinAnsiEncoding only.
             //var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
             //OpenTypeDescriptor otDescriptor = (OpenTypeDescriptor)fontDescriptorCache.GetOrCreateDescriptorFor(glyphTypeface);
-            OpenTypeFontDescriptor otDescriptor = glyphTypeface.OTFontFace.OTDescriptor;
+            OpenTypeFontDescriptor otDescriptor = glyphTypeface.OtFont.FontDescriptor;
             FontDescriptor = document.PdfFontDescriptorCache.GetOrCreatePdfDescriptorFor(otDescriptor, glyphTypeface.GetBaseName());
 
             // When the font subset is created, the cmap table must be added.
@@ -82,7 +82,7 @@ namespace PdfSharp.Pdf.Advanced
             //_fontOptions = font.PdfOptions;
             //Debug.Assert(_fontOptions != null);
 
-            CMapInfo = new CMapInfo(otDescriptor.FontFace.GlyphCount);
+            CMapInfo = new CMapInfo(otDescriptor.Font.GlyphCount);
             //FontDescriptor._cmapInfo2 = new(otDescriptor);
 
             // Fonts are always embedded.

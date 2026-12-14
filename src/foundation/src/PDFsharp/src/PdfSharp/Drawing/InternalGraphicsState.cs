@@ -19,7 +19,7 @@ namespace PdfSharp.Drawing
     // manages a PDF graphics state stack to calculate the desired behavior. It also takes into consideration
     // not to multiply with inverse matrices when the user sets a new transformation matrix.
     // After the design worked on pager I decided not to implement it because it is much too large-scale.
-    // Instead I lay down some rules how to use the XGraphics class.
+    // Instead, I lay down some rules how to use the XGraphics class.
     //
     // * Before you set a transformation matrix save the graphics state (Save) or begin a new container
     //   (BeginContainer).
@@ -35,7 +35,7 @@ namespace PdfSharp.Drawing
     //   to a smaller clip region).
     //
     // * When a clip path is already defined, you can only reset it to the empty region (ResetClip) when
-    //   the graphics state stack is at the same position as it was when the clip path was defined. Otherwise
+    //   the graphics state stack is at the same position as it was when the clip path was defined. Otherwise,
     //   an error occurs.
     //
     // Keeping these rules leads to easy to read code and best results in PDF output.
@@ -58,10 +58,10 @@ namespace PdfSharp.Drawing
             State.InternalState = this;
         }
 
-        public InternalGraphicsState(XGraphics gfx, XGraphicsContainer container)
+        public InternalGraphicsState(XGraphics gfx, XGraphicsContainer gfxContainer)
         {
             _gfx = gfx;
-            container.InternalState = this;
+            gfxContainer.InternalState = this;
         }
 
         /// <summary>

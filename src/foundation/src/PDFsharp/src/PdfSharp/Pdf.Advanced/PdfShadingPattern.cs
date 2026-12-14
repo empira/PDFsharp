@@ -48,7 +48,7 @@ namespace PdfSharp.Pdf.Advanced
             if (brush == null)
                 throw new ArgumentNullException(nameof(brush));
 
-            Debug.Assert(ReferenceEquals(_document2, Document));
+            //DELETE Debug.Assert(ReferenceEquals(_document2_, Document));
             PdfShading shading = new PdfShading(Document);
             shading.SetupFromBrush(brush, renderer);
             Elements[Keys.Shading] = shading;

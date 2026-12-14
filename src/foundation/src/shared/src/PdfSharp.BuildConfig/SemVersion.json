@@ -1,7 +1,7 @@
 ﻿{ // Hard coded version information
   "UseThisInformation": 0,
-  "MajorMinorPatch": "6.4.0",
-  "BranchName": "release/6.4.0"
+  "MajorMinorPatch": "7.0.0",
+  "BranchName": "release/7.0.0"
   // "SemVer": "6.9.100",
   // "InformationalVersion": "6.3.0-dev-factur-x0171",
 

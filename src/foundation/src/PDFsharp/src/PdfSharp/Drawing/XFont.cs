@@ -1,17 +1,17 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using System.ComponentModel;
-using PdfSharp.Internal.OpenType;
-using PdfSharp.Internal.Threading;
-using PdfSharp.Fonts;
-using PdfSharp.Fonts.Internal;
-using PdfSharp.Internal;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
+using PdfSharp.Drawing.Internal;
+using PdfSharp.Fonts;
+using PdfSharp.Fonts.Internal;
+using PdfSharp.Internal.OpenType;
+using System.ComponentModel;
+using PdfSharp.Internal.Threading;
 #if GDI
-using GdiFontFamily = System.Drawing.FontFamily;
 using GdiFont = System.Drawing.Font;
+using GdiFontFamily = System.Drawing.FontFamily;
 using GdiFontStyle = System.Drawing.FontStyle;
 #endif
 #if WPF
@@ -20,22 +20,24 @@ using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfTypeface = System.Windows.Media.Typeface;
 using WpfGlyphTypeface = System.Windows.Media.GlyphTypeface;
 #endif
-#if WUI
-using UwpFontFamily = Windows.UI.Xaml.Media.FontFamily;
-#endif
 
-// v7.0 review
+// v7.0 Ready
 
 #pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
 
 namespace PdfSharp.Drawing
 {
     /// <summary>
-    /// Defines an object used to draw text.
+    /// Defines a particular format for text, including font face, size, and style attributes.
     /// </summary>
+    /// <remarks>
+    /// The API of this class is similar to System.Drawing.Font class.
+    /// </remarks>
     [DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
-    public sealed class XFont
+    public sealed class XFont : IXFontInternals
     {
+        // XFont objects are not cached. They are a simple a thin wrapper around XGlyphTypeface.
+
         /// <summary>
         /// Initializes a new instance of the <see cref="XFont"/> class.
         /// </summary>
@@ -64,7 +66,7 @@ namespace PdfSharp.Drawing
         /// <param name="pdfOptions">Additional PDF options.</param>
         public XFont(string familyName, double emSize, XFontStyleEx style, XPdfFontOptions pdfOptions)
         {
-            _familyName = familyName;
+            _originalFamilyName = familyName;
             _emSize = emSize;
             _style = style;
             _pdfOptions = pdfOptions;
@@ -77,7 +79,7 @@ namespace PdfSharp.Drawing
         /// </summary>
         internal XFont(string familyName, double emSize, XFontStyleEx style, XPdfFontOptions pdfOptions, XStyleSimulations styleSimulations)
         {
-            _familyName = familyName;
+            _originalFamilyName = familyName;
             _emSize = emSize;
             _style = style;
             _pdfOptions = pdfOptions;
@@ -98,43 +100,51 @@ namespace PdfSharp.Drawing
         /// <param name="pdfOptions">The PDF options.</param>
         /// <param name="styleSimulations">The style simulations.</param>
         /// <exception cref="System.NotImplementedException">XFont</exception>
-        [Obsolete("Not yet implemented.")]
-        public XFont(string familyName, double emSize, XFontStyle style, XFontWeight weight, XFontStretch fontStretch,
+        //[Obsolete("Not yet implemented.")]
+        internal XFont(string familyName, double emSize, XFontStyle style, XFontWeight weight, XFontStretch fontStretch,
             XPdfFontOptions? pdfOptions = null, XStyleSimulations? styleSimulations = null)
         {
-            throw new NotImplementedException(nameof(XFont));
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XFont"/> class.
-        /// Not yet implemented.
-        /// </summary>
-        /// <param name="typeface">The typeface.</param>
-        /// <param name="emSize">The em size.</param>
-        /// <param name="pdfOptions">The PDF options.</param>
-        /// <param name="styleSimulations">The style simulations.</param>
-        /// <exception cref="System.NotImplementedException">XFont</exception>
-        [Obsolete("Not yet implemented.")]
-        public XFont(XTypeface typeface, double emSize, XPdfFontOptions? pdfOptions = null, XStyleSimulations? styleSimulations = null)
-        {
-            throw new NotImplementedException(nameof(XFont));
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XFont"/> class.
-        /// Not yet implemented.
-        /// </summary>
-        /// <param name="glyphTypeface">The typeface.</param>
-        /// <param name="emSize">The em size.</param>
-        /// <param name="pdfOptions">The PDF options.</param>
-        /// <param name="styleSimulations">The style simulations.</param>
-        public XFont(XGlyphTypeface glyphTypeface, double emSize, XPdfFontOptions? pdfOptions = null, XStyleSimulations? styleSimulations = null)
-        {
-            GlyphTypeface = glyphTypeface;
-            _familyName = glyphTypeface.FamilyName;
+            GlyphTypeface = XGlyphTypeface.GetOrCreateFrom(familyName, style, weight, fontStretch, pdfOptions, styleSimulations);
+            _originalFamilyName = GlyphTypeface.FamilyName;
             _emSize = emSize;
-            _style = (glyphTypeface.IsBold ? XFontStyleEx.Bold : XFontStyleEx.Regular) |
-                     (glyphTypeface.IsItalic ? XFontStyleEx.Italic : XFontStyleEx.Regular);
+            _style = (GlyphTypeface.IsBold ? XFontStyleEx.Bold : XFontStyleEx.Regular) |
+                     (GlyphTypeface.IsItalic ? XFontStyleEx.Italic : XFontStyleEx.Regular);
+            _pdfOptions = pdfOptions ?? new XPdfFontOptions(GlobalFontSettings.DefaultFontEncoding);
+            OverrideStyleSimulations = styleSimulations != null && styleSimulations != XStyleSimulations.None;
+            StyleSimulations = styleSimulations ?? XStyleSimulations.None;
+            Initialize();
+        }
+
+        ///// <summary>
+        ///// Initializes a new instance of the <see cref="XFont"/> class.
+        ///// Not yet implemented.
+        ///// </summary>
+        ///// <param name="typeface">The typeface.</param>
+        ///// <param name="emSize">The em size.</param>
+        ///// <param name="pdfOptions">The PDF options.</param>
+        ///// <param name="styleSimulations">The style simulations.</param>
+        ///// <exception cref="System.NotImplementedException">XFont</exception>
+        //[Obsolete("Not yet implemented.")]
+        //public XFont(XTypeface typeface, double emSize, XPdfFontOptions? pdfOptions = null, XStyleSimulations? styleSimulations = null)
+        //{
+        //    throw new NotImplementedException(nameof(XFont));
+        //}
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="XFont"/> class.
+        /// Not yet implemented.
+        /// </summary>
+        /// <param name="xGlyphTypeface">The typeface.</param>
+        /// <param name="emSize">The em size.</param>
+        /// <param name="pdfOptions">The PDF options.</param>
+        /// <param name="styleSimulations">The style simulations.</param>
+        public XFont(XGlyphTypeface xGlyphTypeface, double emSize, XPdfFontOptions? pdfOptions = null, XStyleSimulations? styleSimulations = null)
+        {
+            GlyphTypeface = xGlyphTypeface;
+            _originalFamilyName = xGlyphTypeface.FamilyName;
+            _emSize = emSize;
+            _style = (xGlyphTypeface.IsBold ? XFontStyleEx.Bold : XFontStyleEx.Regular) |
+                     (xGlyphTypeface.IsItalic ? XFontStyleEx.Italic : XFontStyleEx.Regular);
             _pdfOptions = pdfOptions ?? new XPdfFontOptions(GlobalFontSettings.DefaultFontEncoding);
             OverrideStyleSimulations = styleSimulations != null && styleSimulations != XStyleSimulations.None;
             StyleSimulations = styleSimulations ?? XStyleSimulations.None;
@@ -160,12 +170,13 @@ namespace PdfSharp.Drawing
         /// <param name="pdfOptions">Additional PDF options.</param>
         public XFont(GdiFontFamily fontFamily, double emSize, XFontStyleEx style, XPdfFontOptions pdfOptions)
         {
-            _familyName = fontFamily.Name;
+            _originalFamilyName = fontFamily.Name;
             GdiFontFamily = fontFamily;
             _emSize = emSize;
             _style = style;
             _pdfOptions = pdfOptions;
-            InitializeFromGdi();
+            var gdiFont = new GdiFont(fontFamily, (float)emSize, (GdiFontStyle)style);
+            InitializeFromGdi(gdiFont);
         }
 
         /// <summary>
@@ -185,13 +196,13 @@ namespace PdfSharp.Drawing
         {
             if (font.Unit != GraphicsUnit.World)
                 throw new ArgumentException("Font must use GraphicsUnit.World.");
-            GdiFont = font;
+
             Debug.Assert(font.Name == font.FontFamily.Name);
-            _familyName = font.Name;
+            _originalFamilyName = font.Name;
             _emSize = font.Size;
             _style = FontStyleFrom(font);
             _pdfOptions = pdfOptions;
-            InitializeFromGdi();
+            InitializeFromGdi(font);
         }
 #endif
 
@@ -203,7 +214,7 @@ namespace PdfSharp.Drawing
         /// <param name="emSize">The em size.</param>
         /// <param name="style">The font style.</param>
         public XFont(WpfFontFamily fontFamily, double emSize, XFontStyleEx style)
-            : this(fontFamily, emSize, style, new XPdfFontOptions(GlobalFontSettings.DefaultFontEncoding))
+            : this(fontFamily, emSize, style, new(GlobalFontSettings.DefaultFontEncoding))
         { }
 
         /// <summary>
@@ -215,7 +226,7 @@ namespace PdfSharp.Drawing
         /// <param name="pdfOptions">Additional PDF options.</param>
         public XFont(WpfFontFamily fontFamily, double emSize, XFontStyleEx style, XPdfFontOptions pdfOptions)
         {
-            _familyName = fontFamily.FamilyNames[XmlLanguage.GetLanguage("en-US")];
+            _originalFamilyName = fontFamily.FamilyNames[XmlLanguage.GetLanguage("en-US")];
             WpfFontFamily = fontFamily;
             _emSize = emSize;
             _style = style;
@@ -242,92 +253,37 @@ namespace PdfSharp.Drawing
         {
             WpfTypeface = typeface;
             //Debug.Assert(font.Name == font.FontFamily.Name);
-            //_familyName = font.Name;
+            _originalFamilyName = typeface.FontFamily.FamilyNames[XmlLanguage.GetLanguage("en-US")];
             _emSize = emSize;
             _pdfOptions = pdfOptions;
             InitializeFromWpf();
         }
 #endif
 
-#if UWP_
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XFont"/> class from a System.Drawing.FontFamily.
-        /// </summary>
-        /// <param name="fontFamily">The System.Drawing.FontFamily.</param>
-        /// <param name="emSize">The em size.</param>
-        /// <param name="style">The font style.</param>
-        public XFont(UwpFontFamily fontFamily, double emSize, XFontStyleEx style)
-            : this(fontFamily, emSize, style, new XPdfFontOptions(GlobalFontSettings.DefaultFontEncoding))
-        { }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XFont"/> class from a System.Drawing.FontFamily.
-        /// </summary>
-        /// <param name="fontFamily">The System.Drawing.FontFamily.</param>
-        /// <param name="emSize">The em size.</param>
-        /// <param name="style">The font style.</param>
-        /// <param name="pdfOptions">Additional PDF options.</param>
-        public XFont(UwpFontFamily fontFamily, double emSize, XFontStyleEx style, XPdfFontOptions pdfOptions)
-        {
-            _familyName = fontFamily.Source;
-            _gdiFontFamily = fontFamily;
-            _emSize = emSize;
-            _style = style;
-            _pdfOptions = pdfOptions;
-            InitializeFromGdi();
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XFont"/> class from a System.Drawing.Font.
-        /// </summary>
-        /// <param name="font">The System.Drawing.Font.</param>
-        public XFont(GdiFont font)
-            : this(font, new XPdfFontOptions(GlobalFontSettings.DefaultFontEncoding))
-        { }
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="XFont"/> class from a System.Drawing.Font.
-        /// </summary>
-        /// <param name="font">The System.Drawing.Font.</param>
-        /// <param name="pdfOptions">Additional PDF options.</param>
-        public XFont(GdiFont font, XPdfFontOptions pdfOptions)
-        {
-            if (font.Unit != GraphicsUnit.World)
-                throw new ArgumentException("Font must use GraphicsUnit.World.");
-            _gdiFont = font;
-            Debug.Assert(font.Name == font.FontFamily.Name);
-            _familyName = font.Name;
-            _emSize = font.Size;
-            _style = FontStyleFrom(font);
-            _pdfOptions = pdfOptions;
-            InitializeFromGdi();
-        }
-#endif
-
-        //// Methods
-        //public Font(Font prototype, FontStyle newStyle);
-        //public Font(FontFamily family, float emSize);
-        //public Font(string familyName, float emSize);
-        //public Font(FontFamily family, float emSize, FontStyle style);
-        //public Font(FontFamily family, float emSize, GraphicsUnit unit);
-        //public Font(string familyName, float emSize, FontStyle style);
-        //public Font(string familyName, float emSize, GraphicsUnit unit);
-        //public Font(FontFamily family, float emSize, FontStyle style, GraphicsUnit unit);
-        //public Font(string familyName, float emSize, FontStyle style, GraphicsUnit unit);
-        ////public Font(FontFamily family, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet);
-        ////public Font(string familyName, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet);
-        ////public Font(FontFamily family, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, bool gdiVerticalFont);
-        ////public Font(string familyName, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, bool gdiVerticalFont);
-        //public object Clone();
-        //static FontFamily CreateFontFamilyWithFallback(string familyName);
-        //private void Dispose(bool disposing);
-        //public override bool Equals(object? obj);
-        //protected override void Finalize();
-        //public static Font FromHdc(IntPtr hdc);
-        //public static Font FromHfont(IntPtr hfont);
-        //public static Font FromLogFont(object lf);
-        //public static Font FromLogFont(object lf, IntPtr hdc);
-        //public override int GetHashCode();
+//// Methods
+//public Font(Font prototype, FontStyle newStyle);
+//public Font(FontFamily family, float emSize);
+//public Font(string familyName, float emSize);
+//public Font(FontFamily family, float emSize, FontStyle style);
+//public Font(FontFamily family, float emSize, GraphicsUnit unit);
+//public Font(string familyName, float emSize, FontStyle style);
+//public Font(string familyName, float emSize, GraphicsUnit unit);
+//public Font(FontFamily family, float emSize, FontStyle style, GraphicsUnit unit);
+//public Font(string familyName, float emSize, FontStyle style, GraphicsUnit unit);
+////public Font(FontFamily family, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet);
+////public Font(string familyName, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet);
+////public Font(FontFamily family, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, bool gdiVerticalFont);
+////public Font(string familyName, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, bool gdiVerticalFont);
+//public object Clone();
+//static FontFamily CreateFontFamilyWithFallback(string familyName);
+//private void Dispose(bool disposing);
+//public override bool Equals(object? obj);
+//protected override void Finalize();
+//public static Font FromHdc(IntPtr hdc);
+//public static Font FromHfont(IntPtr hfont);
+//public static Font FromLogFont(object lf);
+//public static Font FromLogFont(object lf, IntPtr hdc);
+//public override int GetHashCode();
 
         /// <summary>
         /// Initializes this instance by computing the glyph typeface, font family, font source and TrueType font face.
@@ -346,48 +302,35 @@ namespace PdfSharp.Drawing
             if (GlyphTypeface == null!)
             {
                 // In principle an XFont is an XGlyphTypeface plus an em-size.
-                GlyphTypeface = XGlyphTypeface.GetOrCreateFrom(_familyName, fontResolvingOptions);
+                GlyphTypeface = XGlyphTypeface.GetOrCreateFrom(_originalFamilyName, fontResolvingOptions);
 
-                GlyphTypeface.OTFontFace.SetFontEmbedding((OpenTypeFontEmbedding)_pdfOptions.FontEmbedding);
+                // TODO HACK move to XGlyphTypeface
+                GlyphTypeface.OtFont.SetFontEmbedding((OpenTypeFontEmbedding)_pdfOptions.FontEmbedding);
             }
-#if GDI
-            // Create font by using font family.
-            var gdiFont = FontHelper.CreateFont(_familyName, (float)_emSize, (GdiFontStyle)(_style & XFontStyleEx.BoldItalic), out _);
-            // Should not fail because GDI font is created by other GDI font.   
-            // No, fails if CFR creates the font.
-            //Debug.Assert(gdiFont!=null);
-            GdiFont = gdiFont!;
-#endif
-#if WPF
-            WpfFontFamily = GlyphTypeface.FontFamily.WpfFamily;
-            WpfTypeface = GlyphTypeface.WpfTypeface;
-
-            WpfFontFamily ??= new WpfFontFamily(Name);
-
-            WpfTypeface ??= FontHelper.CreateTypeface(WpfFontFamily ?? NRT.ThrowOnNull<WpfFontFamily>(), _style);
-#endif
             CreateDescriptorAndInitializeFontMetrics();
         }
 
 #if GDI
         /// <summary>
-        /// A GDI+ font object is used to setup the internal font objects.
+        /// A GDI+ font object is used to set up the internal font objects.
         /// </summary>
-        void InitializeFromGdi()
+        void InitializeFromGdi(GdiFont gdiFont)
         {
+            // Debug.Assert(false);  // TODO
             try
             {
                 Locks.EnterFontManagement();
                 if (GdiFontFamily != null!)
                 {
                     // Create font based on its family.
-                    GdiFont = new Font(GdiFontFamily, (float)_emSize, (GdiFontStyle)_style, GraphicsUnit.World);
+                    //GdiFont = 
+                    //new GdiFont(GdiFontFamily, (float)_emSize, (GdiFontStyle)_style, GraphicsUnit.World);
                 }
 
                 if (GdiFont != null!)
                 {
-                    _familyName = GdiFont.FontFamily.Name;
-                    // TODO_OLD: _glyphTypeface = XGlyphTypeface.GetOrCreateFromBytes(_gdiFont);
+                    //_familyName = GdiFont.FontFamily.Name;
+                    Debug.Assert(_originalFamilyName == GdiFont.FontFamily.Name);
                 }
                 else
                 {
@@ -406,6 +349,7 @@ namespace PdfSharp.Drawing
 #if WPF
         void InitializeFromWpf()
         {
+            // Debug.Assert(false);  // TODO
             if (WpfFontFamily != null)
             {
                 WpfTypeface = FontHelper.CreateTypeface(WpfFontFamily, _style);
@@ -413,7 +357,7 @@ namespace PdfSharp.Drawing
 
             if (WpfTypeface != null)
             {
-                _familyName = WpfTypeface.FontFamily.FamilyNames[XmlLanguage.GetLanguage("en-US")];
+                //_originalFamilyName = WpfTypeface.FontFamily.FamilyNames[XmlLanguage.GetLanguage("en-US")];
                 GlyphTypeface = XGlyphTypeface.GetOrCreateFromWpf(WpfTypeface) ?? NRT.ThrowOnNull<XGlyphTypeface>();
             }
             else
@@ -422,7 +366,7 @@ namespace PdfSharp.Drawing
             }
 
             if (GlyphTypeface == null!)
-                GlyphTypeface = XGlyphTypeface.GetOrCreateFrom(_familyName, new FontResolvingOptions(_style));
+                GlyphTypeface = XGlyphTypeface.GetOrCreateFrom(_originalFamilyName, new FontResolvingOptions(_style));
 
             CreateDescriptorAndInitializeFontMetrics();
         }
@@ -433,32 +377,20 @@ namespace PdfSharp.Drawing
         /// (Setup properties in their getters caused side effects during debugging because Visual Studio calls a getter
         /// too early to show its value in a debugger window.)
         /// </summary>
-        void CreateDescriptorAndInitializeFontMetrics()  // TODO_OLD: refactor
+        void CreateDescriptorAndInitializeFontMetrics()
         {
-            Debug.Assert(_fontMetrics == null, "InitializeFontMetrics() was already called.");
+            Debug.Assert(_fontMetrics == null, "InitializeFontMetrics must only called once.");
 
-            //var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
-            //OpenTypeDescriptor = (OpenTypeDescriptor)fontDescriptorCache.GetOrCreateDescriptorFor(this); //_familyName, _style, _glyphTypeface.FontFace);
-            //Debug.Assert(ReferenceEquals(OpenTypeDescriptor, GlyphTypeface.OTFontFace.OTDescriptor));
-            OpenTypeDescriptor = GlyphTypeface.OTFontFace.OTDescriptor;
+            OtFontDescriptor = GlyphTypeface.OtFont.FontDescriptor;
 
-            _fontMetrics = new XFontMetrics(OpenTypeDescriptor.Key, OpenTypeDescriptor.UnitsPerEm,
-                OpenTypeDescriptor.Ascender, OpenTypeDescriptor.Descender, OpenTypeDescriptor.Leading,
-                OpenTypeDescriptor.LineSpacing, OpenTypeDescriptor.CapHeight, OpenTypeDescriptor.XHeight,
-                OpenTypeDescriptor.StemV, 0, 0, 0,
-                OpenTypeDescriptor.UnderlinePosition, OpenTypeDescriptor.UnderlineThickness,
-                OpenTypeDescriptor.StrikeoutPosition, OpenTypeDescriptor.StrikeoutSize);
+            _fontMetrics = new XFontMetrics(OtFontDescriptor.Key, OtFontDescriptor.UnitsPerEm,
+                OtFontDescriptor.Ascender, OtFontDescriptor.Descender, OtFontDescriptor.Leading,
+                OtFontDescriptor.LineSpacing, OtFontDescriptor.CapHeight, OtFontDescriptor.XHeight,
+                OtFontDescriptor.StemV, 0, 0, 0,
+                OtFontDescriptor.UnderlinePosition, OtFontDescriptor.UnderlineThickness,
+                OtFontDescriptor.StrikeoutPosition, OtFontDescriptor.StrikeoutSize);
 
             XFontMetrics fm = Metrics;
-
-            // Already done in CreateDescriptorAndInitializeFontMetrics.
-            //if (_descriptor == null)
-            //    _descriptor = (OpenTypeDescriptor)FontDescriptorStock.Global.CreateDescriptor(this);  //(Name, (XGdiFontStyle)Font.Style);
-
-            UnitsPerEm = OpenTypeDescriptor.UnitsPerEm;
-            CellAscent = OpenTypeDescriptor.Ascender;
-            CellDescent = OpenTypeDescriptor.Descender;
-            CellSpace = OpenTypeDescriptor.LineSpacing;
 
 #if DEBUG_ && GDI
             int gdiValueUnitsPerEm = Font.FontFamily.GetEmHeight(Font.Style);
@@ -474,26 +406,28 @@ namespace PdfSharp.Drawing
             int wpfValueLineSpacing = (int)Math.Round(Family.LineSpacing * _descriptor.UnitsPerEm);
             Debug.Assert(wpfValueLineSpacing == CellSpace);
 #endif
-            Debug.Assert(fm.UnitsPerEm == OpenTypeDescriptor.UnitsPerEm);
+            Debug.Assert(fm.UnitsPerEm == OtFontDescriptor.UnitsPerEm);
         }
 
         ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Gets the XFontFamily object associated with this XFont object.
+        /// Gets the XFontFamily object associated with this font object.
         /// </summary>
         [Browsable(false)]
         public XFontFamily FontFamily => GlyphTypeface.FontFamily;
 
-        [Obsolete("Use Name to get the fonts family name. Name2 was accidentally released.")]
-        public string Name2 => GlyphTypeface.FontFamily.Name;
-
         /// <summary>
         /// Gets the font family name.
         /// </summary>
+        // It is Name (and not FamilyName) because of the API in GDI Font class.
         public string Name => GlyphTypeface.FamilyName;
 
-        //internal string FaceName => GlyphTypeface.FontName;
+        /// <summary>
+        /// The original family name as spelled by the user.
+        /// It may differ in case from the family name of the font file.
+        /// </summary>
+        readonly string _originalFamilyName;
 
         /// <summary>
         /// Gets the em-size of this font measured in the unit of this font object.
@@ -503,7 +437,7 @@ namespace PdfSharp.Drawing
         readonly double _emSize;
 
         /// <summary>
-        /// Gets style information for this Font object.
+        /// Gets style information for this font object.
         /// </summary>
         [Browsable(false)]
         public XFontStyleEx Style => _style;
@@ -533,7 +467,7 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Indicates whether this XFont object is a symbol font.
         /// </summary>
-        public bool IsSymbolFont => OpenTypeDescriptor.IsSymbolFont;
+        public bool IsSymbolFont => OtFontDescriptor.IsSymbolFont;
 
         /// <summary>
         /// Gets the PDF options of the font.
@@ -567,116 +501,49 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Gets the cell space for the font. The CellSpace is the line spacing, the sum of CellAscent and CellDescent and optionally some extra space.
         /// </summary>
-        public int CellSpace
-        {
-            get => _cellSpace;
-            internal set => _cellSpace = value;
-        }
-        int _cellSpace;
+        //public int CellSpace { get; private set; }
+        public int CellSpace => OtFontDescriptor.LineSpacing;
 
         /// <summary>
         /// Gets the cell ascent, the area above the baseline that is used by the font.
         /// </summary>
-        public int CellAscent { get; internal set; }
+        public int CellAscent => OtFontDescriptor.Ascender;
 
         /// <summary>
         /// Gets the cell descent, the area below the baseline that is used by the font.
         /// </summary>
-        public int CellDescent { get; internal set; }
+        public int CellDescent => OtFontDescriptor.Descender;
 
         /// <summary>
         /// Gets the font metrics.
         /// </summary>
         public XFontMetrics Metrics => _fontMetrics;
 
-        XFontMetrics _fontMetrics = default!;
+        XFontMetrics _fontMetrics = null!;
 
         /// <summary>
         /// Returns the line spacing, in pixels, of this font. The line spacing is the vertical distance
-        /// between the base lines of two consecutive lines of text. Thus, the line spacing includes the
+        /// between the baselines of two consecutive lines of text. Thus, the line spacing includes the
         /// blank space between lines along with the height of the character itself.
         /// </summary>
         public double GetHeight()
         {
             double value = CellSpace * _emSize / UnitsPerEm;
-#if CORE || WUI
             return value;
-#endif
-#if GDI && !WPF
-#if DEBUG_
-            double gdiValue = GdiFont.GetHeight();
-            Debug.Assert(DoubleUtil.AreRoughlyEqual(gdiValue, value, 5));
-#endif
-            return value;
-#endif
-#if WPF && !GDI
-            return value;
-#endif
-#if WPF && GDI  // Testing only
-            return value;
-#endif
         }
 
         /// <summary>
         /// Returns the line spacing, in the current unit of a specified Graphics object, of this font.
-        /// The line spacing is the vertical distance between the base lines of two consecutive lines of
+        /// The line spacing is the vertical distance between the baselines of two consecutive lines of
         /// text. Thus, the line spacing includes the blank space between lines along with the height of
         /// </summary>
         [Obsolete("Use GetHeight() without parameter.")]
-        public double GetHeight(XGraphics graphics)
-        {
-#if true
-            throw new InvalidOperationException("Honestly: Use GetHeight() without parameter!");
-#else
-#if CORE || WUI
-            double value = CellSpace * _emSize / UnitsPerEm;
-            return value;
-#endif
-#if GDI && !WPF
-            if (graphics._gfx != null)  // #MediumTrust
-            {
-                double value = Font.GetHeight(graphics._gfx);
-                Debug.Assert(value == Font.GetHeight(graphics._gfx.DpiY));
-                double value2 = CellSpace * _emSize / UnitsPerEm;
-                Debug.Assert(value - value2 < 1e-3, "??");
-                return Font.GetHeight(graphics._gfx);
-            }
-            return CellSpace * _emSize / UnitsPerEm;
-#endif
-#if WPF && !GDI
-            double value = CellSpace * _emSize / UnitsPerEm;
-            return value;
-#endif
-#if GDI && WPF  // Testing only
-            if (graphics.TargetContext == XGraphicTargetContext.GDI)
-            {
-#if DEBUG
-                double value = Font.GetHeight(graphics._gfx);
-
-                // 2355*(0.3/2048)*96 = 33.11719 
-                double myValue = CellSpace * (_emSize / (96 * UnitsPerEm)) * 96;
-                myValue = CellSpace * _emSize / UnitsPerEm;
-                //Debug.Assert(value == myValue, "??");
-                //Debug.Assert(value - myValue < 1e-3, "??");
-#endif
-                return Font.GetHeight(graphics._gfx);
-            }
-
-            if (graphics.TargetContext == XGraphicTargetContext.WPF)
-            {
-                double value = CellSpace * _emSize / UnitsPerEm;
-                return value;
-            }
-            // ReSharper disable HeuristicUnreachableCode
-            Debug.Fail("Either GDI or WPF.");
-            return 0;
-            // ReSharper restore HeuristicUnreachableCode
-#endif
-#endif
-        }
+        public double GetHeight(XGraphics _)
+            => throw new InvalidOperationException("Honestly: Use GetHeight() without parameter!");
 
         /// <summary>
-        /// Gets the line spacing of this font.
+        /// Gets the line spacing of this font as integer.
+        /// Nowadays using GetHeight is mostly the better choice.
         /// </summary>
         [Browsable(false)]
         public int Height => (int)Math.Ceiling(GetHeight());
@@ -685,13 +552,16 @@ namespace PdfSharp.Drawing
 
         internal XGlyphTypeface GlyphTypeface { get; private set; } = null!;
 
-        internal OpenTypeFontDescriptor OpenTypeDescriptor { get; private set; } = null!;
+        [Obsolete("Inconsistent naming, use GlyphTypeface.")]
+        internal XGlyphTypeface XGlyphTypeface => GlyphTypeface;
 
-        string FamilyName => _familyName;
+        internal OpenTypeFontDescriptor OtFontDescriptor { get; private set; } = null!;
 
-        string _familyName = "";
+        OpenTypeFontDescriptor IXFontInternals.OtFontDescriptor => OtFontDescriptor;
 
-        internal int UnitsPerEm { get; private set; }
+        internal int UnitsPerEm => OtFontDescriptor.UnitsPerEm;
+
+        int IXFontInternals.UnitsPerEm => UnitsPerEm;
 
         /// <summary>
         /// Override style simulations by using the value of StyleSimulations.
@@ -703,16 +573,22 @@ namespace PdfSharp.Drawing
         /// </summary>
         internal XStyleSimulations StyleSimulations { get; set; }
 
+        public IXFontInternals Internals => this;
+
         ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 #if GDI
         /// <summary>
         /// Gets the GDI family.
+        /// Can be null if font was created by a CFR.
         /// </summary>
-        /// <value>The GDI family.</value>
-        public GdiFontFamily GdiFontFamily { get; } = default!;
+        public GdiFontFamily? GdiFontFamily => field ?? GdiFont?.FontFamily ?? null;
 
-        internal GdiFont GdiFont { get; private set; } = default!;
+        /// <summary>
+        /// Gets the GDI font.
+        /// Can be null if font was created by a CFR.
+        /// </summary>
+        internal GdiFont? GdiFont => GlyphTypeface.GdiFont;
 
         internal static XFontStyleEx FontStyleFrom(GdiFont font)
         {
@@ -724,7 +600,7 @@ namespace PdfSharp.Drawing
         }
 
         /// <summary>
-        /// Implicit conversion form Font to XFont
+        /// Implicit conversion form GDI Font to XFont
         /// </summary>
         public static implicit operator XFont(GdiFont font) => new(font);
 #endif
@@ -732,31 +608,43 @@ namespace PdfSharp.Drawing
 #if WPF
         /// <summary>
         /// Gets the WPF font family.
-        /// Can be null.
+        /// Can be null if font was created by a CFR.
         /// </summary>
-        internal WpfFontFamily? WpfFontFamily { get; private set; }
+        internal WpfFontFamily? WpfFontFamily => field ?? GlyphTypeface.WpfFontFamily;
 
-        internal WpfTypeface? WpfTypeface { get; private set; }
+        /// <summary>
+        /// Gets the WPF typeface.
+        /// Can be null if font was created by a CFR.
+        /// </summary>
+        internal WpfTypeface? WpfTypeface
+        {
+            get => field ?? GlyphTypeface.WpfTypeface;
+            private set;
+        }
 #endif
 
         ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-        ///// <summary>
-        ///// Cache PdfFontTable.FontSelector to speed up finding the right PdfFont
-        ///// if this font is used more than once.
-        ///// </summary>
-        //internal string? PdfFontSelector { get; set; }
 
         internal void CheckVersion() => GlyphTypeface.CheckVersion();
 
         /// <summary>
         /// Gets the DebuggerDisplayAttribute text.
         /// </summary>
-        // ReSharper disable UnusedMember.Local
-        string DebuggerDisplay
-        // ReSharper restore UnusedMember.Local
-        {
-            get => Invariant($"font=('{Name}' {Size:0.##}{(Bold ? " bold" : "")}{(Italic ? " italic" : "")} {GlyphTypeface.StyleSimulations})");
-        }
+        string DebuggerDisplay 
+            => Invariant($"font=('{Name}' {Size:0.##}{(Bold ? " bold" : "")}{(Italic ? " italic" : "")} {GlyphTypeface.StyleSimulations})");
+    }
+}
+
+namespace PdfSharp.Drawing.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of XFont without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IXFontInternals
+    {
+        OpenTypeFontDescriptor OtFontDescriptor { get; }
+
+        int UnitsPerEm { get; }
     }
 }

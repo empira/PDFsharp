@@ -4,6 +4,7 @@
 #define ITALIC_SIMULATION
 
 using System.Text;
+using PdfSharp.Drawing.Internal;
 using PdfSharp.Internal;
 using PdfSharp.Internal.OpenType;
 using PdfSharp.Events;
@@ -20,11 +21,6 @@ using System.Windows.Media;
 using SysPoint = System.Windows.Point;
 using SysSize = System.Windows.Size;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-#endif
 
 // ReSharper disable RedundantNameQualifier
 // ReSharper disable CompareOfFloatsByEqualityOperator
@@ -37,6 +33,7 @@ namespace PdfSharp.Pdf  // #FILE
     internal interface IPageContentRenderer
     {
         // Just a marker interface.
+        void Close();
     }
 }
 
@@ -262,7 +259,7 @@ namespace PdfSharp.Drawing.Pdf
 
             Realize(pen);
 
-            AppendPartialArc(x, y, width, height, startAngle, sweepAngle, PathStart.MoveTo1st, new XMatrix());
+            AppendPartialArc(x, y, width, height, startAngle, sweepAngle, PathStart.MoveToFirst, new XMatrix());
             AppendStrokeFill(pen, null, XFillMode.Alternate, false);
         }
 
@@ -388,7 +385,7 @@ namespace PdfSharp.Drawing.Pdf
 
             const string format = DefaultNumberFormat4;
             AppendFormatPoint("{0:" + format + "} {1:" + format + "} m\n", x + width / 2, y + height / 2);
-            AppendPartialArc(x, y, width, height, startAngle, sweepAngle, PathStart.LineTo1st, new XMatrix());
+            AppendPartialArc(x, y, width, height, startAngle, sweepAngle, PathStart.LineToFirst, new XMatrix());
             AppendStrokeFill(pen, brush, XFillMode.Alternate, true);
         }
 
@@ -439,18 +436,17 @@ namespace PdfSharp.Drawing.Pdf
 
             if (pen == null && brush == null)
                 throw new ArgumentNullException(nameof(pen));
-
 #if CORE
             Realize(pen, brush);
             AppendPath(path.CorePath);
             AppendStrokeFill(pen, brush, path.FillMode, false);
 #endif
-#if GDI && !WPF
+#if GDI
             Realize(pen, brush);
             AppendPath(path.GdipPath);
             AppendStrokeFill(pen, brush, path.FillMode, false);
 #endif
-#if WPF && !GDI
+#if WPF
             Realize(pen, brush);
             AppendPath(path.PathGeometry);
             AppendStrokeFill(pen, brush, path.FillMode, false);
@@ -461,11 +457,6 @@ namespace PdfSharp.Drawing.Pdf
                 AppendPath(path._gdipPath);
             else
                 AppendPath(path._pathGeometry);
-            AppendStrokeFill(pen, brush, path.FillMode, false);
-#endif
-#if WUI
-            Realize(pen, brush);
-            AppendPath(path._pathGeometry);
             AppendStrokeFill(pen, brush, path.FillMode, false);
 #endif
         }
@@ -486,6 +477,8 @@ namespace PdfSharp.Drawing.Pdf
             double lineSpace = font.GetHeight();
             double cyAscent = lineSpace * font.CellAscent / font.CellSpace;
             double cyDescent = lineSpace * font.CellDescent / font.CellSpace;
+            double xHeight = lineSpace * font.OtFontDescriptor.XHeight / font.CellSpace;
+            double capHeight = lineSpace * font.OtFontDescriptor.CapHeight / font.CellSpace;
 
             //bool italicSimulation = (font.GlyphTypeface.StyleSimulations & XStyleSimulations.ItalicSimulation) != 0;
             bool boldSimulation = (font.GlyphTypeface.StyleSimulations & XStyleSimulations.BoldSimulation) != 0;
@@ -501,10 +494,10 @@ namespace PdfSharp.Drawing.Pdf
             //var ids = otDescriptor.GlyphIndicesFromCodepoints(codePoints);
             //var codeRun = new CharacterCodeRun(ids);
             var codePoints = font.IsSymbolFont
-                ? UnicodeHelper.SymbolCodePointsFromString(s, font.OpenTypeDescriptor)
+                ? UnicodeHelper.SymbolCodePointsFromString(s, font.OtFontDescriptor)
                 : UnicodeHelper.Utf32FromString(s /*, font.AnsiEncoding*/);
             var glyphTypeface = font.GlyphTypeface;
-            var otDescriptor = font.OpenTypeDescriptor;
+            var otDescriptor = font.OtFontDescriptor;
             var codePointsWithGlyphIndices = otDescriptor.GlyphIndicesFromCodePoints(codePoints);
 
             // Invoke RenderTextEvent.
@@ -695,12 +688,12 @@ namespace PdfSharp.Drawing.Pdf
                     var glyphRecord = textPart[0].ColorRecord!.Value;
                     for (var i = 0; i < glyphRecord.numLayers; i++)
                     {
-                        var layer = otDescriptor.FontFace.colr!.layerRecords[i + glyphRecord.firstLayerIndex];
+                        var layer = otDescriptor.Font.colr!.layerRecords[i + glyphRecord.firstLayerIndex];
                         var cp = new CodePointGlyphIndexPair(layer.glyphId, layer.glyphId);
                         // 0xffff is a special entry denoting the current foreground-color.
                         if (layer.paletteIndex != 0xffff)
                         {
-                            var color = otDescriptor.FontFace.cpal!.colorRecords[layer.paletteIndex];
+                            var color = otDescriptor.Font.cpal!.colorRecords[layer.paletteIndex];
                             _gfxState.RealizeBrush(new XSolidBrush(XColor.FromArgb(color.Argb)), _colorMode, 0, 0);
                         }
                         else
@@ -755,6 +748,8 @@ namespace PdfSharp.Drawing.Pdf
             double lineSpace = font.GetHeight();
             double cyAscent = lineSpace * font.CellAscent / font.CellSpace;
             double cyDescent = lineSpace * font.CellDescent / font.CellSpace;
+            double xHeight = lineSpace * font.OtFontDescriptor.XHeight / font.CellSpace;
+            double capHeight = lineSpace * font.OtFontDescriptor.CapHeight / font.CellSpace;
 
             bool italicSimulation = (font.GlyphTypeface.StyleSimulations & XStyleSimulations.ItalicSimulation) != 0;
             bool boldSimulation = (font.GlyphTypeface.StyleSimulations & XStyleSimulations.BoldSimulation) != 0;
@@ -1287,13 +1282,13 @@ namespace PdfSharp.Drawing.Pdf
                     else if (currentQuadrant == endQuadrant)
                     {
                         double ξ = currentQuadrant * 90 + (clockwise ? 0 : 90);
-                        AppendPartialArcQuadrant(x, y, width, height, ξ, β, PathStart.Ignore1st, matrix);
+                        AppendPartialArcQuadrant(x, y, width, height, ξ, β, PathStart.IgnoreFirst, matrix);
                     }
                     else
                     {
                         double ξ1 = currentQuadrant * 90 + (clockwise ? 0 : 90);
                         double ξ2 = currentQuadrant * 90 + (clockwise ? 90 : 0);
-                        AppendPartialArcQuadrant(x, y, width, height, ξ1, ξ2, PathStart.Ignore1st, matrix);
+                        AppendPartialArcQuadrant(x, y, width, height, ξ1, ξ2, PathStart.IgnoreFirst, matrix);
                     }
 
                     // Don’t stop immediately if arc is greater than 270 degrees
@@ -1402,17 +1397,17 @@ namespace PdfSharp.Drawing.Pdf
                 // Calculation for quarter 0 and 1
                 switch (pathStart)
                 {
-                    case PathStart.MoveTo1st:
+                    case PathStart.MoveToFirst:
                         pt1 = matrix.Transform(new XPoint(x0 + δx * cosα, y0 + δy * sinα));
                         AppendFormatPoint("{0:" + format + "} {1:" + format + "} m\n", pt1.X, pt1.Y);
                         break;
 
-                    case PathStart.LineTo1st:
+                    case PathStart.LineToFirst:
                         pt1 = matrix.Transform(new XPoint(x0 + δx * cosα, y0 + δy * sinα));
                         AppendFormatPoint("{0:" + format + "} {1:" + format + "} l\n", pt1.X, pt1.Y);
                         break;
 
-                    case PathStart.Ignore1st:
+                    case PathStart.IgnoreFirst:
                         break;
                 }
                 pt1 = matrix.Transform(new XPoint(x0 + δx * (cosα - κ * sinα), y0 + δy * (sinα + κ * cosα)));
@@ -1426,17 +1421,17 @@ namespace PdfSharp.Drawing.Pdf
                 // Calculation for quarter 2 and 3.
                 switch (pathStart)
                 {
-                    case PathStart.MoveTo1st:
+                    case PathStart.MoveToFirst:
                         pt1 = matrix.Transform(new XPoint(x0 - δx * cosα, y0 - δy * sinα));
                         AppendFormatPoint("{0:" + format + "} {1:" + format + "} m\n", pt1.X, pt1.Y);
                         break;
 
-                    case PathStart.LineTo1st:
+                    case PathStart.LineToFirst:
                         pt1 = matrix.Transform(new XPoint(x0 - δx * cosα, y0 - δy * sinα));
                         AppendFormatPoint("{0:" + format + "} {1:" + format + "} l\n", pt1.X, pt1.Y);
                         break;
 
-                    case PathStart.Ignore1st:
+                    case PathStart.IgnoreFirst:
                         break;
                 }
                 pt1 = matrix.Transform(new XPoint(x0 - δx * (cosα - κ * sinα), y0 - δy * (sinα + κ * cosα)));
@@ -1447,13 +1442,13 @@ namespace PdfSharp.Drawing.Pdf
             }
         }
 
-#if WPF || WUI
+#if WPF
         void AppendPartialArc(SysPoint point1, SysPoint point2, double rotationAngle,
             SysSize size, bool isLargeArc, SweepDirection sweepDirection, PathStart pathStart)
         {
             const string format = DefaultNumberFormat4;
 
-            Debug.Assert(pathStart == PathStart.Ignore1st);
+            Debug.Assert(pathStart == PathStart.IgnoreFirst);
 
             var points = GeometryHelper.ArcToBezier(point1.X, point1.Y, size.Width, size.Height, rotationAngle, isLargeArc,
               sweepDirection == SweepDirection.Clockwise, point2.X, point2.Y, out var pieces);
@@ -1703,7 +1698,7 @@ namespace PdfSharp.Drawing.Pdf
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Appends the content of a PathGeometry object.
         /// </summary>
@@ -1797,7 +1792,7 @@ namespace PdfSharp.Drawing.Pdf
                                 {
                                     // Draw partial arc.
                                     AppendPartialArc(currentPoint, arcSegment.Point, arcSegment.RotationAngle, arcSegment.Size,
-                                        arcSegment.IsLargeArc, arcSegment.SweepDirection, PathStart.Ignore1st);
+                                        arcSegment.IsLargeArc, arcSegment.SweepDirection, PathStart.IgnoreFirst);
                                     currentPoint = arcSegment.Point;
                                 }
                                 break;

@@ -22,9 +22,9 @@ namespace PdfSharp.Tests.Drawing
         public static bool HasGlyph(this XFont font, string text)
         {
             var codePoints = font.IsSymbolFont
-                ? UnicodeHelper.SymbolCodePointsFromString(text, font.OpenTypeDescriptor)
+                ? UnicodeHelper.SymbolCodePointsFromString(text, font.OtFontDescriptor)
                 : UnicodeHelper.Utf32FromString(text /*, font.AnsiEncoding*/);
-            var otDescriptor = font.OpenTypeDescriptor;
+            var otDescriptor = font.OtFontDescriptor;
             var codePointsWithGlyphIndices = otDescriptor.GlyphIndicesFromCodePoints(codePoints);
             bool hasGlyph = codePointsWithGlyphIndices.Length > 0;
             foreach (var item in codePointsWithGlyphIndices)

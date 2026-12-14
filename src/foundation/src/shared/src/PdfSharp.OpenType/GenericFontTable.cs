@@ -25,7 +25,7 @@ namespace PdfSharp.Internal.OpenType
             }
         }
 
-        public GenericFontTable(OpenTypeFontFace fontData, string tag)
+        public GenericFontTable(OpenTypeFont fontData, string tag)
           : base(fontData, tag)
         {
             FontData = fontData;

@@ -82,7 +82,7 @@ namespace MigraDocTests.Helpers
                 pdfResultDocument.Info.Title = "PDFsharp Unit Tests based on WPF";
 #else
                 pdfResultDocument.Info.Title = "PDFsharp Unit Tests";
-#warning Unsupported platform.
+#error Unsupported platform.
 #endif
                 pdfResultDocument.Info.Author = "Stefan Lange";
             }

@@ -11,12 +11,6 @@ using SysPoint = System.Windows.Point;
 using SysSize = System.Windows.Size;
 using SysRect = System.Windows.Rect;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-using SysRect = Windows.Foundation.Rect;
-#endif
 using PdfSharp.Internal;
 
 namespace PdfSharp.Drawing
@@ -116,7 +110,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Initializes a new instance of the XRect class.
         /// </summary>
@@ -678,7 +672,7 @@ namespace PdfSharp.Drawing
             => new(rect.X, rect.Y, rect.Width, rect.Height);
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Performs an implicit conversion from System.Windows.Rect to XRect.
         /// </summary>

@@ -3,10 +3,10 @@
 
 using Microsoft.Extensions.Logging;
 using PdfSharp;
+using PdfSharp.Drawing;
+using PdfSharp.Fonts;
 using PdfSharp.Logging;
 using PdfSharp.Pdf;
-using PdfSharp.Fonts;
-using PdfSharp.Drawing;
 using PdfSharp.Quality;
 
 namespace HelloWorld
@@ -15,7 +15,7 @@ namespace HelloWorld
     /// This sample is just a copy and used as a smoke test for PDFsharp development.
     /// For the original sample check the PDFsharp.Samples repository.
     /// </summary>
-    class Program
+    static class Program
     {
         static void Main(string[] _)
         {

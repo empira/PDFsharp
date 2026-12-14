@@ -35,8 +35,9 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        public new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
+            // ReSharper disable InconsistentNaming
             /// <summary>
             /// (Required) The file associated with this annotation.
             /// </summary>
@@ -56,6 +57,7 @@ namespace PdfSharp.Pdf.Annotations
             internal new static DictionaryMeta Meta => _meta ??= CreateMeta(typeof(Keys));
 
             static DictionaryMeta? _meta;
+            // ReSharper restore InconsistentNaming
         }
 
         /// <summary>

@@ -1,6 +1,8 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+
 using PdfSharp.Internal.OpenType;
 using PdfSharp.Drawing;
 #if GDI
@@ -19,10 +21,6 @@ using WpfBrush = System.Windows.Media.Brush;
 using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfTypeface = System.Windows.Media.Typeface;
 using WpfGlyphTypeface = System.Windows.Media.GlyphTypeface;
-#endif
-#if WUI
-using Windows.UI.Text;
-using Windows.UI.Xaml.Media;
 #endif
 
 namespace PdfSharp.Fonts.Internal
@@ -43,7 +41,7 @@ namespace PdfSharp.Fonts.Internal
             if (length == 0)
                 return new(); // not XSize.Empty !
 
-            var descriptor = font.OpenTypeDescriptor;
+            var descriptor = font.OtFontDescriptor;
             var size = new XSize
             {
                 // Height is the sum of ascender and descender.
@@ -88,30 +86,25 @@ namespace PdfSharp.Fonts.Internal
         {
             fontSource = null;
             // ReSharper disable once JoinDeclarationAndInitializer
-            GdiFont? font;
+            GdiFont? gdiFont;
 
             // Create ordinary Win32 font.
-            font = new GdiFont(familyName, (float)emSize, style, GraphicsUnit.World);
+            gdiFont = new GdiFont(familyName, (float)emSize, style, GraphicsUnit.World);
 
             // var name = font.Name; same as family name.
-            var gdiFamilyName = font.FontFamily.Name;
-#if true
+            var gdiFamilyName = gdiFont.FontFamily.Name;
+
             // Check for substitution if font is 'Microsoft Sans Serif'.
             if (gdiFamilyName.Equals("Microsoft Sans Serif"))
             {
                 // Is this the family we indeed requested?
                 if (!gdiFamilyName.Equals(familyName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // GDI returns a false safe font because the font was not found.
                     return null;
+                }
             }
-#else
-            if (!gdiFamilyName.Equals(familyName, StringComparison.OrdinalIgnoreCase))
-            {
-                var message = Invariant($"GDI request for font '' returns ''.");
-                PdfSharpLogHost.Logger.LogError(message);
-                return null;
-            }
-#endif
-            return font;
+            return gdiFont;
         }
 #endif
 
@@ -246,5 +239,10 @@ namespace PdfSharp.Fonts.Internal
             }
             return counter;
         }
+    }
+
+    public static class FontFactoryHack
+    {
+        public static string GetFontCachesState() => FontFactory.GetFontCachesState();
     }
 }

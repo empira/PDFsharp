@@ -32,28 +32,28 @@ namespace PdfSharp.Charting.Renderers
                         cri.LegendRendererInfo.X = remainingRect.Left;
                         cri.LegendRendererInfo.Y = remainingRect.Height / 2 - cri.LegendRendererInfo.Height / 2;
                         double width = cri.LegendRendererInfo.Width + LegendSpacing;
-                        remainingRect.X += (float_)width;
-                        remainingRect.Width -= (float_)width;
+                        remainingRect.X += (float)width;
+                        remainingRect.Width -= (float)width;
                         break;
 
                     case DockingType.Right:
                         cri.LegendRendererInfo.X = remainingRect.Right - cri.LegendRendererInfo.Width;
                         cri.LegendRendererInfo.Y = remainingRect.Height / 2 - cri.LegendRendererInfo.Height / 2;
-                        remainingRect.Width -= (float_)(cri.LegendRendererInfo.Width + LegendSpacing);
+                        remainingRect.Width -= (float)(cri.LegendRendererInfo.Width + LegendSpacing);
                         break;
 
                     case DockingType.Top:
                         cri.LegendRendererInfo.X = remainingRect.Width / 2 - cri.LegendRendererInfo.Width / 2;
                         cri.LegendRendererInfo.Y = remainingRect.Top;
                         double height = cri.LegendRendererInfo.Height + LegendSpacing;
-                        remainingRect.Y += (float_)height;
-                        remainingRect.Height -= (float_)height;
+                        remainingRect.Y += (float)height;
+                        remainingRect.Height -= (float)height;
                         break;
 
                     case DockingType.Bottom:
                         cri.LegendRendererInfo.X = remainingRect.Width / 2 - cri.LegendRendererInfo.Width / 2;
                         cri.LegendRendererInfo.Y = remainingRect.Bottom - cri.LegendRendererInfo.Height;
-                        remainingRect.Height -= (float_)(cri.LegendRendererInfo.Height + LegendSpacing);
+                        remainingRect.Height -= (float)(cri.LegendRendererInfo.Height + LegendSpacing);
                         break;
                 }
             }

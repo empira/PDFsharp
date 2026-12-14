@@ -14,7 +14,7 @@ namespace PdfSharp.Internal.OpenType
     // ReSharper disable once InconsistentNaming because "I" stands for "indirect", not "interface".
     sealed class IRefFontTable : OpenTypeFontTable
     {
-        public IRefFontTable(OpenTypeFontFace fontData, OpenTypeFontTable fontTable)
+        public IRefFontTable(OpenTypeFont fontData, OpenTypeFontTable fontTable)
             : base(null, fontTable.DirectoryEntry.Tag)
         {
             FontData = fontData;
@@ -36,7 +36,7 @@ namespace PdfSharp.Internal.OpenType
             if (DirectoryEntry.Tag != TableTagNames.Head)
             {
                 byte[] bytes = new byte[DirectoryEntry.PaddedLength];
-                Buffer.BlockCopy(_irefDirectoryEntry.FontTable.FontData!.OTFontSource.Bytes, _irefDirectoryEntry.Offset, bytes, 0, DirectoryEntry.PaddedLength);
+                Buffer.BlockCopy(_irefDirectoryEntry.FontTable.FontData!.FontSource.Bytes, _irefDirectoryEntry.Offset, bytes, 0, DirectoryEntry.PaddedLength);
                 uint checkSum1 = DirectoryEntry.CheckSum;
                 uint checkSum2 = CalcChecksum(bytes);
                 // TODO_OLD: Sometimes this Assert fails,
@@ -50,7 +50,7 @@ namespace PdfSharp.Internal.OpenType
         /// </summary>
         public override void Write(OpenTypeFontWriter writer)
         {
-            writer.Write(_irefDirectoryEntry.FontTable.FontData!.OTFontSource.Bytes, _irefDirectoryEntry.Offset, _irefDirectoryEntry.PaddedLength);
+            writer.Write(_irefDirectoryEntry.FontTable.FontData!.FontSource.Bytes, _irefDirectoryEntry.Offset, _irefDirectoryEntry.PaddedLength);
         }
     }
 }

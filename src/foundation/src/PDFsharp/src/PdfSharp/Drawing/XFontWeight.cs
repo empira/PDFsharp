@@ -1,6 +1,8 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using PdfSharp.Internal.OpenType;
+
 namespace PdfSharp.Drawing
 {
     /// <summary>
@@ -11,43 +13,48 @@ namespace PdfSharp.Drawing
     {
         internal XFontWeight(int weight)
         {
-            Weight = weight;
+            _weight = weight - 400;
         }
 
         /// <summary>
         /// Gets the weight of the font, a value between 1 and 999.
         /// </summary>
-        public int Weight { get; }
+        internal int Weight => RealWeight;
 
-        //public static XFontWeight FromOpenTypeWeight(int weightValue)
-        //{
-        //  if (weightValue < 1 || weightValue > 999)
-        //    throw new ArgumentOutOfRangeException(nameof(weightValue), "Parameter must be between 1 and 999.");
-        //  return new XFontWeight(weightValue);
-        //}
+        internal static XFontWeight FromOpenTypeWeight(int fontWeight)
+        {
+            if (fontWeight is < 1 or > 999)
+                throw new ArgumentOutOfRangeException(nameof(fontWeight), @"Parameter must be between 1 and 999.");
+            return new(fontWeight);
+        }
+
+        /// <summary>
+        /// Returns a value that represents the OpenType usWeightClass for the OpenTypeFontWeight object.
+        /// </summary>
+        public OpenTypeFontWeight ToOpenTypeWeight() => (OpenTypeFontWeight)RealWeight;
 
         /// <summary>
         /// Compares the specified font weights.
         /// </summary>
-        public static int Compare(XFontWeight left, XFontWeight right) 
-            => left.Weight - right.Weight;
+        public static int Compare(XFontWeight left, XFontWeight right)
+            => left._weight - right._weight;
 
         /// <summary>
         /// Implements the operator &lt;.
         /// </summary>
-        public static bool operator <(XFontWeight left, XFontWeight right) 
+        public static bool operator <(XFontWeight left, XFontWeight right)
             => Compare(left, right) < 0;
 
         /// <summary>
         /// Implements the operator &lt;=.
         /// </summary>
-        public static bool operator <=(XFontWeight left, XFontWeight right) 
+        public static bool operator <=(XFontWeight left, XFontWeight right)
             => Compare(left, right) <= 0;
 
         /// <summary>
         /// Implements the operator &gt;.
         /// </summary>
-        public static bool operator >(XFontWeight left, XFontWeight right) 
+        public static bool operator >(XFontWeight left, XFontWeight right)
             => Compare(left, right) > 0;
 
         /// <summary>
@@ -59,39 +66,41 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Implements the operator ==.
         /// </summary>
-        public static bool operator ==(XFontWeight left, XFontWeight right) 
+        public static bool operator ==(XFontWeight left, XFontWeight right)
             => Compare(left, right) == 0;
 
         /// <summary>
         /// Implements the operator !=.
         /// </summary>
-        public static bool operator !=(XFontWeight left, XFontWeight right) 
+        public static bool operator !=(XFontWeight left, XFontWeight right)
             => !(left == right);
 
         /// <summary>
         /// Determines whether the specified <see cref="XFontWeight"/> is equal to the current <see cref="XFontWeight"/>.
         /// </summary>
-        public bool Equals(XFontWeight obj) 
+        public bool Equals(XFontWeight obj)
             => this == obj;
 
         /// <summary>
         /// Determines whether the specified <see cref="T:System.Object"/> is equal to the current <see cref="T:System.Object"/>.
         /// </summary>
-        public override bool Equals(object? obj) 
+        public override bool Equals(object? obj)
             => obj is XFontWeight weight && this == weight;
 
         /// <summary>
         /// Serves as a hash function for this type.
         /// </summary>
-        public override int GetHashCode() => Weight;
+        public override int GetHashCode() => _weight;
+
+        int RealWeight => _weight + 400;
 
         /// <summary>
         /// Returns a <see cref="T:System.String"/> that represents the current <see cref="T:System.Object"/>.
         /// </summary>
-        public override string ToString() 
+        public override string ToString()
             => ConvertToString(null, null);
 
-        string IFormattable.ToString(string? format, IFormatProvider? provider) 
+        string IFormattable.ToString(string? format, IFormatProvider? provider)
             => ConvertToString(format, provider);
 
         internal string ConvertToString(string? format, IFormatProvider? provider)
@@ -99,7 +108,7 @@ namespace PdfSharp.Drawing
             provider ??= CultureInfo.InvariantCulture;
             if (!XFontWeights.FontWeightToString(Weight, out var weight))
                 return Weight.ToString(format, provider);
-            return weight; 
+            return weight;
         }
 
         /// <summary>
@@ -117,5 +126,8 @@ namespace PdfSharp.Drawing
                 _ => XFontWeights.Normal
             };
         }
+
+        // OpenTypeWeight - 400.
+        readonly int _weight;
     }
 }

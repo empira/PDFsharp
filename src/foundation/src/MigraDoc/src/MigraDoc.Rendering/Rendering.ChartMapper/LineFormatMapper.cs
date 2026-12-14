@@ -29,7 +29,7 @@ namespace MigraDoc.Rendering.ChartMapper
 
             lineFormat.DashStyle = domLineFormat.DashStyle switch
             {
-#if PSGFX
+#if PSG
                 DocumentObjectModel.Shapes.DashStyle.Dash => XDashStyles.Dash,
                 DocumentObjectModel.Shapes.DashStyle.DashDot => XDashStyles.DashDot,
                 DocumentObjectModel.Shapes.DashStyle.DashDotDot => XDashStyles.DashDotDot,

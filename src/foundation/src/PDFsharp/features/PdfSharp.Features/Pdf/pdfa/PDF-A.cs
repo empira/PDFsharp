@@ -74,7 +74,7 @@ namespace PdfSharp.Features.Pdf
             document.Save(fullName);
 
             // … and start a viewer.
-            PdfFileUtility.ShowDocument(fullName);
+            PdfFileUtility.ShowDocumentIfDebugging(fullName);
         }
     }
 }

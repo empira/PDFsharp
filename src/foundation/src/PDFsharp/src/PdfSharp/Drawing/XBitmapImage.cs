@@ -8,9 +8,6 @@ using PdfSharp.Internal.Threading;
 #endif
 #if WPF
 #endif
-#if WUI
-using Windows.UI.Xaml.Media.Imaging;
-#endif
 
 namespace PdfSharp.Drawing
 {
@@ -38,10 +35,7 @@ namespace PdfSharp.Drawing
 #if WPF
             DiagnosticsHelper.ThrowNotImplementedException("CreateBitmap");
 #endif
-#if WUI
-            DiagnosticsHelper.ThrowNotImplementedException("CreateBitmap");
-#endif
-#if CORE || GDI && !WPF // Prevent unreachable code error
+#if CORE || GDI // Prevent unreachable code error
             Initialize();
 #endif
         }

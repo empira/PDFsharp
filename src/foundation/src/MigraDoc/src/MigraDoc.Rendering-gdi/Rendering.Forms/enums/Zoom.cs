@@ -8,7 +8,7 @@ namespace MigraDoc.Rendering.Forms
     /// </summary>
     public enum Zoom
     {
-#if GDI && !WPF
+#if GDI
         /// <summary>
         /// Zoom factor 800%.
         /// </summary>

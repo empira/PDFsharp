@@ -117,8 +117,8 @@ namespace PdfSharp.Charting.Renderers
                         double rad = -(Math.PI / 2); // 90°
                         for (int idx = 0; idx < 10; idx += 2)
                         {
-                            points[idx].X = (float_)(pos.X + outerCircle * Math.Cos(rad));
-                            points[idx].Y = (float_)(pos.Y + outerCircle * Math.Sin(rad));
+                            points[idx].X = (float)(pos.X + outerCircle * Math.Cos(rad));
+                            points[idx].Y = (float)(pos.Y + outerCircle * Math.Sin(rad));
                             rad += radStep;
                         }
 
@@ -126,27 +126,29 @@ namespace PdfSharp.Charting.Renderers
                         rad = -(Math.PI / 4); // 45°
                         double x = innerCircle * Math.Cos(rad);
                         double y = innerCircle * Math.Sin(rad);
-                        points[1].X = (float_)(pos.X + x);
-                        points[1].Y = (float_)(pos.Y + y);
-                        points[9].X = (float_)(pos.X - x);
-                        points[9].Y = (float_)(pos.Y + y);
+                        points[1].X = (float)(pos.X + x);
+                        points[1].Y = (float)(pos.Y + y);
+                        points[9].X = (float)(pos.X - x);
+                        points[9].Y = (float)(pos.Y + y);
                         rad += radStep;
                         x = innerCircle * Math.Cos(rad);
                         y = innerCircle * Math.Sin(rad);
-                        points[3].X = (float_)(pos.X + x);
-                        points[3].Y = (float_)(pos.Y + y);
-                        points[7].X = (float_)(pos.X - x);
-                        points[7].Y = (float_)(pos.Y + y);
+                        points[3].X = (float)(pos.X + x);
+                        points[3].Y = (float)(pos.Y + y);
+                        points[7].X = (float)(pos.X - x);
+                        points[7].Y = (float)(pos.Y + y);
                         rad += radStep;
                         y = innerCircle * Math.Sin(rad);
                         points[5].X = pos.X;
-                        points[5].Y = (float_)(pos.Y + y);
-#if PSGFX
+                        points[5].Y = (float)(pos.Y + y);
+#if PSG_
                         throw new NotImplementedException("AddLines");
-                        //gp.AddLines(points);
+                        gp.AddLines(points.AsXPoints);
+                        new XPoint().AsXPoint
                     }
 #else
-                        gp.AddLines(points);
+                        //new XPoint().AsXPoint();
+                        gp.AddLines(points.AsXPoints);
                     }
                     break;
 #endif

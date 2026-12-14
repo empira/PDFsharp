@@ -116,13 +116,13 @@ namespace PdfSharp.Pdf.Advanced
     /// An internal hack to allow to interact PdfSharp.Graphics.FontFace with
     /// PDFsharp core lib.
     /// </summary>
-    interface IFontProxy // #PSGFX  IXGlyphTypeFaceProxy
+    interface IFontProxy // #PSG  IXGlyphTypeFaceProxy
     {
         void CheckVersion();
 
         string Key { get; }
 
-        OpenTypeFontFace FontFace { get; }
+        OpenTypeFont FontFace { get; }
 
         string FaceName { get; }
 

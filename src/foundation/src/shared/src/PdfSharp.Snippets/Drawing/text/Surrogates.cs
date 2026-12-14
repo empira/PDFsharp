@@ -30,9 +30,10 @@ namespace PdfSharp.Snippets.Drawing
             Cleanroom = true;
             IOUtility.EnsureAssets("fonts/Noto/Noto_Sans_TC/static/NotoSansTC-Regular.ttf");
 
-#if !GDI && !WPF
+#if CORE
             var fontSourceEmoji = XFontSource.CreateFromFile("c:/Windows/Fonts/seguiemj.ttf");
-            var glyphTypefaceEmoji = new XGlyphTypeface(fontSourceEmoji);
+            //var glyphTypefaceEmoji = new XGlyphTypeface(fontSourceEmoji);
+            var glyphTypefaceEmoji =XGlyphTypeface.CreateFrom(fontSourceEmoji);
             var fontEmoji = new XFont(glyphTypefaceEmoji, 10);
             
             //var fontSourceGothic = XFontSource.CreateFromFile("c:/Windows/Fonts/GOTHIC.TTF");
@@ -41,7 +42,8 @@ namespace PdfSharp.Snippets.Drawing
 
             var fontSourceSimSun = XFontSource.CreateFromFile("c:/Windows/Fonts/simsunb.ttf");
             //var fontSourceSimSun = XFontSource.CreateFromFile(IOUtility.GetAssetsPath("fonts/Noto/Noto_Sans_TC/static/NotoSansTC-Regular.ttf")!);
-            var glyphTypefaceSimSun = new XGlyphTypeface(fontSourceSimSun);
+            //var glyphTypefaceSimSun = new XGlyphTypeface(fontSourceSimSun);
+            var glyphTypefaceSimSun = XGlyphTypeface.CreateFrom(fontSourceSimSun);
             var fontSimSun = new XFont(glyphTypefaceSimSun, 10);
 #else
             var fontEmoji = new XFont("Segoe UI Emoji", 10);

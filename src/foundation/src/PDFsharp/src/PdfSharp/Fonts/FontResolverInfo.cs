@@ -2,6 +2,7 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Drawing;
+using PdfSharp.Internal.OpenType;
 #if CORE
 //using System.Drawing;
 #endif
@@ -57,8 +58,6 @@ namespace PdfSharp.Fonts
     [DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
     public class FontResolverInfo
     {
-        const string KeySuffix = ":FRK";  // Font Resolver Key
-
         /// <summary>
         /// Initializes a new instance of the <see cref="FontResolverInfo"/> struct.
         /// </summary>
@@ -80,8 +79,14 @@ namespace PdfSharp.Fonts
         {
             if (String.IsNullOrEmpty(faceName))
                 throw new ArgumentNullException(nameof(faceName));
+
             if (collectionNumber != 0)
                 throw new NotImplementedException("collectionNumber is not yet implemented and must be 0.");
+
+            // DELETE
+            //// New in PDFsharp 7. Must not clash with selection key.
+            //if (faceName.Contains('|'))
+            //    throw new InvalidOperationException("A face name from a font resolver must not contain '|' characters.");
 
             FaceName = faceName;
             MustSimulateBold = mustSimulateBold;
@@ -92,20 +97,20 @@ namespace PdfSharp.Fonts
         /// <summary>
         /// Initializes a new instance of the <see cref="FontResolverInfo"/> struct.
         /// </summary>
-        /// <param name="faceName">The name that uniquely identifies the font face.</param>
+        /// <param name="fullFaceName">The name that uniquely identifies the font face.</param>
         /// <param name="mustSimulateBold">Set to <c>true</c> to simulate bold when rendered. Not implemented and must be false.</param>
         /// <param name="mustSimulateItalic">Set to <c>true</c> to simulate italic when rendered.</param>
-        public FontResolverInfo(string faceName, bool mustSimulateBold, bool mustSimulateItalic)
-            : this(faceName, mustSimulateBold, mustSimulateItalic, 0)
+        public FontResolverInfo(string fullFaceName, bool mustSimulateBold, bool mustSimulateItalic)
+            : this(fullFaceName, mustSimulateBold, mustSimulateItalic, 0)
         { }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="FontResolverInfo" /> struct.
         /// </summary>
-        /// <param name="faceName">The name that uniquely identifies the font face.</param>
+        /// <param name="fullFaceName">The name that uniquely identifies the font face.</param>
         /// <param name="styleSimulations">The style simulation flags.</param>
-        public FontResolverInfo(string faceName, XStyleSimulations styleSimulations)
-            : this(faceName,
+        public FontResolverInfo(string fullFaceName, XStyleSimulations styleSimulations)
+            : this(fullFaceName,
                   (styleSimulations & XStyleSimulations.BoldSimulation) == XStyleSimulations.BoldSimulation,
                   (styleSimulations & XStyleSimulations.ItalicSimulation) == XStyleSimulations.ItalicSimulation, 0)
         { }
@@ -113,18 +118,15 @@ namespace PdfSharp.Fonts
         /// <summary>
         /// Gets the font resolver info key for this object.
         /// </summary>
-        internal string Key =>
-            _key ??= //KeyPrefix
-                FaceName.ToLowerInvariant()
-                + '/'
-                + (MustSimulateBold ? 'B' : 'b')
-                + (MustSimulateItalic ? 'I' : 'i')
-                + KeySuffix;
-        string? _key;
+        /// <remarks>
+        /// Example: “arial+B-”
+        /// </remarks>
+        internal string Key => field ??= OtKeyHelper.ComputeFontResolverInfoKey(FaceName.ToLowerInvariant(), MustSimulateBold, MustSimulateItalic);
 
         /// <summary>
-        /// A name that uniquely identifies the font face (not the family), e.g. the file name of the font. PDFsharp does not use this
+        /// A name that uniquely identifies the full font face (not only the family), e.g. the file name of the font. PDFsharp does not use this
         /// name internally, but passes it to the GetFont function of the IFontResolver interface to retrieve the font data.
+        /// Since PDFsharp 7 the name must not contain the pipe ('|') character.
         /// </summary>
         public string FaceName { get; }
 
@@ -154,6 +156,6 @@ namespace PdfSharp.Fonts
         /// Gets the DebuggerDisplayAttribute text.
         /// </summary>
         internal string DebuggerDisplay =>
-           $"FontResolverInfo: '{FaceName}',{(MustSimulateBold ? " simulate Bold" : "")}{(MustSimulateItalic ? " simulate Italic" : "")}";
+           $"FontResolverInfo: '{FaceName}'+'{(MustSimulateBold ? "B" : "-")}{(MustSimulateItalic ? "I" : "-")}'";
     }
 }

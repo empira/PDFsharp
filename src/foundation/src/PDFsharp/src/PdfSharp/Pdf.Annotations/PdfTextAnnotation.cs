@@ -1,9 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-// v7.0.0 TODO review
-
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Annotations
 {
@@ -14,9 +12,13 @@ namespace PdfSharp.Pdf.Annotations
     {
         // Reference 2.0: 12.5.6.4  Text annotations / Page 482
 
-        [Obsolete("PDFsharp 6.4: Use a constructor with a PDF document parameter.")]
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PdfTextAnnotation"/> class.
+        /// </summary>
+        /// <exception cref="NotImplementedException">Use a constructor with a PDF document parameter.</exception>
+        [Obsolete("Use a constructor with a PDF document parameter.")]
         public PdfTextAnnotation() 
-            => throw new NotImplementedException("PDFsharp 6.4: Use a constructor with a PDF document parameter.");
+            => throw new NotImplementedException("Use a constructor with a PDF document parameter.");
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PdfTextAnnotation"/> class.
@@ -44,15 +46,6 @@ namespace PdfSharp.Pdf.Annotations
             Icon = PdfTextAnnotationIcons.Comment;
             //Color = XColors.Yellow;
         }
-
-        //    public static PdfTextAnnotation CreateDocumentLink(PdfRectangle rect, int destinationPage)
-        //    {
-        //      PdfTextAnnotation link = new PdfTextAnnotation();
-        //      //link.linkType = PdfTextAnnotation.LinkType.Document;
-        //      //link.Rectangle = rect;
-        //      //link.destPage = destinationPage;
-        //      return link;
-        //    }
 
         /// <summary>
         /// Gets or sets a flag indicating whether the annotation should initially be displayed open.
@@ -93,7 +86,7 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
             // Reference 2.0: Table 175 — Additional entries specific to a text annotation / Page 482
 

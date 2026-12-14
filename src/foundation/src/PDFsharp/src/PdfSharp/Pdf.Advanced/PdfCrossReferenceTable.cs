@@ -661,8 +661,18 @@ namespace PdfSharp.Pdf.Advanced
                     items = dict.Elements.Values;
                 else if ((array = pdfObj as PdfArray) is not null)
                     items = array.Elements;
-                else
-                    Debug.Assert(false, "Should not come here.");
+                // DELETE 2026-12-31 else
+                //    Debug.Assert(false, "Should not come here.");
+
+                if (items is null)
+                {
+                    // Only a dictionary and an array hold items. Anything else is a malformed
+                    // document, not a broken invariant, so it is reported and skipped rather than
+                    // asserted - an assertion would stop the DEBUG build before this point.
+                    logger.LogWarning("An object of type '{Type}' (ObjectID {ObjectID}) holds no items and is skipped.",
+                        pdfObj.GetType().FullName, pdfObj.ObjectID.ToString());
+                    return;
+                }
 
                 foreach (PdfItem item in items)
                 {

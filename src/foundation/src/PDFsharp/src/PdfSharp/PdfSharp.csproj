@@ -8,8 +8,8 @@
     <!--<DefineConstants>$(DefineConstants);CORE</DefineConstants>-->
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>..\..\..\..\..\StrongnameKey.snk</AssemblyOriginatorKeyFile>
-    <IsTrimmable Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">true</IsTrimmable>
-    <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))">true</IsAotCompatible>
+    <IsTrimmable Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsTrimmable>
+    <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
     <NoWarn>$(NoWarn);2070</NoWarn>
   </PropertyGroup>
 
@@ -52,10 +52,8 @@
     <ProjectReference Include="..\..\..\shared\src\PdfSharp.System\PdfSharp.System.csproj" />
   </ItemGroup>
 
-  <ItemGroup >
-    <Reference Include="PdfSharp.License">
-      <HintPath>..\..\..\..\..\..\assets\license\bin\$(PdfSharpLicenseVersion)\PdfSharp.License.dll</HintPath>
-    </Reference>
+  <ItemGroup>
+    <PackageReference Include="empira.License" />
   </ItemGroup>
 
   <ItemGroup>
@@ -66,11 +64,12 @@
     <InternalsVisibleTo Include="$(AssemblyName).Tests,         PublicKey=$(PDFsharpStronNamePublicKey)" />
     <InternalsVisibleTo Include="$(AssemblyName).TestHelper,    PublicKey=$(PDFsharpStronNamePublicKey)" />
     <InternalsVisibleTo Include="$(AssemblyName).License.Tests, PublicKey=$(PDFsharpStronNamePublicKey)" />
+    <!-- TODO Remove IVT for PdfSharp.Forms -->
+    <!--<InternalsVisibleTo Include="$(AssemblyName).Forms,         PublicKey=$(PDFsharpStronNamePublicKey)" />-->
     <InternalsVisibleTo Include="$(AssemblyName).Forms,         PublicKey=$(PDFsharpStronNamePublicKey)" />
     <InternalsVisibleTo Include="$(AssemblyName).Forms.Tests,   PublicKey=$(PDFsharpStronNamePublicKey)" />
     <InternalsVisibleTo Include="PdfSharp.Annotations.Tests,    PublicKey=$(PDFsharpStronNamePublicKey)" />
     <InternalsVisibleTo Include="MigraDoc.Graphics.Tests,       PublicKey=$(PDFsharpStronNamePublicKey)" />
-    <InternalsVisibleTo Include="PdfSharp.Graphics.Pdf.Tests,   PublicKey=$(PDFsharpStronNamePublicKey)" />
     <InternalsVisibleTo Include="PdfSharp.Graphics.Pdf.Tests,   PublicKey=$(PDFsharpStronNamePublicKey)" />
 
     <!-- TODO: Use a set of extensions to access PDFsharp stuff in PdfSharp.Graphics.Pdf. -->
@@ -88,6 +87,10 @@
 
   <ItemGroup>
     <Folder Include="Fonts.OpenType\" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Encoding.CodePages" />
   </ItemGroup>
 
 </Project>

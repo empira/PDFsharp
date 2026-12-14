@@ -2,10 +2,10 @@
 // See the LICENSE file in the solution root for more information.
 
 using Microsoft.Extensions.Logging;
+using PdfSharp.Internal.Imaging;
 using PdfSharp.Logging;
-using System.IO;
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     abstract class BitmapImageImporter
     {
@@ -36,104 +36,18 @@ namespace PdfSharp.Internal.Imaging
             importedImage.DpiY = ProcessDpi(importedImage.DpiY);
             return;
 
-            float_ ProcessDpi(float_ dpi)
+            float ProcessDpi(float dpi)
             {
                 int i = (int)(dpi + .5);
                 double diff = Math.Abs(dpi - (double)i);
                 // If DPI value is less than 0.1 % of the nearest integer, return the integer.
-#if true
+
                 // Rounding only for 72 and 96 DPI.
-                if ((i == 72 || i == 96) && diff * 1000 < i)
+                if (i is 72 or 96 && diff * 1000 < i)
                     return i;
-#else
-                    // Rounding for all values.
-                    if (diff * 1000 < i)
-                        return i;
-#endif
                 return dpi;
             }
         }
-    }
-
-    /// <summary>
-    /// Image importer class.
-    /// </summary>
-    public static class ToBeNamed // Also rename file.  @@@
-    {
-        /// <summary>
-        /// Tries to import an image. Returns true on success.
-        /// </summary>
-        /// <param name="bitmapImageStream">The bitmap image stream.</param>
-        /// <param name="importedImage">The imported image.</param>
-        public static bool TryImportImage(Stream bitmapImageStream,
-            [MaybeNullWhen(false)] out ImportedImage importedImage)
-        {
-            try
-            {
-                byte[] bitmapBytes;
-                using (var worker = new StreamReaderWorker(bitmapImageStream))
-                {
-                    bitmapBytes = worker.Data;
-                    Debug.Assert(bitmapBytes.Length == worker.Length);
-                }
-                return TryImportImage(bitmapBytes, out importedImage);
-            }
-            catch (Exception ex)
-            {
-                LogHost.Logger.LogWarning(
-                    $"Unhandled exception in TryImportImage, maybe caused by an unsupported image format. {ex.ToString()}");
-            }
-
-            importedImage = null!;
-            return false;
-        }
-
-        /// <summary>
-        /// Tries to import an image. Returns true on success.
-        /// </summary>
-        /// <param name="bitmapBytes">The bitmap bytes.</param>
-        /// <param name="importedImage">The imported image.</param>
-        public static bool TryImportImage(byte[] bitmapBytes,
-            [MaybeNullWhen(false)] out ImportedImage importedImage)
-        {
-#if true
-            foreach (var importer in Importers)
-            {
-                if (importer.TryImport(bitmapBytes, out importedImage))
-                    return true;
-            }
-#else
-            if (PngImporter.TryImport(bitmapBytes, out importedImage))
-                return true;
-
-            if (JpegImporter.TryImport(bitmapBytes, out importedImage))
-                return true;
-
-            if (BmpImporter.TryImport(bitmapBytes, out importedImage))
-                return true;
-#endif
-            importedImage = null!;
-            return false;
-        }
-
-        /// <summary>
-        /// Tries to import a BMP image. Returns true on success.
-        /// </summary>
-        /// <param name="bitmapBytes">The bitmap bytes.</param>
-        /// <param name="importedImage">The imported image.</param>
-        public static bool TryImportImageBmp(byte[] bitmapBytes,
-            [MaybeNullWhen(false)] out ImportedImage importedImage)
-        {
-            if (BmpImporter.TryImport(bitmapBytes, out importedImage))
-                return true;
-            importedImage = null!;
-            return false;
-        }
-
-        static readonly BmpImageImporter BmpImporter = new();
-        static readonly JpegImageImporter JpegImporter = new();
-        static readonly PngImageImporter PngImporter = new();
-        static readonly BitmapImageImporter[] Importers = [JpegImporter, PngImporter, BmpImporter];
     }
 }
 
@@ -147,7 +61,7 @@ namespace PdfSharp.Internal.Imaging // #FILE
         /// <summary>
         /// The number of inches per meter
         /// </summary>
-        public const float_ InchPerMeter = 100 / 2.54f; // 39.37007874015748031496062992126
+        public const float InchPerMeter = 100 / 2.54f; // 39.37007874015748031496062992126
 
         /// <summary>
         /// Gets the image format.
@@ -157,22 +71,22 @@ namespace PdfSharp.Internal.Imaging // #FILE
         /// <summary>
         /// Gets the width of the image in Point.
         /// </summary>
-        public float_ Width { get; internal set; }
+        public float Width { get; internal set; }
 
         /// <summary>
         /// Gets the height of the image in Point.
         /// </summary>
-        public float_ Height { get; internal set; }
+        public float Height { get; internal set; }
 
         /// <summary>
         /// Gets the horizontal DPI value.
         /// </summary>
-        public float_ DpiX { get; internal set; } = 96;  // Never 0
+        public float DpiX { get; internal set; } = 96;  // Never 0
 
         /// <summary>
         /// Gets the vertical DPI value.
         /// </summary>
-        public float_ DpiY { get; internal set; } = 96;
+        public float DpiY { get; internal set; } = 96;
 
         /// <summary>
         /// Gets the width of the image in pixel.
@@ -200,7 +114,7 @@ namespace PdfSharp.Internal.Imaging // #FILE
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Represents an imported raster image.
@@ -300,7 +214,7 @@ namespace PdfSharp.Internal.Imaging
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Represents an imported BMP image.
@@ -340,7 +254,7 @@ namespace PdfSharp.Internal.Imaging
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Represents an imported PNG image.
@@ -352,7 +266,7 @@ namespace PdfSharp.Internal.Imaging
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Represents an imported JPEG image.
@@ -365,27 +279,27 @@ namespace PdfSharp.Internal.Imaging
         /// <summary>
         /// The horizontal DPM (dots per meter). Can be 0 if not supported by the image format.
         /// </summary>
-        public float_ DpmX { get; internal set; }
+        public float DpmX { get; internal set; }
 
         /// <summary>
         /// The vertical DPM (dots per meter). Can be 0 if not supported by the image format.
         /// </summary>
-        public float_ DpmY { get; internal set; }
+        public float DpmY { get; internal set; }
 
         /// <summary>
         /// The horizontal component of the aspect ratio. Can be 0 if not supported by the image format.
         /// Note: Aspect ratio will be set if either DPI or DPM was set but may also be available in the absence of both DPI and DPM.
         /// </summary>
-        public float_ HorizontalAspectRatio { get; internal set; }
+        public float HorizontalAspectRatio { get; internal set; }
 
         /// <summary>
         /// The vertical component of the aspect ratio. Can be 0 if not supported by the image format.
         /// </summary>
-        public float_ VerticalAspectRatio { get; internal set; }
+        public float VerticalAspectRatio { get; internal set; }
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// The image formats.
@@ -451,7 +365,7 @@ namespace PdfSharp.Internal.Imaging
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Helper for dealing with byte[] data.
@@ -521,7 +435,7 @@ namespace PdfSharp.Internal.Imaging
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Helper for dealing with Streams and files.
@@ -616,7 +530,7 @@ namespace PdfSharp.Internal.Imaging
     }
 }
 
-namespace PdfSharp.Internal.Imaging
+namespace PdfSharp.Internal.Imaging // #FILE
 {
     /// <summary>
     /// Helper for dealing with Stream data, including streams that do not implement the Length property.

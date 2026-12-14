@@ -3,14 +3,14 @@
 
 using System.Text;
 using Microsoft.Extensions.Logging;
-using PdfSharp.Internal.OpenType;
+using PdfSharp.Internal;
+using PdfSharp.Drawing.Internal;
 using PdfSharp.Internal.Threading;
-using PdfSharp.Pdf.Internal;
+using PdfSharp.Internal.OpenType;
 using PdfSharp.Pdf;
 using PdfSharp.Drawing.Pdf;
 using PdfSharp.Events;
 using PdfSharp.Fonts.Internal;
-using PdfSharp.Internal;
 using PdfSharp.Logging;
 using PdfSharp.Pdf.Advanced;
 
@@ -38,44 +38,32 @@ using WpfBrush = System.Windows.Media.Brush;
 using WpfPen = System.Windows.Media.Pen;
 using WpfBrushes = System.Windows.Media.Brushes;
 #endif
-#if WUI
-using System.Numerics;
-using Windows.UI;
-using Windows.UI.Xaml.Controls;
-using Microsoft.Graphics.Canvas;
-using Microsoft.Graphics.Canvas.Geometry;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-using SysRect = Windows.Foundation.Rect;
-#endif
 
 #pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
-#pragma warning disable 1587 // TODO_DOC: XML comment is not placed on a valid language element
+//#pragma warning disable 1587 // TODO_DOC: XML comment is not placed on a valid language element
 // ReSharper disable UseNullPropagation
 // ReSharper disable RedundantNameQualifier
 // ReSharper disable UseNameofExpression
 
 namespace PdfSharp.Drawing
 {
-    /// <summary>
-    /// Holds information about the current state of the XGraphics object.
-    /// </summary>
-    [Flags]
-    enum InternalGraphicsMode
-    {
-        DrawingGdiGraphics,
-        DrawingPdfContent,
-        DrawingBitmap,
-    }
+    // KEEP
+    ///// <summary>
+    ///// Holds information about the current state of the XGraphics object.
+    ///// </summary>
+    //[Flags]
+    //enum InternalGraphicsMode
+    //{
+    //    DrawingGdiGraphics,
+    //    DrawingPdfContent,
+    //    DrawingBitmap,
+    //}
 
     /// <summary>
     /// Represents a drawing surface for a fixed size page.
     /// </summary>
-    public sealed class XGraphics : IDisposable
+    public sealed class XGraphics : IDisposable, IXGraphicsInternals
     {
-#if CORE
-        // TODO_OLD: Implement better concept of a measure context.
-#endif
 #if GDI
         /// <summary>
         /// Initializes a new instance of the XGraphics class.
@@ -117,15 +105,18 @@ namespace PdfSharp.Drawing
                     break;
 
                 case XGraphicsUnit.Millimeter:
-                    _pageSizePoints = new XSize(XUnitPt.FromMillimeter(size.Width), XUnitPt.FromMillimeter(size.Height));
+                    _pageSizePoints =
+ new XSize(XUnitPt.FromMillimeter(size.Width), XUnitPt.FromMillimeter(size.Height));
                     break;
 
                 case XGraphicsUnit.Centimeter:
-                    _pageSizePoints = new XSize(XUnitPt.FromCentimeter(size.Width), XUnitPt.FromCentimeter(size.Height));
+                    _pageSizePoints =
+ new XSize(XUnitPt.FromCentimeter(size.Width), XUnitPt.FromCentimeter(size.Height));
                     break;
 
                 case XGraphicsUnit.Presentation:
-                    _pageSizePoints = new XSize(XUnitPt.FromPresentation(size.Width), XUnitPt.FromPresentation(size.Height));
+                    _pageSizePoints =
+ new XSize(XUnitPt.FromPresentation(size.Width), XUnitPt.FromPresentation(size.Height));
                     break;
 
                 default:
@@ -146,7 +137,8 @@ namespace PdfSharp.Drawing
         /// <param name="pageUnit">The page unit.</param>
         /// <param name="pageDirection">The page direction.</param>
         /// <param name="renderEvents">The render events.</param>
-        XGraphics(DrawingContext? dc, XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection, RenderEvents? renderEvents = null)
+        XGraphics(DrawingContext? dc, XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection, RenderEvents? renderEvents
+ = null)
         {
             RenderEvents = renderEvents;
 
@@ -187,7 +179,8 @@ namespace PdfSharp.Drawing
         /// <param name="pageUnit">The page unit.</param>
         /// <param name="pageDirection">The page direction.</param>
         /// <param name="renderEvents">The render events.</param>
-        XGraphics(Canvas canvas, XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection, RenderEvents? renderEvents = null)
+        XGraphics(Canvas canvas, XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection, RenderEvents? renderEvents
+ = null)
         {
             //throw new ArgumentNullException("canvas");
             if (canvas == null!)
@@ -229,67 +222,18 @@ namespace PdfSharp.Drawing
                     break;
 
                 case XGraphicsUnit.Millimeter:
-                    _pageSizePoints = new XSize(XUnitPt.FromMillimeter(size.Width), XUnitPt.FromMillimeter(size.Height));
+                    _pageSizePoints =
+ new XSize(XUnitPt.FromMillimeter(size.Width), XUnitPt.FromMillimeter(size.Height));
                     break;
 
                 case XGraphicsUnit.Centimeter:
-                    _pageSizePoints = new XSize(XUnitPt.FromCentimeter(size.Width), XUnitPt.FromCentimeter(size.Height));
+                    _pageSizePoints =
+ new XSize(XUnitPt.FromCentimeter(size.Width), XUnitPt.FromCentimeter(size.Height));
                     break;
 
                 case XGraphicsUnit.Presentation:
-                    _pageSizePoints = new XSize(XUnitPt.FromPresentation(size.Width), XUnitPt.FromPresentation(size.Height));
-                    break;
-
-                default:
-                    throw new NotSupportedException($"Unit {pageUnit}");
-            }
-
-            _pageDirection = pageDirection;
-            Initialize();
-        }
-#endif
-
-#if WUI
-        /// <summary>
-        /// Initializes a new instance of the XGraphics class.
-        /// </summary>
-        /// <param name="canvasDrawingSession">The canvas.</param>
-        /// <param name="size">The size.</param>
-        /// <param name="pageUnit">The page unit.</param>
-        /// <param name="pageDirection">The page direction.</param>
-        XGraphics(CanvasDrawingSession canvasDrawingSession, XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection)
-        {
-            if (canvasDrawingSession == null)
-                throw new ArgumentNullException(nameof(canvasDrawingSession));
-
-            _cds = canvasDrawingSession;
-
-            _gsStack = new GraphicsStateStack(this);
-            TargetContext = XGraphicTargetContext.WPF;
-
-            _drawGraphics = true;
-            _pageSize = new XSize(size.Width, size.Height);
-            _pageUnit = pageUnit;
-            switch (pageUnit)
-            {
-                case XGraphicsUnit.Point:
-                    _pageSizePoints = new XSize(size.Width, size.Height);
-                    break;
-
-                case XGraphicsUnit.Inch:
-                    _pageSizePoints = new XSize(XUnit.FromInch(size.Width), XUnit.FromInch(size.Height));
-                    break;
-
-                case XGraphicsUnit.Millimeter:
-                    _pageSizePoints = new XSize(XUnit.FromMillimeter(size.Width), XUnit.FromMillimeter(size.Height));
-                    break;
-
-                case XGraphicsUnit.Centimeter:
-                    _pageSizePoints = new XSize(XUnit.FromCentimeter(size.Width), XUnit.FromCentimeter(size.Height));
-                    break;
-
-                case XGraphicsUnit.Presentation:
-                    _pageSizePoints = new XSize(XUnit.FromPresentation(size.Width), XUnit.FromPresentation(size.Height));
+                    _pageSizePoints =
+ new XSize(XUnitPt.FromPresentation(size.Width), XUnitPt.FromPresentation(size.Height));
                     break;
 
                 default:
@@ -316,13 +260,16 @@ namespace PdfSharp.Drawing
                 throw new ArgumentNullException(nameof(page));
 
             if (page.Owner == null)
-                throw new ArgumentException("You cannot draw on a page that is not owned by a PdfDocument object.", nameof(page));
+                throw new ArgumentException("You cannot draw on a page that is not owned by a PdfDocument object.",
+                    nameof(page));
 
             if (page.RenderContent != null)
-                throw new InvalidOperationException("Another page content renderer object already exists for this page and must be disposed before a new one can be created.");
+                throw new InvalidOperationException(
+                    "Another page content renderer object already exists for this page and must be disposed before a new one can be created.");
 
             if (page.Owner.IsReadOnly)
-                throw new InvalidOperationException("Cannot create XGraphics for a page of a document that cannot be modified. Use PdfDocumentOpenMode.Modify.");
+                throw new InvalidOperationException(
+                    "Cannot create XGraphics for a page of a document that cannot be modified. Use PdfDocumentOpenMode.Modify.");
 
             _gsStack = new(this);
 
@@ -344,6 +291,7 @@ namespace PdfSharp.Drawing
                 default:
                     throw new InvalidOperationException();
             }
+
             page.RenderContent = content;
 #if CORE
             TargetContext = XGraphicTargetContext.CORE;
@@ -389,6 +337,7 @@ namespace PdfSharp.Drawing
                 default:
                     throw new NotSupportedException($"Unit {pageUnit}");
             }
+
             _pageUnit = pageUnit;
             _pageDirection = pageDirection;
 
@@ -401,7 +350,7 @@ namespace PdfSharp.Drawing
         XGraphics(XGraphicsUnit pageUnit, XPageDirection pageDirection, RenderEvents? renderEvents = null)
         {
             RenderEvents = renderEvents;
-            _gsStack = default!;
+            _gsStack = null!;
 #if CORE
             TargetContext = XGraphicTargetContext.CORE;
 #endif
@@ -437,7 +386,7 @@ namespace PdfSharp.Drawing
             _pageSize = form.Size;
             Initialize();
 #endif
-#if GDI && !WPF
+#if GDI
             try
             {
                 Locks.EnterGdiPlus();
@@ -456,8 +405,10 @@ namespace PdfSharp.Drawing
                         //                                                                                    Display                 | LaserJet
                         //                                                                               DPI   96 : 120               | 300
                         // physical device size in MM                                                    ---------------------------------------------
-                        int horzSizeMM = NativeMethods.GetDeviceCaps(hdc, NativeMethods.HORZSIZE);    // = 360 : 360               | 198 (not 210)
-                        int vertSizeMM = NativeMethods.GetDeviceCaps(hdc, NativeMethods.VERTSIZE);    // = 290 : 290               | 288 (hot 297)
+                        int horzSizeMM =
+ NativeMethods.GetDeviceCaps(hdc, NativeMethods.HORZSIZE);    // = 360 : 360               | 198 (not 210)
+                        int vertSizeMM =
+ NativeMethods.GetDeviceCaps(hdc, NativeMethods.VERTSIZE);    // = 290 : 290               | 288 (hot 297)
                                                                                                       // Cool:
                                                                                                       // My monitor is a Sony SDM-N80 and its size is EXACTLY 360mm x 290mm!!
                                                                                                       // It is an 18.1" Flat Panel LCD from 2002 and these are the values
@@ -470,12 +421,16 @@ namespace PdfSharp.Drawing
                                                                                                       // Obviously my ATI driver reports the exact size of the monitor.
 
                         // device size in pixel
-                        int horzSizePixel = NativeMethods.GetDeviceCaps(hdc, NativeMethods.HORZRES);     // = 1280 : 1280             | 4676
-                        int vertSizePixel = NativeMethods.GetDeviceCaps(hdc, NativeMethods.VERTRES);     // = 1024 : 1024             | 6814
+                        int horzSizePixel =
+ NativeMethods.GetDeviceCaps(hdc, NativeMethods.HORZRES);     // = 1280 : 1280             | 4676
+                        int vertSizePixel =
+ NativeMethods.GetDeviceCaps(hdc, NativeMethods.VERTRES);     // = 1024 : 1024             | 6814
 
                         // 'logical' device resolution in DPI
-                        int logResX = NativeMethods.GetDeviceCaps(hdc, NativeMethods.LOGPIXELSX);  // = 96 : 120                | 600
-                        int logResY = NativeMethods.GetDeviceCaps(hdc, NativeMethods.LOGPIXELSY);  // = 96 : 120                | 600
+                        int logResX =
+ NativeMethods.GetDeviceCaps(hdc, NativeMethods.LOGPIXELSX);  // = 96 : 120                | 600
+                        int logResY =
+ NativeMethods.GetDeviceCaps(hdc, NativeMethods.LOGPIXELSY);  // = 96 : 120                | 600
 
                         // now we can get the 'physical' device resolution...
                         float phyResX = horzSizePixel / (horzSizeMM / 25.4f);  // = 98.521210 : 128.00000   | 599.85052
@@ -508,13 +463,13 @@ namespace PdfSharp.Drawing
                     _gfx = Graphics.FromHwnd(IntPtr.Zero);
                 }
                 if (form.Owner != null)
-                    _renderer = new PdfSharp.Drawing.Pdf.XGraphicsPdfRenderer(form, this);
+                    _renderer = new global::PdfSharp.Drawing.Pdf.XGraphicsPdfRenderer(form, this);
                 _pageSize = form.Size;
             }
             finally { Locks.ExitGdiPlus(); }
             Initialize();
 #endif
-#if WPF && !GDI
+#if WPF
             TargetContext = XGraphicTargetContext.WPF;
             // If form.Owner is null create a meta file.
             if (form.Owner == null!)
@@ -540,21 +495,13 @@ namespace PdfSharp.Drawing
         /// Drawing on a measure context has no effect.
         /// Commit renderEvents to allow RenderTextEvent calls.
         /// </summary>
-        public static XGraphics CreateMeasureContext(XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection, RenderEvents? renderEvents = null)
+        public static XGraphics CreateMeasureContext(XSize size, XGraphicsUnit pageUnit, XPageDirection pageDirection,
+            RenderEvents? renderEvents = null)
         {
 #if CORE
-            //var dummy = new PdfDocument();
-            //var page = dummy.AddPage();
-            //XGraphics gfx = new XGraphics(((System.Drawing.Graphics)null, size, pageUnit, pageDirection);
-            //var gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append, pageUnit, pageDirection, renderEvents);
-            var gfx = new XGraphics(pageUnit, pageDirection, renderEvents);
-
-            //PdfSharpLogHost.Logger.XGraphicsCreated("dummy page in dummy document used as measure context");
-
-            return gfx;
+            return new XGraphics(pageUnit, pageDirection, renderEvents);
 #endif
-#if GDI && !WPF
-            //XGraphics gfx = new XGraphics((System.Drawing.Graphics)null, size, pageUnit, pageDirection);
+#if GDI
             var gfx = new XGraphics(null, size, pageUnit, pageDirection, renderEvents);
 
             PdfSharpLogHost.Logger.XGraphicsCreated("dummy GDI+ Graphics object used as measure context");
@@ -568,9 +515,6 @@ namespace PdfSharp.Drawing
 
             return gfx;
 #endif
-#if WUI
-            return null;
-#endif
         }
 
 #if GDI
@@ -583,14 +527,15 @@ namespace PdfSharp.Drawing
             var gfx = new XGraphics(graphics, size, XGraphicsUnit.Point, XPageDirection.Downwards, renderEvents);
 
             PdfSharpLogHost.Logger.XGraphicsCreated("GDI+ Graphics object");
-
+           
             return gfx;
         }
 
         /// <summary>
         /// Creates a new instance of the XGraphics class from a System.Drawing.Graphics object.
         /// </summary>
-        public static XGraphics FromGraphics(Graphics graphics, XSize size, XGraphicsUnit unit, RenderEvents? renderEvents = null)
+        public static XGraphics FromGraphics(Graphics graphics, XSize size, XGraphicsUnit unit, RenderEvents? renderEvents
+ = null)
         {
             // Creating a new instance is by design.
             var gfx = new XGraphics(graphics, size, unit, XPageDirection.Downwards, renderEvents);
@@ -623,7 +568,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Creates a new instance of the XGraphics class from a System.Windows.Media.DrawingContext object.
         /// </summary>
-        public static XGraphics FromDrawingContext(DrawingContext drawingContext, XSize size, XGraphicsUnit unit, RenderEvents? renderEvents = null)
+        public static XGraphics FromDrawingContext(DrawingContext drawingContext, XSize size, XGraphicsUnit unit, RenderEvents? renderEvents
+ = null)
         {
             var gfx = new XGraphics(drawingContext, size, unit, XPageDirection.Downwards, renderEvents);
 
@@ -637,7 +583,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Creates a new instance of the XGraphics class from a System.Windows.Media.DrawingContext object.
         /// </summary>
-        public static XGraphics FromCanvas(Canvas canvas, XSize size, XGraphicsUnit unit, RenderEvents? renderEvents = null)
+        public static XGraphics FromCanvas(Canvas canvas, XSize size, XGraphicsUnit unit, RenderEvents? renderEvents =
+ null)
         {
             var gfx = new XGraphics(canvas, size, unit, XPageDirection.Downwards, renderEvents);
 
@@ -647,26 +594,19 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WUI
-        /// <summary>
-        /// Creates a new instance of the XGraphics class from a  Microsoft.Graphics.Canvas.CanvasDrawingSession object.
-        /// </summary>
-        public static XGraphics FromCanvasDrawingSession(CanvasDrawingSession drawingSession, XSize size, XGraphicsUnit unit)
-        {
-            PdfSharpLogHost.Logger.XGraphicsCreated
-            return new XGraphics(drawingSession, size, unit, XPageDirection.Downwards);
-        }
-#endif
-
         /// <summary>
         /// Creates a new instance of the XGraphics class from a PdfSharp.Pdf.PdfPage object.
         /// </summary>
         public static XGraphics FromPdfPage(PdfPage page)
         {
-            var gfx = new XGraphics(page, XGraphicsPdfPageOptions.Append, XGraphicsUnit.Point, XPageDirection.Downwards);
+            var gfx = new XGraphics(page, XGraphicsPdfPageOptions.Append, XGraphicsUnit.Point,
+                XPageDirection.Downwards);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -679,9 +619,12 @@ namespace PdfSharp.Drawing
         public static XGraphics FromPdfPage(PdfPage page, XGraphicsUnit unit)
         {
             var gfx = new XGraphics(page, XGraphicsPdfPageOptions.Append, unit, XPageDirection.Downwards);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -694,9 +637,12 @@ namespace PdfSharp.Drawing
         public static XGraphics FromPdfPage(PdfPage page, XPageDirection pageDirection)
         {
             var gfx = new XGraphics(page, XGraphicsPdfPageOptions.Append, XGraphicsUnit.Point, pageDirection);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -709,9 +655,12 @@ namespace PdfSharp.Drawing
         public static XGraphics FromPdfPage(PdfPage page, XGraphicsPdfPageOptions options)
         {
             var gfx = new XGraphics(page, options, XGraphicsUnit.Point, XPageDirection.Downwards);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -724,9 +673,12 @@ namespace PdfSharp.Drawing
         public static XGraphics FromPdfPage(PdfPage page, XGraphicsPdfPageOptions options, XPageDirection pageDirection)
         {
             var gfx = new XGraphics(page, options, XGraphicsUnit.Point, pageDirection);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -739,9 +691,12 @@ namespace PdfSharp.Drawing
         public static XGraphics FromPdfPage(PdfPage page, XGraphicsPdfPageOptions options, XGraphicsUnit unit)
         {
             XGraphics gfx = new XGraphics(page, options, unit, XPageDirection.Downwards);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -751,12 +706,16 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Creates a new instance of the XGraphics class from a PdfSharp.Pdf.PdfPage object.
         /// </summary>
-        public static XGraphics FromPdfPage(PdfPage page, XGraphicsPdfPageOptions options, XGraphicsUnit unit, XPageDirection pageDirection)
+        public static XGraphics FromPdfPage(PdfPage page, XGraphicsPdfPageOptions options, XGraphicsUnit unit,
+            XPageDirection pageDirection)
         {
             var gfx = new XGraphics(page, options, unit, pageDirection);
+
             // #PDF-UA
             if (page.Owner.UAManager != null)
-                page.Owner.Events.OnPageGraphicsCreated(page.Owner, new PageGraphicsEventArgs(page.Owner) { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
+                page.Owner.Events.OnPageGraphicsCreated(page.Owner,
+                    new PageGraphicsEventArgs(page.Owner)
+                    { Page = page, Graphics = gfx, ActionType = PageGraphicsActionType.GraphicsCreated });
 
             PdfSharpLogHost.Logger.XGraphicsCreated("PDF page");
 
@@ -812,24 +771,22 @@ namespace PdfSharp.Drawing
 #if CORE
                 DiagnosticsHelper.ThrowNotImplementedException("XGraphics from XImage");
 #endif
-#if GDI && !WPF
+#if GDI
                 var gdiGfx = Graphics.FromImage(image._gdiImage);
                 image.XImageState = image.XImageState | XImageState.UsedInDrawingContext;
-                var gfx = new XGraphics(gdiGfx, new XSize(image.PixelWidth, image.PixelHeight), unit, XPageDirection.Downwards, renderEvents);
+                var gfx =
+ new XGraphics(gdiGfx, new XSize(image.PixelWidth, image.PixelHeight), unit, XPageDirection.Downwards, renderEvents);
 
                 PdfSharpLogHost.Logger.XGraphicsCreated("XImage");
 
                 return gfx;
 #endif
-#if WPF && !GDI
+#if WPF
                 DiagnosticsHelper.ThrowNotImplementedException("WPF image");
                 return null;
 #endif
-#if WUI
-                DiagnosticsHelper.ThrowNotImplementedException("WUI image");
-                return null;
-#endif
             }
+
             return null;
         }
 
@@ -846,7 +803,7 @@ namespace PdfSharp.Drawing
             if (targetPage is { TrimMargins.AreSet: true })
             {
                 pageHeight += targetPage.TrimMargins.Top.Point + targetPage.TrimMargins.Bottom.Point;
-                trimOffset = new XPoint(targetPage.TrimMargins.Left.Point, targetPage.TrimMargins.Top.Point);
+                trimOffset = new(targetPage.TrimMargins.Left.Point, targetPage.TrimMargins.Top.Point);
             }
 
             var matrix = new XMatrix();
@@ -988,6 +945,7 @@ namespace PdfSharp.Drawing
                 _renderer = null;
             }
         }
+
         bool _disposed;
 
         /// <summary>
@@ -1013,9 +971,11 @@ namespace PdfSharp.Drawing
             {
                 // Is there really anybody who needs the concept of XPageDirection.Upwards?
                 if (value != XPageDirection.Downwards)
-                    throw new NotSupportedException("PageDirection must be XPageDirection.Downwards in current implementation.");
+                    throw new NotSupportedException(
+                        "PageDirection must be XPageDirection.Downwards in current implementation.");
             }
         }
+
         readonly XPageDirection _pageDirection;
 
         /// <summary>
@@ -1031,6 +991,7 @@ namespace PdfSharp.Drawing
                     throw new NotSupportedException("PageOrigin cannot be modified in current implementation.");
             }
         }
+
         XPoint _pageOrigin;
 
         /// <summary>
@@ -1040,6 +1001,7 @@ namespace PdfSharp.Drawing
         {
             get => _pageSize;
         }
+
         XSize _pageSize;
         XSize _pageSizePoints;
 
@@ -1053,9 +1015,11 @@ namespace PdfSharp.Drawing
                         _owner = renderer.Owner;
                     _tryGetOwner = true;
                 }
+
                 return _owner;
             }
         }
+
         PdfDocument? _owner;
         bool _tryGetOwner;
 
@@ -1129,9 +1093,6 @@ namespace PdfSharp.Drawing
                 if (TargetContext == XGraphicTargetContext.WPF)
                     _dc.DrawLine(pen.RealizeWpfPen(), new SysPoint(x1, y1), new SysPoint(x2, y2));
 #endif
-#if WUI
-                _cds.DrawLine(new Vector2((float)x1, (float)x2), new Vector2((float)x2, (float)y2), Colors.Red, (float)pen.Width);
-#endif
             }
 
             _renderer?.DrawLines(pen, [new(x1, y1), new(x2, y2)]);
@@ -1147,7 +1108,7 @@ namespace PdfSharp.Drawing
             => DrawLines(pen, MakePointFArray(points, 0, points.Length));
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Draws a series of line segments that connect an array of points.
         /// </summary>
@@ -1231,18 +1192,7 @@ namespace PdfSharp.Drawing
                     _dc.DrawGeometry(null, pen.RealizeWpfPen(), geo);
                 }
 #endif
-#if WUI
-                var pathBuilder = new CanvasPathBuilder(_cds.Device);
-                pathBuilder.BeginFigure((float)points[0].X, (float)points[0].Y, CanvasFigureFill.DoesNotAffectFills);
-                int length = points.Length;
-                for (int idx = 1; idx < length; idx++)
-                    pathBuilder.AddLine((float)points[idx].X, (float)points[idx].Y);
-                pathBuilder.EndFigure(CanvasFigureLoop.Open);
-                var geometry = CanvasGeometry.CreatePath(pathBuilder);
-                _cds.DrawGeometry(geometry, Colors.Red);
-#endif
             }
-
             _renderer?.DrawLines(pen, points);
         }
 
@@ -1257,7 +1207,7 @@ namespace PdfSharp.Drawing
                 throw new ArgumentNullException(nameof(value));
 
             int length = value.Length;
-            XPoint[] points = new XPoint[length / 2 + 1];
+            var points = new XPoint[length / 2 + 1];
             points[0].X = x;
             points[0].Y = y;
             for (int idx = 0; idx < length / 2; idx++)
@@ -1265,6 +1215,7 @@ namespace PdfSharp.Drawing
                 points[idx + 1].X = value[2 * idx];
                 points[idx + 1].Y = value[2 * idx + 1];
             }
+
             DrawLines(pen, points);
         }
 
@@ -1315,7 +1266,7 @@ namespace PdfSharp.Drawing
         /// Draws a Bézier spline defined by four points.
         /// </summary>
         public void DrawBezier(XPen pen, double x1, double y1, double x2, double y2,
-          double x3, double y3, double x4, double y4)
+            double x3, double y3, double x4, double y4)
         {
             if (pen == null)
                 throw new ArgumentNullException(nameof(pen));
@@ -1337,7 +1288,8 @@ namespace PdfSharp.Drawing
                 if (TargetContext == XGraphicTargetContext.WPF)
                 {
 #if true
-                    BezierSegment seg = new BezierSegment(new SysPoint(x2, y2), new SysPoint(x3, y3), new SysPoint(x4, y4), true);
+                    BezierSegment seg =
+ new BezierSegment(new SysPoint(x2, y2), new SysPoint(x3, y3), new SysPoint(x4, y4), true);
 #else
                     BezierSegment seg = new BezierSegment();
                     seg.Point1 = new SysPoint(x2, y2);
@@ -1354,7 +1306,8 @@ namespace PdfSharp.Drawing
 #endif
             }
 
-            _renderer?.DrawBeziers(pen, [new XPoint(x1, y1), new XPoint(x2, y2), new XPoint(x3, y3), new XPoint(x4, y4)]);
+            _renderer?.DrawBeziers(pen,
+                [new XPoint(x1, y1), new XPoint(x2, y2), new XPoint(x3, y3), new XPoint(x4, y4)]);
         }
 
         // ----- DrawBeziers --------------------------------------------------------------------------
@@ -1398,7 +1351,8 @@ namespace PdfSharp.Drawing
                 return;
 
             if ((count - 1) % 3 != 0)
-                throw new ArgumentException("Invalid number of points for bezier curves. Number must fulfill 4+3n.", nameof(points));
+                throw new ArgumentException("Invalid number of points for bezier curves. Number must fulfill 4+3n.",
+                    nameof(points));
 
             if (_drawGraphics)
             {
@@ -1660,7 +1614,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Draws an arc representing a portion of an ellipse.
         /// </summary>
-        public void DrawArc(XPen pen, double x, double y, double width, double height, double startAngle, double sweepAngle)
+        public void DrawArc(XPen pen, double x, double y, double width, double height, double startAngle,
+            double sweepAngle)
         {
             if (pen == null)
                 throw new ArgumentNullException(nameof(pen));
@@ -1688,7 +1643,8 @@ namespace PdfSharp.Drawing
                     if (TargetContext == XGraphicTargetContext.WPF)
                     {
                         SysPoint startPoint;
-                        ArcSegment seg = GeometryHelper.CreateArcSegment(x, y, width, height, startAngle, sweepAngle, out startPoint);
+                        ArcSegment seg =
+ GeometryHelper.CreateArcSegment(x, y, width, height, startAngle, sweepAngle, out startPoint);
                         PathFigure figure = new PathFigure();
                         figure.StartPoint = startPoint;
                         figure.Segments.Add(seg);
@@ -1763,12 +1719,6 @@ namespace PdfSharp.Drawing
                     _dc.DrawRectangle(null, pen.RealizeWpfPen(), new Rect(x, y, width, height));
                 }
 #endif
-#if WUI
-                if (TargetContext == XGraphicTargetContext.WUI)
-                {
-                    _cds.DrawRectangle((float)x, (float)y, (float)width, (float)height, pen.Color.ToUwpColor());
-                }
-#endif
             }
 
             _renderer?.DrawRectangle(pen, null, x, y, width, height);
@@ -1829,12 +1779,6 @@ namespace PdfSharp.Drawing
 #if WPF
                 if (TargetContext == XGraphicTargetContext.WPF)
                     _dc.DrawRectangle(brush.RealizeWpfBrush(), null, new Rect(x, y, width, height));
-#endif
-#if WUI
-                if (TargetContext == XGraphicTargetContext.WUI)
-                {
-                    _cds.DrawRectangle((float)x, (float)y, (float)width, (float)height, brush.RealizeCanvasBrush());
-                }
 #endif
             }
 
@@ -2085,6 +2029,7 @@ namespace PdfSharp.Drawing
                 // ReSharper disable once NotResolvedInText
                 throw new ArgumentNullException(nameof(pen) + " and " + nameof(brush), PsMsgs.NeedPenOrBrush);
             }
+
             if (rectangles == null)
                 throw new ArgumentNullException(nameof(rectangles));
 
@@ -2175,7 +2120,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Draws a rectangle with rounded corners.
         /// </summary>
-        public void DrawRoundedRectangle(XPen pen, double x, double y, double width, double height, double ellipseWidth, double ellipseHeight)
+        public void DrawRoundedRectangle(XPen pen, double x, double y, double width, double height, double ellipseWidth,
+            double ellipseHeight)
         {
             if (pen == null)
                 throw new ArgumentNullException(nameof(pen));
@@ -2226,7 +2172,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Draws a rectangle with rounded corners.
         /// </summary>
-        public void DrawRoundedRectangle(XBrush brush, double x, double y, double width, double height, double ellipseWidth, double ellipseHeight)
+        public void DrawRoundedRectangle(XBrush brush, double x, double y, double width, double height,
+            double ellipseWidth, double ellipseHeight)
         {
             if (brush == null)
                 throw new ArgumentNullException(nameof(brush));
@@ -2274,7 +2221,8 @@ namespace PdfSharp.Drawing
         /// </summary>
         public void DrawRoundedRectangle(XPen? pen, XBrush? brush, XRect rect, XSize ellipseSize)
         {
-            DrawRoundedRectangle(pen, brush, rect.X, rect.Y, rect.Width, rect.Height, ellipseSize.Width, ellipseSize.Height);
+            DrawRoundedRectangle(pen, brush, rect.X, rect.Y, rect.Width, rect.Height, ellipseSize.Width,
+                ellipseSize.Height);
         }
 
         /// <summary>
@@ -2517,25 +2465,7 @@ namespace PdfSharp.Drawing
                         new SysPoint(x + radiusX, y + radiusY), radiusX, radiusY);
                 }
 #endif
-#if WUI
-                //var cds = new CanvasDrawingSession();
-                //cds.DrawCachedGeometry();
-
-                if (TargetContext == XGraphicTargetContext.WUI)
-                {
-                    var radiusX = (float)width / 2;
-                    var radiusY = (float)height / 2;
-
-                    //var geometry = CanvasGeometry.CreateEllipse(_cds.Device, (float)x + radiusX, (float)y + radiusY, radiusX, radiusY);
-
-                    if (brush != null)
-                        _cds.FillEllipse((float)x + radiusX, (float)y + radiusY, radiusX, radiusY, Colors.Blue);
-                    if (pen != null)
-                        _cds.DrawEllipse((float)x + radiusX, (float)y + radiusY, radiusX, radiusY, pen.Color.ToUwpColor());
-                }
-#endif
             }
-
             _renderer?.DrawEllipse(pen, brush, x, y, width, height);
         }
 
@@ -2606,7 +2536,7 @@ namespace PdfSharp.Drawing
 #endif
             }
 
-            _renderer?.DrawPolygon(pen, null, points, XFillMode.Alternate);  // XFillMode is ignored
+            _renderer?.DrawPolygon(pen, null, points, XFillMode.Alternate); // XFillMode is ignored
         }
 
         // ----- fill -----
@@ -2717,6 +2647,7 @@ namespace PdfSharp.Drawing
                 // ReSharper disable once NotResolvedInText
                 throw new ArgumentNullException(nameof(pen) + " and " + nameof(brush), PsMsgs.NeedPenOrBrush);
             }
+
             if (points == null)
                 throw new ArgumentNullException(nameof(points));
 
@@ -2792,7 +2723,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Draws a pie defined by an ellipse.
         /// </summary>
-        public void DrawPie(XPen pen, double x, double y, double width, double height, double startAngle, double sweepAngle)
+        public void DrawPie(XPen pen, double x, double y, double width, double height, double startAngle,
+            double sweepAngle)
         {
             if (pen == null)
                 throw new ArgumentNullException(nameof(pen), PsMsgs.NeedPenOrBrush);
@@ -2853,7 +2785,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Draws a pie defined by an ellipse.
         /// </summary>
-        public void DrawPie(XBrush brush, double x, double y, double width, double height, double startAngle, double sweepAngle)
+        public void DrawPie(XBrush brush, double x, double y, double width, double height, double startAngle,
+            double sweepAngle)
         {
             if (brush == null)
                 throw new ArgumentNullException(nameof(brush), PsMsgs.NeedPenOrBrush);
@@ -2913,7 +2846,8 @@ namespace PdfSharp.Drawing
         /// <summary>
         /// Draws a pie defined by an ellipse.
         /// </summary>
-        public void DrawPie(XPen? pen, XBrush? brush, double x, double y, double width, double height, double startAngle, double sweepAngle)
+        public void DrawPie(XPen? pen, XBrush? brush, double x, double y, double width, double height,
+            double startAngle, double sweepAngle)
         {
             if (pen == null && brush == null)
                 throw new ArgumentNullException(nameof(pen), PsMsgs.NeedPenOrBrush);
@@ -2935,7 +2869,8 @@ namespace PdfSharp.Drawing
                 }
 #endif
 #if WPF
-                var arc = GeometryHelper.CreateArcSegment(x, y, width, height, startAngle, sweepAngle, out var startArc);
+                var arc =
+ GeometryHelper.CreateArcSegment(x, y, width, height, startAngle, sweepAngle, out var startArc);
                 if (TargetContext == XGraphicTargetContext.WPF)
                 {
                     var wpfBrush = brush?.RealizeWpfBrush();
@@ -3418,6 +3353,7 @@ namespace PdfSharp.Drawing
                 // ReSharper disable once NotResolvedInText
                 throw new ArgumentNullException(nameof(pen) + " and " + nameof(brush), PsMsgs.NeedPenOrBrush);
             }
+
             if (path == null)
                 throw new ArgumentNullException(nameof(path));
 
@@ -3545,7 +3481,8 @@ namespace PdfSharp.Drawing
                 throw new ArgumentNullException(nameof(brush));
 
             if (format is { LineAlignment: XLineAlignment.BaseLine } && layoutRectangle.Height != 0)
-                throw new InvalidOperationException("DrawString: With XLineAlignment.BaseLine the height of the layout rectangle must be 0.");
+                throw new InvalidOperationException(
+                    "DrawString: With XLineAlignment.BaseLine the height of the layout rectangle must be 0.");
 
             if (text.Length == 0)
                 return;
@@ -3594,6 +3531,8 @@ namespace PdfSharp.Drawing
                     double lineSpace = font.GetHeight(); // old: font.GetHeight(this);
                     double cyAscent = lineSpace * font.CellAscent / font.CellSpace;
                     double cyDescent = lineSpace * font.CellDescent / font.CellSpace;
+                    double xHeight = lineSpace * font.OtFontDescriptor.XHeight / font.CellSpace;
+                    double capHeight = lineSpace * font.OtFontDescriptor.CapHeight / font.CellSpace;
 
                     bool bold = (font.Style & XFontStyleEx.Bold) != 0;
                     bool italic = (font.Style & XFontStyleEx.Italic) != 0;
@@ -3605,7 +3544,8 @@ namespace PdfSharp.Drawing
                     if (font.WpfTypeface!.FontFamily.Source == "Segoe UI Light")
                         _ = typeof(int);
 #endif
-                    var formattedText = FontHelper.CreateFormattedText(text, font.WpfTypeface ?? NRT.ThrowOnNull<Typeface>(),
+                    var formattedText =
+ FontHelper.CreateFormattedText(text, font.WpfTypeface ?? NRT.ThrowOnNull<Typeface>(),
                         font.Size, brush.RealizeWpfBrush());
 
                     //formattedText.SetTextDecorations(TextDecorations.OverLine);
@@ -3707,6 +3647,7 @@ namespace PdfSharp.Drawing
                 }
 #endif
             }
+
             _renderer?.DrawString(text, font, brush, layoutRectangle, format);
         }
 
@@ -3723,7 +3664,7 @@ namespace PdfSharp.Drawing
                 throw new ArgumentNullException(nameof(font));
             if (stringFormat == null)
                 throw new ArgumentNullException(nameof(stringFormat));
-#if true
+
             var renderEvents = RenderEvents ?? Owner?.RenderEvents;
             if (renderEvents != null)
             {
@@ -3733,12 +3674,11 @@ namespace PdfSharp.Drawing
                 text = args.Text;
             }
 
-            //var codePoints = UnicodeHelper.Utf32FromString(text /*, font.AnsiEncoding*/);
             var codePoints = font.IsSymbolFont
-                ? UnicodeHelper.SymbolCodePointsFromString(text, font.OpenTypeDescriptor)
-                : UnicodeHelper.Utf32FromString(text /*, font.AnsiEncoding*/);
+                ? UnicodeHelper.SymbolCodePointsFromString(text, font.OtFontDescriptor)
+                : UnicodeHelper.Utf32FromString(text);
 
-            var otDescriptor = font.OpenTypeDescriptor;
+            var otDescriptor = font.OtFontDescriptor;
             var codePointsWithGlyphIndices = otDescriptor.GlyphIndicesFromCodePoints(codePoints);
 
             if (renderEvents != null)
@@ -3753,131 +3693,8 @@ namespace PdfSharp.Drawing
                     codePointsWithGlyphIndices = otDescriptor.GlyphIndicesFromCodePoints(codePoints);
                 }
             }
-#if true_  // renderEvents being null is possible and OK.
-            else
-            {
-                // We always need a target for RenderEvent.
-                // TODO_OLD: Check whether this can happen.
-                PdfSharpLogHost.FontManagementLogger.LogCritical(
-                    "MeasureString could not invoke OnRenderTextEvent because we have no owning PDF document in the current context and no renderEvent parameter.");
-                throw new InvalidOperationException("No owning document or valid renderEvent.");
-            }
-#endif
-            return FontHelper.MeasureString(codePointsWithGlyphIndices, font/*, stringFormat*/);
-#else
 
-#if GDI && !WPF
-            //XSize gdiSize;  // #MediumTrust
-            //if (_gfx != null)
-            //    gdiSize = XSize.FromSizeF(_gfx.MeasureString(text, font.Realize_GdiFont(), new GdiPointF(0, 0), stringFormat.RealizeGdiStringFormat()));
-            //else
-            //    gdiSize = FontHelper.MeasureString(text, font, XStringFormats.Default); 
-#if DEBUG_
-            XSize edfSize = FontHelper.MeasureString(text, font, XStringFormats.Default);
-            //Debug.Assert(gdiSize == edfSize, "Measure string failed.");
-            if (gdiSize != edfSize)
-            {
-                double dx = Math.Abs(gdiSize.Width - edfSize.Width);
-                double dy = Math.Abs(gdiSize.Height - edfSize.Height);
-                Debug.Assert(dx < .05 * gdiSize.Width, "MeasureString: width differs.");
-                Debug.Assert(dy < .05 * gdiSize.Height, "MeasureString: height differs.");
-            }
-#endif
-            return FontHelper.MeasureString(text, font, XStringFormats.Default);
-#endif
-#if WPF && !GDI
-#if DEBUG
-            FormattedText formattedText = FontHelper.CreateFormattedText(text, font.WpfTypeface, font.Size, WpfBrushes.Black);
-            XSize size1 = FontHelper.MeasureString(text, font, null);
-            XSize size2 = new XSize(formattedText.WidthIncludingTrailingWhitespace, formattedText.Height);
-            //Debug.Assert(Math.Abs((size1.Height - size2.Height) * 10) < 1.0);
-            return size1;
-#else
-            // Same as above, but without code needed for Debug.Assert.
-            XSize size1 = FontHelper.MeasureString(text, font, null);
-            return size1;
-#endif
-
-#endif
-#if WPF && GDI
-#if true_
-            if (TargetContext == XGraphicTargetContext.GDI)
-            {
-                XSize gdiSize = XSize.FromSizeF(_gfx.MeasureString(text, font.Realize_GdiFont(), new GdiPointF(0, 0), stringFormat.RealizeGdiStringFormat()));
-#if DEBUG
-#if GDI
-                {
-                    //De/bug.WriteLine(gdiSize);
-                    XSize edfSize = FontHelper14.MeasureStringGdi(_gfx, text, font, XStringFormats.Default);
-                    //De/bug.WriteLine(edfSize);
-                    //Debug.Assert(gdiSize == edfSize, "Measure string failed.");
-                    if (gdiSize.Width != edfSize.Width)
-                    {
-                        De/bug.WriteLine(String.Format("Width: {0}, {1} : {2}", gdiSize.Width, edfSize.Width, gdiSize.Width / edfSize.Width));
-                    }
-                    if (gdiSize.Height != edfSize.Height)
-                    {
-                        De/bug.WriteLine(String.Format("Height: {0}, {1}", gdiSize.Height, edfSize.Height));
-                    }
-
-                    //double lineSpace = font.GetHeight(this);
-                    //int cellSpace = font.cellSpace; // font.FontFamily.GetLineSpacing(font.Style);
-                    //int cellAscent = font.cellAscent; // font.FontFamily.GetCellAscent(font.Style);
-                    //int cellDescent = font.cellDescent; // font.FontFamily.GetCellDescent(font.Style);
-                    //double cyAscent = lineSpace * cellAscent / cellSpace;
-                    //double cyDescent = lineSpace * cellDescent / cellSpace;
-                }
-#endif
-#if WPF
-                {
-                    //De/bug.WriteLine(gdiSize);
-                    XSize edfSize = FontHelper14.MeasureStringWpf(text, font, XStringFormats.Default);
-                    //De/bug.WriteLine(edfSize);
-                    //Debug.Assert(gdiSize == edfSize, "Measure string failed.");
-                    if (gdiSize.Width != edfSize.Width)
-                    {
-                        De/bug.WriteLine(String.Format("Width: {0}, {1} : {2}", gdiSize.Width, edfSize.Width, gdiSize.Width / edfSize.Width));
-                    }
-                    if (gdiSize.Height != edfSize.Height)
-                    {
-                        De/bug.WriteLine(String.Format("Height: {0}, {1}", gdiSize.Height, edfSize.Height));
-                    }
-
-                    //double lineSpace = font.GetHeight(this);
-                    //int cellSpace = font.cellSpace; // font.FontFamily.GetLineSpacing(font.Style);
-                    //int cellAscent = font.cellAscent; // font.FontFamily.GetCellAscent(font.Style);
-                    //int cellDescent = font.cellDescent; // font.FontFamily.GetCellDescent(font.Style);
-                    //double cyAscent = lineSpace * cellAscent / cellSpace;
-                    //double cyDescent = lineSpace * cellDescent / cellSpace;
-                }
-#endif
-#endif
-                return gdiSize;
-            }
-            if (TargetContext == XGraphicTargetContext.WPF)
-            {
-                //double h = font.Height;
-                //FormattedText formattedText = new FormattedText(text, new CultureInfo("en-us"),
-                //  FlowDirection.LeftToRight, font.typeface, font.Size, WpfBrushes.Black);
-                FormattedText formattedText = FontHelper.CreateFormattedText(text, font.Typeface, font.Size, WpfBrushes.Black);
-                XSize wpfSize = new XSize(formattedText.WidthIncludingTrailingWhitespace, formattedText.Height);
-#if DEBUG
-                De/bug.WriteLine(wpfSize);
-#endif
-                return wpfSize;
-            }
-            Debug.Assert(false);
-            return XSize.Empty;
-#else
-            XSize size23 = FontHelper.MeasureString(text, font, XStringFormats.Default);
-            return size23;
-#endif
-#endif
-#if CORE || WUI
-            XSize size = FontHelper.MeasureString(text, font, XStringFormats.Default);
-            return size;
-#endif
-#endif
+            return FontHelper.MeasureString(codePointsWithGlyphIndices, font /*, stringFormat*/);
         }
 
         /// <summary>
@@ -4016,9 +3833,7 @@ namespace PdfSharp.Drawing
         /// Draws the specified image.
         /// </summary>
         public void DrawImage(XImage image, XRect rect)
-        {
-            DrawImage(image, rect.X, rect.Y, rect.Width, rect.Height);
-        }
+            => DrawImage(image, rect.X, rect.Y, rect.Width, rect.Height);
 
         /// <summary>
         /// Draws the specified image.
@@ -4282,53 +4097,6 @@ namespace PdfSharp.Drawing
             }
         }
 
-#if false
-// #barcode => extension method
-        // ----- DrawBarCode --------------------------------------------------------------------------
-
-        /// <summary>
-        /// Draws the specified bar code.
-        /// </summary>
-        public void DrawBarCode(BarCodes.BarCode barcode, XPoint position)
-        {
-            barcode.Render(this, XBrushes.Black, null, position);
-        }
-
-        /// <summary>
-        /// Draws the specified bar code.
-        /// </summary>
-        public void DrawBarCode(BarCodes.BarCode barcode, XBrush brush, XPoint position)
-        {
-            barcode.Render(this, brush, null, position);
-        }
-
-        /// <summary>
-        /// Draws the specified bar code.
-        /// </summary>
-        public void DrawBarCode(BarCodes.BarCode barcode, XBrush brush, XFont font, XPoint position)
-        {
-            barcode.Render(this, brush, font, position);
-        }
-
-        // ----- DrawMatrixCode -----------------------------------------------------------------------
-
-        /// <summary>
-        /// Draws the specified data matrix code.
-        /// </summary>
-        public void DrawMatrixCode(BarCodes.MatrixCode matrixcode, XPoint position)
-        {
-            matrixcode.Render(this, XBrushes.Black, position);
-        }
-
-        /// <summary>
-        /// Draws the specified data matrix code.
-        /// </summary>
-        public void DrawMatrixCode(BarCodes.MatrixCode matrixcode, XBrush brush, XPoint position)
-        {
-            matrixcode.Render(this, brush, position);
-        }
-#endif
-
         #endregion
 
         // --------------------------------------------------------------------------------------------
@@ -4341,12 +4109,12 @@ namespace PdfSharp.Drawing
         /// </summary>
         public XGraphicsState Save()
         {
-            XGraphicsState xState = null!;
-#if CORE || WUI
+            XGraphicsState state = null!;
+#if CORE
             if (TargetContext == XGraphicTargetContext.CORE || TargetContext == XGraphicTargetContext.NONE)
             {
-                xState = new XGraphicsState();
-                InternalGraphicsState iState = new InternalGraphicsState(this, xState)
+                state = new XGraphicsState();
+                InternalGraphicsState iState = new InternalGraphicsState(this, state)
                 {
                     Transform = _transformationMatrix
                 };
@@ -4363,8 +4131,8 @@ namespace PdfSharp.Drawing
                 try
                 {
                     Locks.EnterGdiPlus();
-                    xState = new XGraphicsState(_gfx != null! ? _gfx.Save() : null);
-                    InternalGraphicsState iState = new InternalGraphicsState(this, xState);
+                    state = new XGraphicsState(_gfx != null! ? _gfx.Save() : null);
+                    InternalGraphicsState iState = new InternalGraphicsState(this, state);
                     iState.Transform = _transformationMatrix;
                     _gsStack.Push(iState);
                 }
@@ -4374,15 +4142,15 @@ namespace PdfSharp.Drawing
 #if WPF
             if (TargetContext == XGraphicTargetContext.WPF)
             {
-                xState = new XGraphicsState();
-                InternalGraphicsState iState = new InternalGraphicsState(this, xState);
+                state = new XGraphicsState();
+                InternalGraphicsState iState = new InternalGraphicsState(this, state);
                 iState.Transform = _transformationMatrix;
                 _gsStack.Push(iState);
             }
 #endif
-            _renderer?.Save(xState);
+            _renderer?.Save(state);
 
-            return xState;
+            return state;
         }
 
         /// <summary>
@@ -4485,12 +4253,13 @@ namespace PdfSharp.Drawing
         {
             // TODO_OLD: unit
             if (unit != XGraphicsUnit.Point)
-                throw new ArgumentException("The current implementation supports XGraphicsUnit.Point only.", nameof(unit));
+                throw new ArgumentException("The current implementation supports XGraphicsUnit.Point only.",
+                    nameof(unit));
 
-            XGraphicsContainer? xContainer = null;
+            XGraphicsContainer? container = null;
 #if CORE
             if (TargetContext == XGraphicTargetContext.CORE)
-                xContainer = new XGraphicsContainer();
+                container = new XGraphicsContainer();
 #endif
 #if GDI
             // _gfx can be null if drawing applies to PDF page only.
@@ -4502,27 +4271,28 @@ namespace PdfSharp.Drawing
                     GraphicsState? graphicsState = null;
                     if (_gfx != null!)
                         graphicsState = _gfx.Save();
-                    xContainer = new XGraphicsContainer(graphicsState);
+                    container = new XGraphicsContainer(graphicsState);
                 }
                 finally { Locks.ExitGdiPlus(); }
             }
 #endif
 #if WPF
             if (TargetContext == XGraphicTargetContext.WPF)
-                xContainer = new XGraphicsContainer();
+                container = new XGraphicsContainer();
 #endif
+            if (container is null)
+                throw new InvalidOperationException(nameof(container));
 
-            if (xContainer is null)
-                throw new InvalidOperationException(nameof(xContainer));
-
-            InternalGraphicsState iState = new InternalGraphicsState(this, xContainer);
-            iState.Transform = _transformationMatrix;
+            var iState = new InternalGraphicsState(this, container)
+            {
+                Transform = _transformationMatrix
+            };
 
             _gsStack.Push(iState);
 
-            _renderer?.BeginContainer(xContainer, dstRect, srcRect, unit);
+            _renderer?.BeginContainer(container, dstRect, srcRect, unit);
 
-            XMatrix matrix = new XMatrix();
+            var matrix = new XMatrix();
             double scaleX = dstRect.Width / srcRect.Width;
             double scaleY = dstRect.Height / srcRect.Height;
             matrix.TranslatePrepend(-srcRect.X, -srcRect.Y);
@@ -4530,7 +4300,7 @@ namespace PdfSharp.Drawing
             matrix.TranslatePrepend(dstRect.X / scaleX, dstRect.Y / scaleY);
             AddTransform(matrix, XMatrixOrder.Prepend);
 
-            return xContainer;
+            return container;
         }
 
         /// <summary>
@@ -4634,6 +4404,7 @@ namespace PdfSharp.Drawing
 #endif
             }
         }
+
         XSmoothingMode _smoothingMode;
 
         //public Region Clip { get; set; }
@@ -4786,7 +4557,8 @@ namespace PdfSharp.Drawing
         /// </summary>
         public void ShearTransform(double shearX, double shearY)
         {
-            AddTransform(XMatrix.CreateSkewRadians(shearX * Const.Deg2Rad, shearY * Const.Deg2Rad), XMatrixOrder.Prepend);
+            AddTransform(XMatrix.CreateSkewRadians(shearX * Const.Deg2Rad, shearY * Const.Deg2Rad),
+                XMatrixOrder.Prepend);
         }
 
         /// <summary>
@@ -4810,7 +4582,8 @@ namespace PdfSharp.Drawing
         /// </summary>
         public void SkewAtTransform(double shearX, double shearY, double centerX, double centerY)
         {
-            AddTransform(XMatrix.CreateSkewRadians(shearX * Const.Deg2Rad, shearY * Const.Deg2Rad, centerX, centerY), XMatrixOrder.Prepend);
+            AddTransform(XMatrix.CreateSkewRadians(shearX * Const.Deg2Rad, shearY * Const.Deg2Rad, centerX, centerY),
+                XMatrixOrder.Prepend);
         }
 
         /// <summary>
@@ -4822,7 +4595,8 @@ namespace PdfSharp.Drawing
         /// </summary>
         public void SkewAtTransform(double shearX, double shearY, XPoint center)
         {
-            AddTransform(XMatrix.CreateSkewRadians(shearX * Const.Deg2Rad, shearY * Const.Deg2Rad, center.X, center.Y), XMatrixOrder.Prepend);
+            AddTransform(XMatrix.CreateSkewRadians(shearX * Const.Deg2Rad, shearY * Const.Deg2Rad, center.X, center.Y),
+                XMatrixOrder.Prepend);
         }
 
         /// <summary>
@@ -4856,8 +4630,10 @@ namespace PdfSharp.Drawing
             XMatrix matrix = _transformationMatrix;
             matrix.Multiply(transform, order);
             _transformationMatrix = matrix;
+
             matrix = DefaultViewMatrix;
-            matrix.Multiply(_transformationMatrix, XMatrixOrder.Prepend);
+            matrix.Multiply(_transformationMatrix, XMatrixOrder.Prepend);  // TODO BUG this has no effect
+
 #if CORE_ // No concept of target context in Core build.
             if (TargetContext == XGraphicTargetContext.CORE)
             {
@@ -4957,7 +4733,7 @@ namespace PdfSharp.Drawing
 
             if (_drawGraphics)
             {
-#if GDI && !WPF
+#if GDI
                 if (TargetContext == XGraphicTargetContext.GDI)
                 {
                     try
@@ -4968,7 +4744,7 @@ namespace PdfSharp.Drawing
                     finally { Locks.ExitGdiPlus(); }
                 }
 #endif
-#if WPF && !GDI
+#if WPF
                 if (TargetContext == XGraphicTargetContext.WPF)
                     _gsStack.Current.PushClip(path.PathGeometry);
 #endif
@@ -5033,12 +4809,11 @@ namespace PdfSharp.Drawing
         XGraphicsInternals _internals = default!;
 
         /// <summary>
-        /// (Under construction. May change in future versions.)
+        /// (Under construction. May change in future versions.) TODO clean up
         /// </summary>
-#if true_  // Change to 'true_' if code does not compile.
+#if true // Change to 'true_' if code does not compile.
         public SpaceTransformer Transformer
             => field ??= new SpaceTransformer(this);
-
 #else
         public SpaceTransformer Transformer
             => _transformer ??= new SpaceTransformer(this);
@@ -5112,7 +4887,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Converts a Point[] into a XPoint[].
         /// </summary>
@@ -5172,7 +4947,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Converts an XPoint[] into a Point[].
         /// </summary>
@@ -5194,23 +4969,6 @@ namespace PdfSharp.Drawing
 
         #endregion
 
-        ///// <summary>
-        ///// Testcode
-        ///// </summary>
-        //public void TestXObject(PdfDocument thisDoc, PdfPage thisPage, int page,
-        //      PdfDocument externalDoc, ImportedObjectTable impDoc)
-        //{
-        //    PdfPage impPage = externalDoc.Pages[page];
-        //    //      impDoc.ImportPage(impPage);
-        //    PdfFormXObject form = new PdfFormXObject(thisDoc, impDoc, impPage);
-        //    thisDoc.xrefTable.Add(form);
-
-        //    PdfDictionary xobjects = new PdfDictionary();
-        //    xobjects.Elements["/X42"] = form.XRef;
-        //    thisPage.Resources.Elements[PdfResources.Keys.XObject] = xobjects;
-        //    ((XGraphicsPdfRenderer)renderer).DrawXObject("/X42");
-        //}
-
         internal void DisassociateImage()
         {
             if (_associatedImage == null)
@@ -5219,18 +4977,19 @@ namespace PdfSharp.Drawing
             Dispose();
         }
 
-        internal InternalGraphicsMode InternalGraphicsMode
-        {
-            get { return _internalGraphicsMode; }
-            set { _internalGraphicsMode = value; }
-        }
-        InternalGraphicsMode _internalGraphicsMode;
+        //internal InternalGraphicsMode InternalGraphicsMode
+        //{
+        //    get { return _internalGraphicsMode; }
+        //    set { _internalGraphicsMode = value; }
+        //}
+        //InternalGraphicsMode _internalGraphicsMode;
 
         internal XImage? AssociatedImage
         {
             get { return _associatedImage; }
             set { _associatedImage = value; }
         }
+
         XImage? _associatedImage;
 
 #if GDI
@@ -5248,11 +5007,6 @@ namespace PdfSharp.Drawing
         DrawingVisual? _dv;
         internal DrawingContext _dc = default!;
 #endif
-
-#if WUI
-        readonly CanvasDrawingSession _cds;
-#endif
-
         /// <summary>
         /// The transformation matrix from the XGraphics page space to the Graphics world space.
         /// (The name 'default view matrix' comes from Microsoft OS/2 Presentation Manager. I chose
@@ -5284,6 +5038,9 @@ namespace PdfSharp.Drawing
                 renderer.Append(str);
         }
 
+        void IXGraphicsInternals.AppendToContentStream(string str)
+            => AppendToContentStream(str);
+
         /// <summary>
         /// The transformation matrix from XGraphics world space to page unit space.
         /// </summary>
@@ -5309,14 +5066,6 @@ namespace PdfSharp.Drawing
         public Graphics Graphics => _gfx;
 #endif
 
-        //#if CORE || GDI
-        //        /// <summary>
-        //        /// Critical section used to serialize access to GDI+.
-        //        /// This may be necessary to use PDFsharp safely in a Web application.
-        //        /// </summary>
-        //        internal static readonly object GdiPlus = new object();
-        //#endif
-
         /// <summary>
         /// Provides access to internal data structures of the XGraphics class.
         /// </summary>
@@ -5326,6 +5075,7 @@ namespace PdfSharp.Drawing
             {
                 _gfx = gfx;
             }
+
             readonly XGraphics _gfx;
 
 #if GDI
@@ -5371,6 +5121,7 @@ namespace PdfSharp.Drawing
             {
                 _gfx = gfx;
             }
+
             readonly XGraphics _gfx;
 
             /// <summary>
@@ -5416,5 +5167,17 @@ namespace PdfSharp.Drawing
                 return point;
             }
         }
+    }
+}
+
+namespace PdfSharp.Drawing.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of XGraphics without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IXGraphicsInternals
+    {
+        void AppendToContentStream(string str);
     }
 }

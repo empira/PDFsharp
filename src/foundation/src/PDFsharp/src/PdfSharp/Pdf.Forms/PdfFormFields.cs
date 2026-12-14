@@ -110,6 +110,8 @@ namespace PdfSharp.Pdf.Forms
             /// <param name="doc">The document.</param>
             static void CreateAcroFieldObjects(PdfDocument doc)
             {
+                FixAcroFormFields(doc);
+
                 var catalog = doc.Catalog;
                 var acroForm = catalog.GetAcroForm();
 
@@ -134,6 +136,66 @@ namespace PdfSharp.Pdf.Forms
 #endif
                         HandleAP(acroField);
                         HandleKids(acroField);
+                    }
+                }
+            }
+
+            /// <summary>
+            /// Adds missing root fields to /AcroForm/Fields (like required due to the PDF reference).
+            /// </summary>
+            static void FixAcroFormFields(PdfDocument doc)
+            {
+                var rootFields = new HashSet<PdfDictionary>();
+
+                // Iterate the annotations of all pages to get all annotations.
+                foreach (var page in doc.Pages)
+                {
+                    if (page.HasAnnotations)
+                    {
+                        var count = page.Annotations.Count;
+                        for (var i = 0; i < count; i++)
+                        {
+                            // Get Annotation, but without conversion to PdfAnnotation types.
+                            // As pure PdfDictionaries, widgets can be added to /AcroForm/Fields and will be converted later.
+                            var currentDict = page.Annotations.Elements.GetRequiredDictionary(i);
+
+                            // Only handle widget annotations.
+                            if (currentDict.Elements.GetName(PdfAnnotation.Keys.Type) != "/Annot"
+                                || currentDict.Elements.GetName(PdfAnnotation.Keys.Subtype) != PdfAnnotationTypeNames.Widget)
+                                continue;
+
+                            // Get the root field of the widget and add it to rootFields.
+                            while (currentDict.Elements.GetDictionary(PdfFormField.Keys.Parent) is { } parent)
+                                currentDict = parent;
+
+                            rootFields.Add(currentDict);
+                        }
+                    }
+                }
+
+                // If there are root fields, create /AcroForm/Fields if necessary.
+                if (rootFields.Count != 0)
+                {
+                    var acroFormFields = doc.Catalog.GetOrCreateAcroForm().Fields;
+
+                    // Add missing root fields.
+                    foreach (var rootField in rootFields)
+                    {
+                        // Best-effort fixup: adding a missing root field must never prevent the
+                        // whole document from being opened. Some malformed PDFs lead to an
+                        // inconsistent /AcroForm/Fields array here (e.g. an internal
+                        // 'index > Count' on Add). Skip the offending field and continue so that
+                        // callers that only need the pages (e.g. merging) still succeed.
+                        try
+                        {
+                            if (!acroFormFields.Elements.Contains(rootField))
+                                acroFormFields.Elements.Add(rootField);
+                        }
+                        catch (Exception ex)
+                        {
+                            PdfSharpLogHost.Logger.LogWarning(ex,
+                                "Skipping a malformed root field while fixing /AcroForm/Fields.");
+                        }
                     }
                 }
             }

@@ -108,7 +108,7 @@ namespace PdfSharp.Pdf.Advanced
 
             // #NFM Use gtk here. But the gtk without simulation flags.
 
-            var faceName = glyphTypeface.OTFontFace.FullFaceName.ToLowerInvariant();
+            var faceName = glyphTypeface.OtFont.FullFaceName.ToLowerInvariant();
             var bold = glyphTypeface.IsBold;
             var italic = glyphTypeface.IsItalic;
             var type = fontType == FontType.TrueTypeWinAnsi ? "+A" : "+U";

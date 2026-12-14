@@ -124,5 +124,4 @@ namespace PdfSharp.Drawing
    
    XHeight	
    Gets the distance from the baseline to the top of an English lowercase letter for a typeface. The distance excludes ascenders.
-
 */

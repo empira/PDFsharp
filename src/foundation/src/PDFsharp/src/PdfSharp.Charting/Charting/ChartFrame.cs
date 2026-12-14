@@ -58,7 +58,7 @@ namespace PdfSharp.Charting
                                      Size.Width, Size.Height, 20, 20);
 
             XRect chartRect = new XRect(Location.X, Location.Y, Size.Width, Size.Height);
-#if PSGFX
+#if PSG
             var brush = new XSolidBrush(XColor.FromArgb(0xFFD0DEEF));
 #else
             var brush = new XLinearGradientBrush(chartRect, XColor.FromArgb(0xFFD0DEEF), XColors.White,

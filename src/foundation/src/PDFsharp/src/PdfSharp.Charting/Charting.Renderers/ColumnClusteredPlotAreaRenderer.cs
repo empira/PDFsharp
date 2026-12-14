@@ -2,14 +2,11 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Drawing;
-#if PSGFX
-using PdfSharp.Graphics.Media.MatrixExtensions;
-#endif
 
 namespace PdfSharp.Charting.Renderers
 {
     /// <summary>
-    /// Represents a plot area renderer of clustered columns, i. e. all columns are drawn side by side.
+    /// Represents a plot area renderer of clustered columns, i.e. all columns are drawn side by side.
     /// </summary>
     class ColumnClusteredPlotAreaRenderer : ColumnPlotAreaRenderer
     {
@@ -50,7 +47,7 @@ namespace PdfSharp.Charting.Renderers
                 // Set x to first clustered column for each series.
                 double x = xMin + groupWidth / 2;
 
-                // Offset for columns of a particular series from the start of a clustered cloumn.
+                // Offset for columns of a particular series from the start of a clustered clolumn.
                 double dx = (columnWidth * seriesIdx) - (columnWidth / 2 * cri.SeriesRendererInfos.Length);
 
                 foreach (var info in sri.PointRendererInfos)
@@ -65,20 +62,20 @@ namespace PdfSharp.Charting.Renderers
                         double y0 = yMin;
                         double y1 = column.Point.Value;
 
-                        // Draw from zero base line, if it exists.
+                        // Draw from zero baseline, if it exists.
                         if (y0 < 0 && yMax >= 0)
                             y0 = 0;
 
-                        // y0 should always be lower than y1, i. e. draw column from bottom to top.
+                        // y0 should always be lower than y1, i.e. draw column from bottom to top.
                         if (y1 < 0 && y1 < y0)
                         {
                             (y0, y1) = (y1, y0);
                         }
 
-                        points[0].X = (float_)x0; // upper left
-                        points[0].Y = (float_)y1;
-                        points[1].X = (float_)x1; // lower right
-                        points[1].Y = (float_)y0;
+                        points[0].X = (float)x0; // upper left
+                        points[0].Y = (float)y1;
+                        points[1].X = (float)x1; // lower right
+                        points[1].Y = (float)y0;
 
                         cri.PlotAreaRendererInfo.Matrix.TransformPoints(points);
 

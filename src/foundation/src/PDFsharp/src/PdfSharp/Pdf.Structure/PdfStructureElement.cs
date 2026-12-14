@@ -91,8 +91,7 @@ namespace PdfSharp.Pdf.Structure
         /// </summary>
         void SimplifyKidsArray()
         {
-            //if (Elements[Keys.K] is PdfArray k && k.Elements.Count == 1)
-            if (Elements.GetArray(Keys.K) is { Elements.Count: 1 } k) // #US373
+            if (Elements.GetArray(Keys.K) is { Elements.Count: 1 } k)
             {
                 var item = k.Elements[0];
                 Elements[Keys.K] = item;
@@ -104,8 +103,7 @@ namespace PdfSharp.Pdf.Structure
         /// </summary>
         void SimplifyAttributes()
         {
-            //var a = Elements[Keys.A];
-            var a = Elements.GetValue(Keys.A); // #US373
+            var a = Elements.GetValue(Keys.A);
 
             if (a is PdfArray array)
             {
@@ -158,8 +156,7 @@ namespace PdfSharp.Pdf.Structure
 
         T GetAttributes<T>() where T : PdfAttributesBase, new()
         {
-            //var a = Elements[Keys.A];
-            var a = Elements.GetValue(Keys.A); // #US373
+            var a = Elements.GetValue(Keys.A);
             var array = a as PdfArray;
             if (array == null)
             {

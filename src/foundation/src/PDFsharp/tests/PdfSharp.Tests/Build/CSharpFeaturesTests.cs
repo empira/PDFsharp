@@ -1,6 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
@@ -277,6 +278,35 @@ namespace PdfSharp.Tests.Build
             var c3 = chars.LastItem;
             c3.Should().Be('y');
         }
+
+        [Fact]
+        public void Test_value_type_construction()
+        {
+            // Found this 'feature' in my implementation of PdfSharp.Graphics.Media.Matrix.
+            // Extremely contra intuitive.
+
+            var v10 = new Struct1();        // Values are initialized.  
+            v10.Value1.Should().Be(42);
+            v10.Value2.Should().Be(42);
+
+            var v20 = new Struct2();        // Values are NOT initialized.
+            v20.Value1.Should().Be(0);
+            v20.Value2.Should().Be(0);
+
+            var v21 = new Struct2(null);  // Values are initialized.
+            v21.Value1.Should().Be(42);
+            v21.Value2.Should().Be(42);
+
+            var v30 = new Struct3();        // Values are initialized.
+            v30.Value1.Should().Be(43);
+            v30.Value2.Should().Be(43);
+
+            // The bare existence of the parameterless constructor causes the values to be initialized.
+            // This is consistent with the spects, but looks like quantum mechanics.
+            var v31 = new Struct3(null);  // Values are initialized.
+            v31.Value1.Should().Be(42);
+            v31.Value2.Should().Be(42);
+        }
     }
 
     /// <summary>
@@ -313,6 +343,39 @@ namespace PdfSharp.Tests.Build
                 set { chars[^1] = value; }
             }
         }
+    }
+
+    struct Struct1
+    {
+        public Struct1() { }  // Values are initialized.
+
+        public int Value1 = 42;
+
+        public int Value2 { get; } = 42;
+    }
+
+    struct Struct2
+    {
+        public Struct2(object? _) { }  // Values are not initialized.
+
+        public int Value1 = 42;
+
+        public int Value2 { get; } = 42;
+    }
+
+    struct Struct3
+    {
+        public Struct3()
+        {
+            Value1 = 43;
+            Value2 = 43;
+        }  // Values are initialized, but not with 43!
+
+        public Struct3(object? _) { }
+
+        public int Value1 = 42;
+
+        public int Value2 { get; } = 42;
     }
 }
 #endif

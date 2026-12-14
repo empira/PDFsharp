@@ -10,7 +10,7 @@ Also see breaking changes in general history.
 
 ### Features
 
-*No changes in this version.*
+* Image handling was overhauled to have cleaner code
 
 ### Issues
 

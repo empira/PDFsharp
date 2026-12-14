@@ -7,9 +7,6 @@ using PdfSharp.Internal;
 #endif
 #if WPF
 #endif
-#if WUI
-using Windows.UI.Xaml.Media.Imaging;
-#endif
 
 namespace PdfSharp.Drawing
 {
@@ -33,7 +30,7 @@ namespace PdfSharp.Drawing
 
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -47,11 +44,8 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiWidth == wpfWidth);
                 return wpfWidth;
 #endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.PixelWidth;
-#endif
-#if WUI
-                return _wrtImage.PixelWidth;
 #endif
             }
         }
@@ -69,7 +63,7 @@ namespace PdfSharp.Drawing
 
                 return 100;
 #endif
-#if GDI && !WPF
+#if GDI
                 try
                 {
                     Locks.EnterGdiPlus();
@@ -83,11 +77,8 @@ namespace PdfSharp.Drawing
                 Debug.Assert(gdiHeight == wpfHeight);
                 return wpfHeight;
 #endif
-#if WPF && !GDI
+#if WPF
                 return _wpfImage.PixelHeight;
-#endif
-#if WUI
-                return _wrtImage.PixelHeight;
 #endif
             }
         }

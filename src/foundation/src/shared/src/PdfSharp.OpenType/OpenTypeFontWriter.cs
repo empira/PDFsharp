@@ -165,5 +165,4 @@ namespace PdfSharp.Internal.OpenType
 
         Stream _stream;
     }
-
 }

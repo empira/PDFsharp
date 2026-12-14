@@ -28,7 +28,7 @@ namespace PdfSharp.Internal.OpenType
             DirectoryEntry.Tag = TableTagNames.Loca;
         }
 
-        public IndexToLocationTable(OpenTypeFontFace fontData)
+        public IndexToLocationTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             DirectoryEntry = FontData!.TableDictionary[TableTagNames.Loca];

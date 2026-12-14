@@ -1,6 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using System.Net;
 using PdfSharp.Pdf.Internal;
 using System.Text;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,9 @@ using PdfSharp.Pdf.Metadata;
 
 /// <summary>
 /// Superfluous implementation. XMP in PDF files must use only UTF-8 encoding.
-/// We keep it for internal tests.
+/// But I read the specs too late 😠.
+/// This is not valid for XMP in PDF documents.
+/// We keep the implementation for internal tests.
 /// </summary>
 enum MetadataEncodingType
 {
@@ -26,21 +29,25 @@ enum MetadataEncodingType
 
     /// <summary>
     /// Encodes metadata stream using UTF-16 little-endian encoding.
+    /// This is not valid for XMP in PDF documents.
     /// </summary>
     UTF16LE,
 
     /// <summary>
     /// Encodes metadata stream using UTF-16 big-endian encoding.
+    /// This is not valid for XMP in PDF documents.
     /// </summary>
     UTF16BE,
 
     /// <summary>
     /// Encodes metadata stream using UTF-32 little-endian encoding.
+    /// This is not valid for XMP in PDF documents.
     /// </summary>
     UTF32LE,
 
     /// <summary>
     /// Encodes metadata stream using UTF-32 big-endian encoding.
+    /// This is not valid for XMP in PDF documents.
     /// </summary>
     UTF32BE,
 
@@ -145,14 +152,14 @@ namespace PdfSharp.Pdf
                 // xmlns:pdf: Producer, Keywords
                 $"""
                      <rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">
-                       <pdf:Producer>{metadataInfo.Producer}</pdf:Producer>
-                       <pdf:Keywords>{metadataInfo.Keywords}</pdf:Keywords>
+                       <pdf:Producer>{HtmlEncode(metadataInfo.Producer)}</pdf:Producer>
+                       <pdf:Keywords>{HtmlEncode(metadataInfo.Keywords)}</pdf:Keywords>
                      </rdf:Description>
                  """ + "\r\n" +
                 // xmlns:xap: CreatorTool, CreateDate, ModifyDate
                 $"""
                      <rdf:Description xmlns:xap="http://ns.adobe.com/xap/1.0/" rdf:about="">
-                       <xap:CreatorTool>{metadataInfo.Creator}</xap:CreatorTool>
+                       <xap:CreatorTool>{HtmlEncode(metadataInfo.Creator)}</xap:CreatorTool>
                        <xap:CreateDate>{metadataInfo.CreationDate}</xap:CreateDate>
                        <xap:ModifyDate>{metadataInfo.ModificationDate}</xap:ModifyDate>
                        <xap:MetadataDate>{(!String.IsNullOrWhiteSpace(metadataInfo.ModificationDate) ? metadataInfo.ModificationDate : metadataInfo.CreationDate)}</xap:MetadataDate>
@@ -163,17 +170,17 @@ namespace PdfSharp.Pdf
                      <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/">
                        <dc:title>
                          <rdf:Alt>
-                           <rdf:li xml:lang="x-default">{metadataInfo.Title}</rdf:li>
+                           <rdf:li xml:lang="x-default">{HtmlEncode(metadataInfo.Title)}</rdf:li>
                          </rdf:Alt>
                        </dc:title>
                        <dc:creator>
                          <rdf:Seq>
-                           <rdf:li>{metadataInfo.Author}</rdf:li>
+                           <rdf:li>{HtmlEncode(metadataInfo.Author)}</rdf:li>
                          </rdf:Seq>
                        </dc:creator>
                        <dc:description>
                          <rdf:Alt>
-                           <rdf:li xml:lang="x-default">{metadataInfo.Subject}</rdf:li>
+                           <rdf:li xml:lang="x-default">{HtmlEncode(metadataInfo.Subject)}</rdf:li>
                          </rdf:Alt>
                        </dc:description>
                      </rdf:Description>
@@ -198,6 +205,14 @@ namespace PdfSharp.Pdf
             return xml;
         }
 
+        static string HtmlEncode(string str)
+        {
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+            if (str is null)
+                return "";
+            return WebUtility.HtmlEncode(str);
+        }
+
         /// <summary>
         /// Converts the stream content to a string.<br/>
         /// The BOM in “&lt;?xpacket begin="{BOM}"” is set to “UTF-8” because a UTF-8 BOM cannot be a
@@ -211,7 +226,6 @@ namespace PdfSharp.Pdf
         /// <param name="xml"></param>
         public void SetMetadata(byte[] xml)
         {
-            //var bytes = PdfEncoders.RawEncoding.GetBytes(xml);
             Stream = null;
             CreateStream(xml);
         }

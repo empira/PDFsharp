@@ -35,12 +35,10 @@ namespace PdfSharp.Pdf.Advanced
             Elements.SetName(Keys.Subtype, "/Type0");
             Elements.SetName(Keys.Encoding, vertical ? "/Identity-V" : "/Identity-H");
 
-            var fontDescriptorCache = PsGlobals.Global.Fonts.FontDescriptorCache;
-            //var otDescriptor = (OpenTypeDescriptor)fontDescriptorCache.GetOrCreateDescriptorFor(glyphTypeface);
-            var otDescriptor = glyphTypeface.OTFontFace.OTDescriptor;
+            var otDescriptor = glyphTypeface.OtFont.FontDescriptor;
             FontDescriptor = document.PdfFontDescriptorCache.GetOrCreatePdfDescriptorFor(otDescriptor, glyphTypeface.GetBaseName());
 
-            CMapInfo = new CMapInfo(otDescriptor.FontFace.GlyphCount);
+            CMapInfo = new CMapInfo(otDescriptor.Font.GlyphCount);
             _descendantFont = new PdfCIDFont(document, FontDescriptor /*, font*/)
             {
                 // Base font uses the same cmap info.
@@ -63,7 +61,7 @@ namespace PdfSharp.Pdf.Advanced
             Elements[Keys.DescendantFonts] = descendantFonts;
         }
 
-        //internal PdfType0Font(PdfDocument document, IFontProxy fontProxy, bool vertical) // #PSGFX
+        //internal PdfType0Font(PdfDocument document, IFontProxy fontProxy, bool vertical) // #PSG
         //    : base(document)
         //{
         //    Elements.SetName(Keys.Type, "/Font");

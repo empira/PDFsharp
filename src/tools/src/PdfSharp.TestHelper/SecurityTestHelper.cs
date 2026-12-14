@@ -246,23 +246,22 @@ namespace PdfSharp.TestHelper
 
             if (options.Encryption != TestEncryptions.None)
             {
+                var securityManager = SecurityManager.ForDocument(pdfDoc);
                 if (options.UserPassword is not null)
-                    pdfDoc.SecuritySettings.UserPassword = options.UserPassword;
+                    securityManager.UserPassword = options.UserPassword;
                 if (options.OwnerPassword is not null)
-                    pdfDoc.SecuritySettings.OwnerPassword = options.OwnerPassword;
-
-                var securityHandler = pdfDoc.SecurityHandler;
-
+                    securityManager.OwnerPassword = options.OwnerPassword;
+                
                 // Encryptions to initialize manually with additional options.
                 if (options.Encryption == TestEncryptions.V4UsingRC4)
-                    securityHandler.SetEncryptionToV4UsingRC4(options.EncryptMetadata);
+                    securityManager.SetEncryptionToV4UsingRC4(options.EncryptMetadata);
                 else if (options.Encryption == TestEncryptions.V4UsingAES)
-                    securityHandler.SetEncryptionToV4UsingAES(options.EncryptMetadata);
+                    securityManager.SetEncryptionToV4UsingAES(options.EncryptMetadata);
                 else if (options.Encryption == TestEncryptions.V5)
-                    securityHandler.SetEncryptionToV5(options.EncryptMetadata);
+                    securityManager.SetEncryptionToV5(options.EncryptMetadata);
                 // Encryptions to initialize through enum. Default encryption is already set, so we avoid to set it again.
                 else if (options.Encryption != TestEncryptions.Default)
-                    securityHandler.SetEncryption((PdfDefaultEncryption)options.Encryption);
+                    securityManager.SetEncryption((PdfDefaultEncryption)options.Encryption);
             }
         }
 

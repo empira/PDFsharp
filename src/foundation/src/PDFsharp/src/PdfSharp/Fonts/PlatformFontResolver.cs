@@ -17,8 +17,7 @@ using WpfStyleSimulations = System.Windows.Media.StyleSimulations;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts.Internal;
 using PdfSharp.Internal;
-using System.Linq;
-using System.Runtime.InteropServices;
+using PdfSharp.Internal.OpenType;
 
 // Re-Sharper disable RedundantNameQualifier
 
@@ -40,20 +39,27 @@ namespace PdfSharp.Fonts
             FontFactory.CheckInvocationOfPlatformFontResolver();
 
             var fontResolvingOptions = new FontResolvingOptions(FontHelper.CreateStyle(bold, italic));
-            return ResolveTypeface(familyName, fontResolvingOptions, XGlyphTypeface.ComputeGtfKey(familyName, fontResolvingOptions));
+            return ResolveTypeface(familyName, fontResolvingOptions, XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, fontResolvingOptions));
         }
 
         /// <summary>
-        /// Internal implementation.
+        /// Internal implementation of typeface resolving.
         /// </summary>
         internal static FontResolverInfo? ResolveTypeface(string familyName, FontResolvingOptions fontResolvingOptions, string typefaceKey)
         {
+#if DEBUG_
+            bool gtfKey = OtKeyHelper.IsGlyphTypefaceKey(typefaceKey);
+            bool friKey = OtKeyHelper.IsFontResolverInfoKey(typefaceKey);
+            if (gtfKey || friKey)
+                _ = typeof(int);
+#endif
             // Internally we often have the typeface key already.
             if (String.IsNullOrEmpty(typefaceKey))
-                typefaceKey = XGlyphTypeface.ComputeGtfKey(familyName, fontResolvingOptions);
+                typefaceKey = XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, fontResolvingOptions);
 
             // The user may call ResolveTypeface anytime from anywhere, so check cache in FontFactory in the first place.
-            if (FontFactory.TryGetFontResolverInfoByTypefaceKey(typefaceKey, out var fontResolverInfo))
+            var fontResolverInfoCache = PsGlobals.Global.Fonts.PsFontResolverInfoCache;
+            if (fontResolverInfoCache.TryGetFontResolverInfo(typefaceKey, out var fontResolverInfo))
                 return fontResolverInfo;
 
             // Let the platform create the requested font source and save both PlatformResolverInfo
@@ -74,24 +80,16 @@ namespace PdfSharp.Fonts
 #if WPF
             var fontSource = CreateFontSource(familyName, fontResolvingOptions,
                 out var wpfFontFamily, out var wpfTypeface, out var wpfGlyphTypeface, typefaceKey);
-            
+
             if (fontSource == null || wpfFontFamily == null || wpfTypeface == null || wpfGlyphTypeface == null)
                 return null;
 #endif
-#if WUI
-            //GlyphTypeface wpfGlyphTypeface;
-            XFontSource fontSource = null;//CreateFontSource(familyName, isBold, isItalic, out wpfGlyphTypeface, typefaceKey);
-#endif
-#if GDI || WPF || WUI
+#if GDI || WPF
             // If no such font exists return null. PDFsharp will fail.
-            // Re/Sharper disable once ConditionIsAlwaysTrueOrFalse because code is under construction.
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalse because code is under construction.
             if (fontSource == null)
                 return null;
 
-            //#if (CORE || GDI) && !WPF
-            //            // TODO_OLD: Support style simulation for GDI+ platform fonts.
-            //            fontResolverInfo = new PlatformFontResolverInfo(typefaceKey, false, false, gdiFont);
-            //#endif
             if (fontResolvingOptions.OverrideStyleSimulations)
             {
 #if GDI
@@ -105,9 +103,10 @@ namespace PdfSharp.Fonts
             }
             else
             {
-#if GDI && !WPF
-                bool mustSimulateBold = gdiFont.Bold && !fontSource.OTFontFace.os2.IsBold;
-                bool mustSimulateItalic = gdiFont.Italic && !fontSource.OTFontFace.os2.IsItalic;
+#if GDI
+                bool mustSimulateBold = gdiFont.Bold && !fontSource.OTFont.os2.IsBold;
+                bool mustSimulateItalic = gdiFont.Italic && !fontSource.OTFont.os2.IsItalic;
+
                 fontResolverInfo = new PlatformFontResolverInfo(typefaceKey, mustSimulateBold, mustSimulateItalic, gdiFont);
 #endif
 #if WPF
@@ -123,14 +122,14 @@ namespace PdfSharp.Fonts
                 if (fontResolvingOptions.IsBoldItalic && mustSimulateBold && !mustSimulateItalic)
                 {
                     // Try to get the bold typeface.
-                    string typefaceKeyBold = XGlyphTypeface.ComputeGtfKey(familyName, true, false);
+                    string typefaceKeyBold = XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, true, false);
                     FontResolverInfo? infoBold = ResolveTypeface(familyName,
                         new FontResolvingOptions(FontHelper.CreateStyle(true, false)), typefaceKeyBold);
                     // Use it if it does not base on simulation.
                     if (infoBold is { StyleSimulations: XStyleSimulations.None })
                     {
                         // Use existing bold typeface and simulate italic.
-                        fontResolverInfo = new PlatformFontResolverInfo(typefaceKeyBold, false, true,
+                        fontResolverInfo = new PlatformFontResolverInfo(typefaceKey, false, true,
                             wpfFontFamily, wpfTypeface, wpfGlyphTypeface);
                     }
                     else
@@ -148,7 +147,7 @@ namespace PdfSharp.Fonts
 #endif
             }
 
-            FontFactory.CacheFontResolverInfo(typefaceKey, fontResolverInfo ?? NRT.ThrowOnNull<FontResolverInfo>());
+            FontFactory.CacheFontResolverInfo(typefaceKey, fontResolverInfo ?? NRT.ThrowOnNull<FontResolverInfo>()/*, fontResolvingOptions*/);
 
             // Register font data under the platform specific face name.
             // Already done in CreateFontSource.
@@ -162,19 +161,20 @@ namespace PdfSharp.Fonts
         /// <summary>
         /// Creates an XGlyphTypeface.
         /// </summary>
-        internal static FontResolverInfo? TryWindowsPlatformFontResolver(string familyName, FontResolvingOptions fontResolvingOptions, string typefaceKey)
+        internal static FontResolverInfo? TryWindowsPlatformFontResolver(string familyName, FontResolvingOptions fontResolvingOptions, string glyphTypefaceKey)
         {
-            if (String.IsNullOrEmpty(typefaceKey))
-                typefaceKey = XGlyphTypeface.ComputeGtfKey(familyName, fontResolvingOptions);
+            Debug.Assert(glyphTypefaceKey.Contains('|'));
+            if (String.IsNullOrEmpty(glyphTypefaceKey))
+                glyphTypefaceKey = XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, fontResolvingOptions);
             var style = fontResolvingOptions.FontStyle;
 
-            var fontResolverInfosByName = PsGlobals.Global.Fonts.FontResolverInfosByName;
-            var fontSourcesByName = PsGlobals.Global.Fonts.FontSourcesByName;
+            var fontResolverInfoCache = PsGlobals.Global.Fonts.PsFontResolverInfoCache;
 
             // Was this typeface requested before?
-            if (fontResolverInfosByName.TryGetValue(typefaceKey, out var fontResolverInfo))
+            if (fontResolverInfoCache.TryGetFontResolverInfo(glyphTypefaceKey, out var fontResolverInfo))
             {
-                return null;
+                // Can this happen?
+                return fontResolverInfo;
             }
 
             if (_tryWindowsPlatformFontResolver is null)
@@ -194,9 +194,10 @@ namespace PdfSharp.Fonts
                     _tryWindowsPlatformFontResolver = false;
             }
 
+            // Is the use allowed/possible?
             if (_tryWindowsPlatformFontResolver is false)
             {
-                // No font face found.
+                // No font face because we cannot/must not use platform font resolver.
                 return null;
             }
 
@@ -207,14 +208,22 @@ namespace PdfSharp.Fonts
                 return null;
             }
 
-            var type = resolverInfo.GetType();
             Debug.Assert(resolverInfo is PlatformFontResolverInfo);
 
-            FontFactory.RegisterResolverResult(WindowsPlatformFontResolver, familyName, fontResolvingOptions, resolverInfo, typefaceKey);
+            FontFactory.RegisterResolverResult(WindowsPlatformFontResolver, familyName, fontResolvingOptions, resolverInfo, glyphTypefaceKey);
 
             return resolverInfo;
         }
+
+        /// <summary>
+        /// The windows platform font resolver singleton.
+        /// </summary>
         static readonly IFontResolver WindowsPlatformFontResolver = new WindowsPlatformFontResolver();
+
+        /// <summary>
+        /// Indicates whether the Windows platform font resolver can be used.
+        /// Can only be true under Windows and WSL2.
+        /// </summary>
         static bool? _tryWindowsPlatformFontResolver;
 
         internal static void Reset()
@@ -230,7 +239,7 @@ namespace PdfSharp.Fonts
         internal static XFontSource? CreateFontSource(string familyName, FontResolvingOptions fontResolvingOptions, out GdiFont? font, string typefaceKey)
         {
             if (String.IsNullOrEmpty(typefaceKey))
-                typefaceKey = XGlyphTypeface.ComputeGtfKey(familyName, fontResolvingOptions);
+                typefaceKey = XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, fontResolvingOptions);
 
             var gdiStyle = (GdiFontStyle)(fontResolvingOptions.FontStyle & XFontStyleEx.BoldItalic);
 
@@ -311,7 +320,7 @@ namespace PdfSharp.Fonts
             out WpfFontFamily? wpfFontFamily, out WpfTypeface? wpfTypeface, out WpfGlyphTypeface? wpfGlyphTypeface, string typefaceKey)
         {
             if (String.IsNullOrEmpty(typefaceKey))
-                typefaceKey = XGlyphTypeface.ComputeGtfKey(familyName, fontResolvingOptions);
+                typefaceKey = XGlyphTypeface.ComputeGlyphTypefaceKey(familyName, fontResolvingOptions);
             XFontStyleEx style = fontResolvingOptions.FontStyle;
 
             wpfFontFamily = null;
@@ -332,13 +341,6 @@ namespace PdfSharp.Fonts
             // Get or create the font source and cache it under the specified typeface key.
             var fontSource = XFontSource.GetOrCreateFromWpf(typefaceKey, wpfGlyphTypeface);
             return fontSource;
-        }
-#endif
-
-#if WUI
-        internal static XFontSource CreateFontSource(string familyName, bool isBold, bool isItalic, string typefaceKey)
-        {
-            throw new NotImplementedException(nameof(CreateFontSource));
         }
 #endif
     }

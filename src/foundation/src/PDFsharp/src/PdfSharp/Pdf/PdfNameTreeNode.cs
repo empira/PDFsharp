@@ -320,10 +320,10 @@ namespace PdfSharp.Pdf
             get
             {
                 UpdateLimits();
-                return _leastKey_;
+                return field;
             }
-        }
-        string _leastKey_ = "?";
+            private set;
+        } = "?";
 
         /// <summary>
         /// Gets the greatest key.
@@ -333,10 +333,10 @@ namespace PdfSharp.Pdf
             get
             {
                 UpdateLimits();
-                return _greatestKey;
+                return field;
             }
-        }
-        string _greatestKey = "?";
+            set;
+        } = "?";
 
         /// <summary>
         /// Updates the limits by inspecting Kids and Names.
@@ -349,10 +349,10 @@ namespace PdfSharp.Pdf
                 names.Sort(StringComparer.Ordinal);
                 if (names.Count > 0)
                 {
-                    _leastKey_ = names[0];
-                    _greatestKey = names[^1];
+                    LeastKey = names[0];
+                    GreatestKey = names[^1];
                     Elements[Keys.Limits] = new PdfArray(Owner,
-                        new PdfString(_leastKey_), new PdfString(_greatestKey));
+                        new PdfString(LeastKey), new PdfString(GreatestKey));
                 }
                 _updateRequired = false;
             }

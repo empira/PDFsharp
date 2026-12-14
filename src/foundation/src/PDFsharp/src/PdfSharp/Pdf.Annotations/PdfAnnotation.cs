@@ -1,13 +1,13 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using Microsoft.Extensions.Logging;
 using PdfSharp.Drawing;
+using PdfSharp.Logging;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.PdfDictionaryExtensions;
 
-// v7.0.0 TODO review
-
-#pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Annotations
 {
@@ -51,16 +51,6 @@ namespace PdfSharp.Pdf.Annotations
             Elements.SetDateTime(Keys.M, DateTimeOffset.Now);
         }
 
-        ///// <summary>
-        ///// Removes an annotation from the document
-        ///// <seealso cref="PdfAnnotations.Remove(PdfAnnotation)"/>
-        ///// </summary>
-        //[Obsolete("Use 'Parent.Remove(this)'")]
-        //public void Delete()
-        //{
-        //    Parent_.Remove(this);
-        //}
-
         /// <summary>
         /// Gets or sets the annotation flags of this instance.
         /// </summary>
@@ -74,17 +64,26 @@ namespace PdfSharp.Pdf.Annotations
             }
         }
 
+        /// <summary>
+        /// Tests if a flag is set.
+        /// </summary>
         public bool TestFlag(PdfAnnotationFlags flag)
         {
             var result = (Flags & flag) == flag;
             return result;
         }
 
+        /// <summary>
+        /// Sets the flag.
+        /// </summary>
         public void SetFlag(PdfAnnotationFlags flag)
         {
             Flags |= flag;
         }
 
+        /// <summary>
+        /// Clears the flag.
+        /// </summary>
         public void ClearFlag(PdfAnnotationFlags flag)
         {
             Flags &= ~flag;
@@ -131,6 +130,10 @@ namespace PdfSharp.Pdf.Annotations
         }
 
         // TODO Define the space names
+        /// <summary>
+        /// Gets or sets the page rectangle.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">The property PageRectangle requires the Page property to be defined.</exception>
         public XRect PageRectangle
         {
             get
@@ -182,10 +185,7 @@ namespace PdfSharp.Pdf.Annotations
         {
             get
             {
-                var item = Elements.GetValue(Keys.C); // #US373
-                //var item = Elements[Keys.C];
-                //if (item is PdfReference reference)
-                //    item = reference.Value;
+                var item = Elements.GetValue(Keys.C);
                 if (item is PdfArray array)
                 {
                     if (array.Elements.Count == 3)
@@ -237,73 +237,6 @@ namespace PdfSharp.Pdf.Annotations
                 return annotation;
 
             var subtype = dict.Elements.GetName(Keys.Subtype);
-#if true_
-            switch (subtype)
-            {
-                case "/" + nameof(PdfAnnotationTypes.Text):
-                    annotation = new PdfTextAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.Link):
-                    annotation = new PdfLinkAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.FreeText):
-
-                case "/" + nameof(PdfAnnotationTypes.Line):
-                    annotation = new PdfLineAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.Square):
-                    annotation = new PdfLineAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.Circle):
-                    annotation = new PdfCircleAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.Polygon):
-                case "/" + nameof(PdfAnnotationTypes.PolyLine):
-                case "/" + nameof(PdfAnnotationTypes.Highlight):
-                case "/" + nameof(PdfAnnotationTypes.Underline):
-                case "/" + nameof(PdfAnnotationTypes.Squiggly):
-                case "/" + nameof(PdfAnnotationTypes.StrikeOut):
-                case "/" + nameof(PdfAnnotationTypes.Caret):
-                    annotation = new PdfGenericAnnotation(dict);
-                    break;
-
-                Old code, does not compile.
-                case "/" + nameof(PdfAnnotationTypes.RubberStamp):
-                    annotation = new PdfRubberStampAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.Ink):
-                case "/" + nameof(PdfAnnotationTypes.Popup):
-                case "/" + nameof(PdfAnnotationTypes.FileAttachment):
-                case "/" + nameof(PdfAnnotationTypes.Sound):
-                case "/" + nameof(PdfAnnotationTypes.Movie):
-                case "/" + nameof(PdfAnnotationTypes.Screen):
-                    annotation = new PdfGenericAnnotation(dict);
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.Widget):
-                    annotation = CreateWidget();
-                    break;
-
-                case "/" + nameof(PdfAnnotationTypes.PrinterMark):
-                case "/" + nameof(PdfAnnotationTypes.TrapNet):
-                case "/" + nameof(PdfAnnotationTypes.Watermark):
-                case "/3D" /*+ nameof(PdfAnnotationTypes.ThreeD)*/:
-                case "/" + nameof(PdfAnnotationTypes.Redact):
-                case "/" + nameof(PdfAnnotationTypes.Projection):
-                case "/" + nameof(PdfAnnotationTypes.RichMedia):
-                    annotation = new PdfGenericAnnotation(dict);
-                    break;
-
-                default:
-                    throw new InvalidOperationException($"Invalid annotation subtype '{subtype}'.");
-            }
-#else
             annotation = subtype switch
             {
                 PdfAnnotationTypeNames.Text
@@ -390,24 +323,30 @@ namespace PdfSharp.Pdf.Annotations
                 PdfAnnotationTypeNames.RichMedia
                     => new PdfRichMediaAnnotation(dict),
 
-                _ => throw new InvalidOperationException($"Invalid annotation subtype '{subtype}'.")
+                // Unknown or vendor-specific annotation subtypes must not make document processing
+                // fail. Per PDF reference a processor shall ignore annotation types it does not
+                // recognize, so fall back to a generic annotation that keeps the dictionary as is.
+                _ => CreateGenericAnnotation(dict, subtype)
+
             };
-#endif
+
             if (page != null)
                 annotation.Page = page;
 
             return annotation;
-
-            //PdfWidgetAnnotation CreateWidget()
-            //{
-            //    if (dict is PdfWidgetAnnotation widget)
-            //        return widget;
-            //    if (dict is PdfFormField field)
-            //        return field.GetAsWidgetAnnotation();
-            //    return new PdfWidgetAnnotation(dict);
-            //}
         }
 
+        static PdfGenericAnnotation CreateGenericAnnotation(PdfDictionary dict, string subtype)
+        {
+            PdfSharpLogHost.PdfReadingLogger.LogWarning(
+                "Unknown annotation subtype '{Subtype}'. A generic annotation is created instead.", subtype);
+            return new(dict);
+        }
+
+        /// <summary>
+        /// Ensures the page has document.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">You cannot create a PDF annotation for a page that does not yet belong to a document.</exception>
         protected internal static void EnsurePageHasDocument(PdfPage page)
         {
             if (page.Document == null)
@@ -722,53 +661,6 @@ namespace PdfSharp.Pdf.Annotations
              * C, IC, Border, BS, BE, BM, CA, ca, H, DA, Q, DS, LE, LL, LLE, and Sy keys.
              */
 
-            // ----- Excerpt of entries specific to markup annotations ----------------------------------
-
-#if true_ // TODO Remove this. See PdfMarkupAnnotation.
-            /// <summary>
-            /// (Optional; PDF 1.1) The text label to be displayed in the title bar of the annotation’s
-            /// pop-up window when open and active. By convention, this entry identifies
-            /// the user who added the annotation.
-            /// </summary>
-            [KeyInfo(KeyType.TextString | KeyType.Optional)]
-            public const string T = "/T";
-
-            /// <summary>
-            /// (Optional; PDF 1.3) An indirect reference to a pop-up annotation for entering or
-            /// editing the text associated with this annotation.
-            /// </summary>
-            [KeyInfo(KeyType.Dictionary | KeyType.Optional)]
-            public const string Popup = "/Popup";
-
-            ///// <summary>
-            ///// (Optional; PDF 1.4) The constant opacity value to be used in painting the annotation.
-            ///// This value applies to all visible elements of the annotation in its closed state
-            ///// (including its background and border) but not to the popup window that appears when
-            ///// the annotation is opened.
-            ///// The specified value is not used if the annotation has an appearance stream; in that
-            ///// case, the appearance stream must specify any transparency. (However, if the viewer
-            ///// regenerates the annotation’s appearance stream, it may incorporate the CA value
-            ///// into the stream’s content.)
-            ///// The implicit blend mode is Normal.
-            ///// Default value: 1.0.
-            ///// </summary>
-            //[KeyInfo(KeyType.Real | KeyType.Optional)]
-            //public const string CA = "/CA";
-
-            //RC
-            //CreationDate
-            //IRT
-
-            /// <summary>
-            /// (Optional; PDF 1.5) Text representing a short description of the subject being
-            /// addressed by the annotation.
-            /// </summary>
-            [KeyInfo("1.5", KeyType.TextString | KeyType.Optional)]
-            public const string Subj = "/Subj";
-
-            //RT
-            //IT
-#endif
             // ReSharper restore InconsistentNaming
 
             internal static DictionaryMeta Meta => _meta ??= CreateMeta(typeof(Keys));

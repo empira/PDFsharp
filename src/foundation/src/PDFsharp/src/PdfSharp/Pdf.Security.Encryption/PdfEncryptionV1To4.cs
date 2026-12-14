@@ -72,8 +72,7 @@ namespace PdfSharp.Pdf.Security.Encryption
             RevisionValue = SecurityHandler.Elements.GetInteger(PdfStandardSecurityHandler.Keys.R);
             LengthValue = SecurityHandler.Elements.ContainsKey(PdfSecurityHandler.Keys.Length) ? SecurityHandler.Elements.GetInteger(PdfSecurityHandler.Keys.Length) : GetDefaultLength();
 
-            // TODO GetBoolean(PdfStandardSecurityHandler.Keys.EncryptMetadata, true)
-            EncryptMetadata = (SecurityHandler.Elements[PdfStandardSecurityHandler.Keys.EncryptMetadata] as PdfBoolean)?.Value ?? true; // GetBoolean() returns false if not existing, but default is true. // #US373
+            EncryptMetadata = SecurityHandler.Elements.GetBoolean(PdfStandardSecurityHandler.Keys.EncryptMetadata, false, true);
 
             CheckVersionAndLength(VersionValue, LengthValue);
 
@@ -188,7 +187,7 @@ namespace PdfSharp.Pdf.Security.Encryption
         {
             var revisionValue = versionValue switch
             {
-                1 => PdfSecuritySettings.HasPermissionsOfRevision3OrHigherSetTo0(permissionsValue) ? 3 : 2,
+                1 => SecurityManager.HasPermissionsOfRevision3OrHigherSetTo0(permissionsValue) ? 3 : 2,
                 2 => 3,
                 4 => 4,
                 _ => throw TH.InvalidOperationException_InvalidVersionValueForEncryptionVersion1To4()

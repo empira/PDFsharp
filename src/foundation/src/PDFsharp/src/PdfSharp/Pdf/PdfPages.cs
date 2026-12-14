@@ -469,11 +469,14 @@ namespace PdfSharp.Pdf
             var page = new PdfPage(Document);
 
             // ReSharper disable AccessToStaticMemberViaDerivedType for a better code readability.
+
+            // Inheritable values.
             CloneElement(page, importPage, PdfPage.Keys.Resources, false);
             CloneElement(page, importPage, PdfPage.Keys.Contents, false);
             CloneElement(page, importPage, PdfPage.Keys.MediaBox, true);
             CloneElement(page, importPage, PdfPage.Keys.CropBox, true);
             CloneElement(page, importPage, PdfPage.Keys.Rotate, true);
+            // Non inheritable values.
             CloneElement(page, importPage, PdfPage.Keys.BleedBox, true);
             CloneElement(page, importPage, PdfPage.Keys.TrimBox, true);
             CloneElement(page, importPage, PdfPage.Keys.ArtBox, true);
@@ -481,7 +484,7 @@ namespace PdfSharp.Pdf
             // Do not deep copy annotations.
             CloneElement(page, importPage, PdfPage.Keys.Annots, false);
 
-            page.Initialize(true);
+            // page.Initialize() is called automatically later within PdfPage.
 
             // ReSharper restore AccessToStaticMemberViaDerivedType
             return page;
@@ -497,26 +500,25 @@ namespace PdfSharp.Pdf
             Debug.Assert(importPage.Owner != null);
             Debug.Assert(importPage.Owner != Document);
 
-            //PdfItem? item = importPage.Elements[key];
-            PdfItem? item = importPage.Elements.GetValue(key); // #US373
+            PdfItem? item = importPage.Elements.GetValue(key);
             if (item != null)
             {
                 PdfImportedObjectTable? importedObjectTable = null;
                 if (!deepCopy)
                     importedObjectTable = Owner.FormTable.GetImportedObjectTable(importPage);
 
-                // TODO #US373 begin
-                //// The item can be indirect. If so, replace it by its value.
-                ////if (item is PdfReference reference)
-                ////    item = reference.Value;
-                //PdfReference.Dereference(ref item);
-                // TODO #US373 end
-
+                // The item can be indirect. If so, replace it by its value.
+                PdfReference.Dereference(ref item);
                 if (item is PdfObject root)
                 {
                     if (deepCopy)
                     {
-                        Debug.Assert(root.Owner != null, "See 'else' case for details");
+                        // DELETE 2026-12-31 Debug.Assert(root.Owner != null, "See 'else' case for details");
+
+                        // The owner can be null if the item is not a reference, for instance a
+                        // MediaBox the page has inherited from a node of the page tree.
+                        if (root.Owner == null!)
+                            root.Document = importPage.Owner;
                         root = DeepCopyClosure(Document, root);
                     }
                     else
@@ -542,7 +544,7 @@ namespace PdfSharp.Pdf
 
         static PdfReference? RemapReference(PdfPage[] newPages, PdfPage[] impPages, PdfReference iref)  // TODO review
         {
-            // Directs the iref to a one of the imported pages?
+            // Directs the iref to one of the imported pages?
             for (int idx = 0; idx < newPages.Length; idx++)
             {
                 if (impPages[idx].Reference == iref)
@@ -740,7 +742,6 @@ namespace PdfSharp.Pdf
         }
 
         /// <summary>
-        /// TODO
         /// Traverses the page tree in pre-order.
         /// Recursively converts the page tree into a flat array.
         /// </summary>
@@ -769,7 +770,6 @@ namespace PdfSharp.Pdf
                             page.ApplyInheritedValues(ref inheritedValues);
 
                             pages.Add(page);
-
 #if DEBUG
                             Debug.Assert(oldKid.IsDead);
                             Debug.Assert(ReferenceEquals(oldRef, page.RequiredReference));
@@ -783,6 +783,11 @@ namespace PdfSharp.Pdf
                             var oldRef = kid.RequiredReference;
 #endif
                             var node = (PdfPageTreeNode)kid.Elements.CreateContainer(typeof(PdfPageTreeNode), kid, true);
+
+                            // Create copy of inheritedValues.
+                            InheritedValues savedValues = inheritedValues;
+
+                            // Get local values that apply to this node and all children.
                             node.GetInheritableValues(ref inheritedValues);
 #if DEBUG
                             Debug.Assert(oldKid.IsDead);
@@ -791,6 +796,9 @@ namespace PdfSharp.Pdf
                             // Note that inheritedValues are not changed by the recursive invocation
                             // because it is a value type that it is passed by value.
                             TraversePageTree(pages, node, inheritedValues);
+
+                            // Restore inheritedValues.
+                            inheritedValues = savedValues;
                         }
                         else
                         {

@@ -39,7 +39,7 @@ namespace PdfSharp.Pdf
         }
 #endif        
         /// <summary>
-        /// Gets or sets a value indicating whether this instance is used as a 32-bt flag.
+        /// Gets or sets a value indicating whether this instance is used as a 32-bit flag.
         /// </summary>
         public bool IsFlag { get; set; }
 

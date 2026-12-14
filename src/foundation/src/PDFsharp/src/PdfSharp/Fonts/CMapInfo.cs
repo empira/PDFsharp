@@ -29,7 +29,7 @@ namespace PdfSharp.Fonts
                 var item = codePoints[idx];
                 if (item.GlyphIndex == 0)
                     continue;
-#if true  // #PSGFX
+#if true  // #PSG
                 if (!CodePointsToGlyphIndices.ContainsKey(item.CodePoint))
                 {
                     CodePointsToGlyphIndices.Add(item.CodePoint, item.GlyphIndex);
@@ -99,7 +99,7 @@ namespace PdfSharp.Fonts
         /// </summary>
         public readonly Dictionary<ushort, object?> GlyphIndices = [];
         
-        // TODO #PSGFX Use a BitArray for collection the glyphs.
+        // TODO #PSG Use a BitArray for collection the glyphs.
         public readonly BitArray GlyphIndicesNew;
     }
 }

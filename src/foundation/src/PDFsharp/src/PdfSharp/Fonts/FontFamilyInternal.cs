@@ -1,15 +1,16 @@
 // PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using PdfSharp.Fonts.Internal;
-using PdfSharp.Internal.Threading;
-using PdfSharp.Internal.OpenType;
 using PdfSharp.Internal;
+using PdfSharp.Internal.OpenType;
 
 #if GDI
+using PdfSharp.Internal.Threading;
 using GdiFontFamily = System.Drawing.FontFamily;
 #endif
 #if WPF
+using PdfSharp.Internal.Threading;
+using PdfSharp.Fonts.Internal;
 using WpfFontFamily = System.Windows.Media.FontFamily;
 #endif
 
@@ -22,29 +23,19 @@ namespace PdfSharp.Fonts
     /// Internal implementation class of XFontFamily.
     /// </summary>
     [DebuggerDisplay("{" + nameof(DebuggerDisplay) + "}")]
-    internal sealed class FontFamilyInternal
+    sealed class FontFamilyInternal
     {
-        // Implementation Notes
-        // FontFamilyInternal implements an XFontFamily.
-        //
-        // * Each XFontFamily object is just a handle to its FontFamilyInternal singleton.
-        //
-        // * A FontFamilyInternal is uniquely identified by its name. It
-        //    is not possible to use two different fonts that have the same
-        //    family name.
-
         FontFamilyInternal(string familyName, bool createPlatformObjects)
         {
-            _sourceName = familyName;
-            _otFontFamily = OpenTypeFontFamily.GetOrCreateFrom(familyName);
-            _name = _otFontFamily.FamilyName;
+            OTFontFamily = OpenTypeFontFamily.GetOrCreateFontFamily(familyName);
+            _sourceName = OTFontFamily.FamilyName;
 #if GDI
             if (createPlatformObjects)
             {
                 try
                 {
                     _gdiFontFamily = new GdiFontFamily(familyName);
-                    _name = _gdiFontFamily.Name;
+                    _sourceName = _gdiFontFamily.Name;
                 }
                 catch
                 {
@@ -58,7 +49,7 @@ namespace PdfSharp.Fonts
                 try
                 {
                     _wpfFontFamily = new WpfFontFamily(familyName);
-                    _name = _wpfFontFamily.FamilyNames[FontHelper.XmlLanguageEnUs];
+                    _sourceName = _wpfFontFamily.FamilyNames[FontHelper.XmlLanguageEnUs];
                 }
                 catch
                 {
@@ -68,49 +59,52 @@ namespace PdfSharp.Fonts
 #endif
         }
 
+        FontFamilyInternal(OpenTypeFontFamily otFontFamily)
+        {
+            _sourceName = otFontFamily.FamilyName;
+            OTFontFamily = otFontFamily;
+        }
+
 #if GDI
         FontFamilyInternal(GdiFontFamily gdiFontFamily)
         {
-            _sourceName = _name = gdiFontFamily.Name;
+            _sourceName = gdiFontFamily.Name;
             _gdiFontFamily = gdiFontFamily;
-            _otFontFamily = OpenTypeFontFamily.GetOrCreateFrom(_name);
-#if WPF
-            // Hybrid build only.
-            _wpfFontFamily = new WpfFontFamily(gdiFontFamily.Name);
-#endif
+            OTFontFamily = OpenTypeFontFamily.GetOrCreateFontFamily(gdiFontFamily.Name);
         }
 #endif
-
 #if WPF
         FontFamilyInternal(WpfFontFamily wpfFontFamily)
         {
             _sourceName = wpfFontFamily.Source;
-            _name = wpfFontFamily.FamilyNames[FontHelper.XmlLanguageEnUs];
+            var name = wpfFontFamily.FamilyNames[FontHelper.XmlLanguageEnUs];
             _wpfFontFamily = wpfFontFamily;
-            _otFontFamily = OpenTypeFontFamily.GetOrCreateFrom(_name);
-
-#if GDI
-            // Hybrid build only.
-            _gdiFontFamily = new GdiFontFamily(_sourceName);
-#endif
+            OTFontFamily = OpenTypeFontFamily.GetOrCreateFontFamily(name);
         }
 #endif
 
         internal static FontFamilyInternal GetOrCreateFromName(string familyName, bool createPlatformObject)
         {
-            try
-            {
-                Locks.EnterFontManagement();
-                var fontFamilyCache = PsGlobals.Global.Fonts.FontFamilyCache;
-                var family = fontFamilyCache.GetFamilyByName(familyName);
-                if (family == null)
-                {
-                    family = new(familyName, createPlatformObject);
-                    family = fontFamilyCache.CacheOrGetFontFamily(family);
-                }
+            var fontFamilyCache = PsGlobals.Global.Fonts.PSFontFamilyCache;
+            var family = fontFamilyCache.GetFamilyByName(familyName);
+            if (family != null)
                 return family;
-            }
-            finally { Locks.ExitFontManagement(); }
+
+            family = new(familyName, createPlatformObject);
+            family = fontFamilyCache.CacheOrGetFontFamily(family);
+            return family;
+        }
+
+        internal static FontFamilyInternal GetOrCreateFromOTFontFamily(OpenTypeFontFamily otFontFamily)
+        {
+            var fontFamilyCache = PsGlobals.Global.Fonts.PSFontFamilyCache;
+            var family = fontFamilyCache.GetFamilyByName(otFontFamily.FamilyName);
+            if (family != null)
+                return family;
+
+            family = new(otFontFamily);
+            family = fontFamilyCache.CacheOrGetFontFamily(family);
+            return family;
         }
 
 #if GDI
@@ -120,7 +114,7 @@ namespace PdfSharp.Fonts
             {
                 Locks.EnterFontManagement();
                 FontFamilyInternal fontFamily = new FontFamilyInternal(gdiFontFamily);
-                var fontFamilyCache = PsGlobals.Global.Fonts.FontFamilyCache;
+                var fontFamilyCache = PsGlobals.Global.Fonts.PSFontFamilyCache;
                 fontFamily = fontFamilyCache.CacheOrGetFontFamily(fontFamily);
                 return fontFamily;
             }
@@ -132,25 +126,27 @@ namespace PdfSharp.Fonts
         internal static FontFamilyInternal GetOrCreateFromWpf(WpfFontFamily wpfFontFamily)
         {
             FontFamilyInternal fontFamily = new FontFamilyInternal(wpfFontFamily);
-            var fontFamilyCache = PsGlobals.Global.Fonts.FontFamilyCache;
+            var fontFamilyCache = PsGlobals.Global.Fonts.PSFontFamilyCache;
             fontFamily = fontFamilyCache.CacheOrGetFontFamily(fontFamily);
             return fontFamily;
         }
 #endif
-
-        /// <summary>
-        /// Gets the family name this family was originally created with.
-        /// </summary>
-        public string SourceName => _sourceName;
+        ///// <summary>
+        ///// Gets the family name this family was originally created with.
+        ///// </summary>
+        //public string SourceName => _sourceName;
         readonly string _sourceName;
 
         /// <summary>
         /// Gets the name that uniquely identifies this font family.
         /// </summary>
-        public string Name => _name;
-        readonly string _name;
+        public string Name => OTFontFamily.FamilyName;
 
-        readonly OpenTypeFontFamily _otFontFamily;
+        /// <summary>
+        /// Gets the OpenTypeFontFamily.
+        /// </summary>
+        public OpenTypeFontFamily OTFontFamily { get; }
+
 #if GDI
         /// <summary>
         /// Gets the underlying GDI+ font family object.
@@ -175,6 +171,6 @@ namespace PdfSharp.Fonts
         /// Gets the DebuggerDisplayAttribute text.
         /// </summary>
         internal string DebuggerDisplay
-            => String.Format(CultureInfo.InvariantCulture, "FontFamily: '{0}'", _otFontFamily.FamilyName);
+            => $"FontFamilyInternal: '{Name}', {OTFontFamily.GetGlyphTypefaces().Count} typefaces";
     }
 }

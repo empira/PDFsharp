@@ -69,7 +69,7 @@ namespace PdfSharp.Pdf.Actions
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        internal new class Keys : PdfAction.Keys
+        public new class Keys : PdfAction.Keys
         {
             // Reference 2.0: Table 202 — Additional entries specific to a go-to action / Page 511
 

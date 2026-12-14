@@ -35,7 +35,7 @@ namespace PdfSharp.Pdf.Annotations
         /// <summary>
         /// Predefined keys of this dictionary.
         /// </summary>
-        public new class Keys : PdfAnnotation.Keys
+        public new class Keys : PdfMarkupAnnotation.Keys
         {
             // ReSharper disable InconsistentNaming
 
@@ -67,9 +67,9 @@ namespace PdfSharp.Pdf.Annotations
             /// window as described for the RC key in "Table 172 — Additional entries in an annotation
             /// dictionary specific to markup annotations".
             /// </summary>
-            //[KeyInfo(KeyType.TextString | KeyType.Stream | KeyType.Optional)] // @@@@STLA
-            [KeyInfo(KeyType.TextStringOrStream | KeyType.Optional)] // @@@@STLA // #US373
-            public const string RC = "/RC";
+            //[KeyInfo(KeyType.TextString | KeyType.Stream | KeyType.Optional)]
+            [KeyInfo(KeyType.TextStringOrStream | KeyType.Optional)] // STLA // #US373
+            public new const string RC = "/RC";
 
             /// <summary>
             /// (Optional; PDF 1.5) A default style string, as described in Adobe XML Architecture,
@@ -100,7 +100,7 @@ namespace PdfSharp.Pdf.Annotations
             /// Default value: FreeText
             /// </summary>
             [KeyInfo(KeyType.Name | KeyType.Optional)]
-            public const string IT = "/IT";
+            public new const string IT = "/IT";
 
             /// <summary>
             /// (Optional; PDF 1.6) A border effect dictionary used in conjunction with the border style

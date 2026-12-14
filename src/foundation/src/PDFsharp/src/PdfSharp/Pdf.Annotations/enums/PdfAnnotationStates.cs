@@ -1,7 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-// v7.0.0 TODO
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Annotations
 {

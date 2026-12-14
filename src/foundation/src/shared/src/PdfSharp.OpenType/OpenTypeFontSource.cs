@@ -3,8 +3,6 @@
 
 #pragma warning disable CS1591 // TODO_DOC: Missing XML comment for publicly visible type or member
 
-using System.Globalization;
-
 // v7.0 TODO review
 
 namespace PdfSharp.Internal.OpenType
@@ -18,27 +16,58 @@ namespace PdfSharp.Internal.OpenType
         // Signature of a true type collection font.
         const uint ttcf = 0x66637474;
 
-        OpenTypeFontSource(byte[] bytes, ulong checksumKey)
+        OpenTypeFontSource(byte[] bytes, ulong checksum = 0, bool fontSubset = false)
         {
+#if DEBUG
+            InstanceNumber = ++_instanceCounter;
+#endif
             Bytes = bytes;
-            ChecksumKey = checksumKey; // Is calculated later if 0.
+            Checksum = checksum;  // Is calculated on demand if 0.
+
+            if (!fontSubset)
+            {
+                // Create font and font descriptor.
+                OTFont = OpenTypeFont.GetOrCreateFrom(this, true);
+            }
+            else
+            {
+                // A font subset has no name table etc.
+                // Just do not read in the font. 
+                // OTFont = new OpenTypeFont(this);
+            }
+        }
+
+        public static bool TryGetFontSource(string key, [MaybeNullWhen(false)] out OpenTypeFontSource fontSource)
+        {
+            var otFontSourceCache = OtGlobals.Global.OTFonts.OTFontSourceCache;
+            var checksum = UInt64.Parse(key);
+            bool success = otFontSourceCache.TryGetFontSource(checksum, out fontSource);
+            return success;
+        }
+
+        /*public*/ // TODO
+        static OpenTypeFontSource CreateNonCachedFontSource(byte[] bytes)
+        {
+            // Create a font source plus fonts plus font descriptors just for testing a file.
+            // May be useful for probing a folder with font files.
+            throw new NotImplementedException();
         }
 
         /// <summary>
         /// Gets an existing font source or creates a new one.
         /// A new font source is cached in OpenTypeFontSourceCache.
         /// </summary>
-        public static OpenTypeFontSource GetOrCreateFrom(byte[] bytes, ulong checksumKey = 0)
+        public static OpenTypeFontSource GetOrCreateFrom(byte[] bytes, ulong checksum = 0)
         {
-            checksumKey = checksumKey == 0 ? ChecksumHelper.CalcChecksum(bytes) : checksumKey;
-            Debug.Assert(checksumKey == ChecksumHelper.CalcChecksum(bytes));
+            // Check if we already have a key.
+            checksum = checksum == 0 ? ChecksumHelper.CalcChecksum(bytes) : checksum;
 
-            var openTypeFontSourceCache = OtGlobals.Global.OTFonts.OpenTypeFontSourceCache;
-            if (openTypeFontSourceCache.TryGetFontSourceByKey(checksumKey, out var fontSource))
+            var otFontSourceCache = OtGlobals.Global.OTFonts.OTFontSourceCache;
+            if (otFontSourceCache.TryGetFontSource(checksum, out var fontSource))
                 return fontSource;
 
-            fontSource = new(bytes, checksumKey);
-            fontSource = openTypeFontSourceCache.CacheFontSource(fontSource);
+            fontSource = new(bytes, checksum);
+            fontSource = otFontSourceCache.CacheFontSource(fontSource);
             return fontSource;
         }
 
@@ -63,6 +92,7 @@ namespace PdfSharp.Internal.OpenType
 #if not_used  // DELETE
         static OpenTypeFontSource GetOrCreateFromBytes(string typefaceKey, byte[] fontBytes)
         {
+            Debug.Assert(typefaceKey.Contains('|'));
             ulong checksumKey = ChecksumHelper.CalcChecksum(fontBytes);
             if (OpenTypeFontFactory.TryGetFontSourceByKey(checksumKey, out var fontSource))
             {
@@ -85,35 +115,35 @@ namespace PdfSharp.Internal.OpenType
         /// </summary>
         public static OpenTypeFontSource CreateCompiledFont(byte[] bytes)
         {
-            var fontSource = new OpenTypeFontSource(bytes, 0);
+            var fontSource = new OpenTypeFontSource(bytes, 0, true);
             return fontSource;
         }
 
         /// <summary>
-        /// Gets or sets the (first) font face.
+        /// Gets or sets the first font.
         /// </summary>
-        public OpenTypeFontFace OTFontFace { get; set; } = null!;
+        public OpenTypeFont OTFont { get; set; } = null!;
 
         public bool IsTrueTypeCollection => NumberOfFontFaces > 1;
 
         public int NumberOfFontFaces => 1;  // OpenType collections is not yet implemented
 
-        public OpenTypeFontFace GetOTFontFace(int index)
+        public OpenTypeFont GetOTFontFace(int faceIndex)
         {
 #if NET8_0_OR_GREATER // TODO EXTENSIONS    
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, NumberOfFontFaces, nameof(index));
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(faceIndex, NumberOfFontFaces, nameof(faceIndex));
 #endif
 
-            if (index == 1)
-                return OTFontFace;
+            if (faceIndex == 1)
+                return OTFont;
 
-            throw new NotSupportedException("TODO other font faces");
+            throw new NotSupportedException("TODO other fonts");
         }
 
         /// <summary>
-        /// Gets the key that uniquely identifies this font source.
+        /// Gets the checksum that uniquely identifies this font source.
         /// </summary>
-        public ulong ChecksumKey
+        public ulong Checksum
         {
             get
             {
@@ -124,13 +154,6 @@ namespace PdfSharp.Internal.OpenType
         }
 
         /// <summary>
-        /// //Gets the name of the font’s name table.
-        /// </summary>
-        public string FontFaceKey => OTFontFace?.OTDescriptor.Key ?? null!; //_fontFaceKey;
-
-        //string _fontFaceKey = null!;
-
-        /// <summary>
         /// Gets the bytes of the font.
         /// </summary>
         public byte[] Bytes { get; }
@@ -139,7 +162,7 @@ namespace PdfSharp.Internal.OpenType
         /// Returns a hash code for this instance.
         /// </summary>
         public override int GetHashCode()
-            => (int)((ChecksumKey >> 32) ^ ChecksumKey);
+            => (int)((Checksum >> 32) ^ Checksum);
 
         /// <summary>
         /// Determines whether the specified object is equal to the current object.
@@ -148,14 +171,26 @@ namespace PdfSharp.Internal.OpenType
         {
             if (obj is not OpenTypeFontSource fontSource)
                 return false;
-            return ChecksumKey == fontSource.ChecksumKey;
+            return Checksum == fontSource.Checksum;
         }
 
         /// <summary>
         /// Gets the DebuggerDisplayAttribute text.
         /// </summary>
         // ReSharper disable UnusedMember.Local
-        internal string DebuggerDisplay =>
-            String.Format(CultureInfo.InvariantCulture, "OTFontSource: '{0}', keyhash={1}", FontFaceKey, ChecksumKey % 99991 /* largest prime number less than 100000 */);
+        internal string DebuggerDisplay
+#if DEBUG
+            => Invariant($"OpenTypeFontSource: id={InstanceNumber:00}");
+#else
+            => Invariant($"OpenTypeFontSource: id={-1:00}");
+#endif
+#if DEBUG
+        /// <summary>
+        /// The unique instance number used for debugging font management.
+        /// </summary>
+        internal readonly int InstanceNumber;
+
+        static int _instanceCounter;
+#endif
     }
 }

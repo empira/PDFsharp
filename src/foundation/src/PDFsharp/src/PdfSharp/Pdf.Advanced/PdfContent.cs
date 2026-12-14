@@ -43,6 +43,7 @@ namespace PdfSharp.Pdf.Advanced
 
         /// <summary>
         /// Sets a value indicating whether the content is compressed with the ZIP algorithm.
+        /// Only streams larger than PdfDocumentOptions.StreamLengthCompressionThreshold will be compressed.
         /// </summary>
         public bool Compressed
         {
@@ -51,7 +52,8 @@ namespace PdfSharp.Pdf.Advanced
                 if (value)
                 {
                     var filter = Elements.GetValue(PdfStream.Keys.Filter); // #US373
-                    if (filter == null && Stream is not null)
+                    if (filter == null && Stream is not null &&
+                        PdfDocumentOptions.CompressibleStream(Stream.Value.Length))
                     {
                         byte[] bytes = Filtering.FlateDecode.Encode(Stream.Value, Document.Options.FlateEncodeMode);
                         Stream.Value = bytes;
@@ -119,6 +121,9 @@ namespace PdfSharp.Pdf.Advanced
         {
             if (_pdfRenderer != null)
             {
+#if true
+                _pdfRenderer.Close();
+#else
                 // GetContent also disposes the underlying XGraphics object, if one exists
                 //Stream = new PdfStream(PdfEncoders.RawEncoding.GetBytes(pdfRenderer.GetContent()), this);
                 if (_pdfRenderer is XGraphicsPdfRenderer xgfxRenderer)
@@ -132,20 +137,16 @@ namespace PdfSharp.Pdf.Advanced
                     throw new InvalidOperationException(
                         $"A renderer of type {_pdfRenderer.GetType().FullName} is still open for this content stream.");
                 }
+#endif
                 Debug.Assert(_pdfRenderer == null);
             }
 
             if (Stream != null!)
             {
-                // Acrobat crashes if a PDF file contains an empty stream that is compressed and 
-                // therefore about 2 to 4 bytes long. So we do not compress very short streams
-                // at all.
-                const int streamLengthCompressionThreshold = 32;
-
                 // Compress the stream if it has a minimum length and has no filter set yet.
                 // Short streams are smaller without compression.
-                if (Owner.Options.CompressContentStreams && !Elements.HasValue(PdfStream.Keys.Filter) &&
-                    Stream.Value.Length > streamLengthCompressionThreshold)
+                if (!Elements.HasValue(PdfStream.Keys.Filter) &&
+                    Owner.Options.CompressibleContentStream(Stream))
                 {
                     Stream.Value = Filtering.FlateDecode.Encode(Stream.Value, Document.Options.FlateEncodeMode);
                     Elements.SetName(PdfStream.Keys.Filter, "/FlateDecode");

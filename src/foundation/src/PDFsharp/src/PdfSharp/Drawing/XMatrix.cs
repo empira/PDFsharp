@@ -144,7 +144,12 @@ namespace PdfSharp.Drawing
         public void Multiply(XMatrix matrix, XMatrixOrder order)
         {
             if (_type == XMatrixTypes.Identity)
-                this = CreateIdentity();
+            {
+                // This was a bug.
+                //this = CreateIdentity();
+                this = matrix;
+                return;
+            }
 
             // Must use properties, the fields can be invalid if the matrix is identity matrix.
             double t11 = M11;
@@ -1416,18 +1421,18 @@ namespace PdfSharp.Drawing
                                 matrix1._offsetX = matrix2._m11 * matrix1._offsetX + matrix2._offsetX;
                                 matrix1._offsetY = matrix2._m22 * matrix1._offsetY + matrix2._offsetY;
                                 return;
-                            
+
 
                             case ((int)XMatrixTypes.Scaling << 4) | (int)XMatrixTypes.Unknown:
-                            
+
                             case (((int)XMatrixTypes.Translation | (int)XMatrixTypes.Scaling) << 4) |
                                  (int)XMatrixTypes.Unknown:
-                            
+
                             case ((int)XMatrixTypes.Unknown << 4) | (int)XMatrixTypes.Scaling:
-                            
+
                             case ((int)XMatrixTypes.Unknown << 4) | (int)XMatrixTypes.Translation |
                                  (int)XMatrixTypes.Scaling:
-                            
+
                             case ((int)XMatrixTypes.Unknown << 4) | (int)XMatrixTypes.Unknown:
                                 matrix1 = new XMatrix(
                                     matrix1._m11 * matrix2._m11 + matrix1._m12 * matrix2._m21,

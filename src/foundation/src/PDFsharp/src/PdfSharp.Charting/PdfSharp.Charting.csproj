@@ -13,6 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\..\MigraDoc\src\MigraDoc.Rendering\Properties\GraphicsDeclarations.cs" Link="Properties\GraphicsDeclarations.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\shared\src\PdfSharp.System\PdfSharp.System.csproj" />
     <ProjectReference Include="..\PdfSharp\PdfSharp.csproj" />
   </ItemGroup>

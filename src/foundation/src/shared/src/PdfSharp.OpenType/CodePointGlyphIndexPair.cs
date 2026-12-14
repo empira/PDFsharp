@@ -4,7 +4,7 @@
 namespace PdfSharp.Internal.OpenType
 {
     /// <summary>
-    /// The combination of a Unicode code point and the glyph index of this code point in a particular font face.
+    /// The combination of a Unicode code point and the glyph index of this code point in a particular font.
     /// </summary>
     public struct CodePointGlyphIndexPair(int codePoint, ushort glyphIndex)
     {

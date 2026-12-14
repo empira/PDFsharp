@@ -73,12 +73,12 @@ namespace PdfSharp.Pdf
         {
             return ToPdfString(Value);
 
-            // #DELETE 25-12-31
+            // #KEEP for historical documentation.
             //////#if old_code 
             ////            if (Value == null)
             ////                return "";
 
-            ////            // TO/DO clean this all up #US270 / use DateTimeOffset instead of Date/Time
+            ////            // TO/DO clean this all up #/US270 / use DateTimeOffset instead of Date/Time
             ////#if DEBUG_
             ////            // TO/DO https://stackoverflow.com/questions/65004352/c-sharp-datetime-tostring-with-zzz-breaks-in-dotnet-framework-but-not-in-dotnet
             ////            var kind = Value.Kind;

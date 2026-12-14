@@ -1,6 +1,7 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using System.Dynamic;
 using Microsoft.Extensions.Logging;
 using PdfSharp.Internal.OpenType;
 using PdfSharp.Internal.Threading;
@@ -28,7 +29,7 @@ namespace PdfSharp.Fonts
         /// If this is not easily to obtain, e.g. because your code is running on a web server, you must provide the
         /// same instance of your font resolver in every subsequent setting of this property.
         /// </summary>
-        public static IFontResolver? FontResolver
+        public static IFontResolverMarker? FontResolver
         {
             get => PsGlobals.Global.Fonts.FontResolver;
             set
@@ -53,7 +54,7 @@ namespace PdfSharp.Fonts
         /// If this is not easily to obtain, e.g. because your code is running on a web server, you must provide the
         /// same instance of your font resolver in every subsequent setting of this property.
         /// </summary>
-        public static IFontResolver? FallbackFontResolver
+        public static IFontResolverMarker? FallbackFontResolver
         {
             get => PsGlobals.Global.Fonts.FallbackFontResolver;
             set
@@ -72,7 +73,7 @@ namespace PdfSharp.Fonts
             }
         }
 
-        static void SetFontResolver(IFontResolver value, ref IFontResolver? location)
+        static void SetFontResolver(IFontResolverMarker value, ref IFontResolverMarker? location)
         {
             // Ignore multiple setting of same object.
             // Can happen in e.g. a web application.
@@ -90,7 +91,7 @@ namespace PdfSharp.Fonts
                 return;
             }
 
-            var fontSourceCache = PsGlobals.Global.Fonts.FontSourceCache;
+            var fontSourceCache = PsGlobals.Global.Fonts.PSFontSourceCache;
             if (fontSourceCache.HasFontSources)
             {
 #if DEBUG
@@ -129,6 +130,14 @@ namespace PdfSharp.Fonts
             _ = x;
             throw new NotImplementedException();
         }
+
+#if DEBUG
+        /// <summary>
+        /// Gets or sets a value indicating whether font resolvers can be used.
+        /// For PDFsharp team internal testing and debugging only.
+        /// </summary>
+        public static bool NoFontResolvers { get; set; }
+#endif
 
         /// <summary>
         /// Resets the font resolvers and clears all internal cache.
@@ -311,12 +320,12 @@ namespace PdfSharp.Internal
             /// <summary>
             /// The globally set custom font resolver.
             /// </summary>
-            public IFontResolver? FontResolver;
+            public IFontResolverMarker? FontResolver;
 
             /// <summary>
             /// The globally set fallback font resolver.
             /// </summary>
-            public IFontResolver? FallbackFontResolver;
+            public IFontResolverMarker? FallbackFontResolver;
 
             /// <summary>
             /// The font encoding default. Do not change.

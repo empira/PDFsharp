@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using PdfSharp.Internal;
 using PdfSharp.Logging;
 using PdfSharp.Pdf.Advanced;
+using PdfSharp.Pdf.Content;
+using PdfSharp.Pdf.Security;
 
 namespace PdfSharp.Pdf.IO
 {
@@ -26,7 +28,7 @@ namespace PdfSharp.Pdf.IO
     /// <summary>
     /// Provides the functionality to parse PDF documents.
     /// </summary>
-    sealed class Parser
+    sealed partial class Parser
     {
         /// <summary>
         /// Constructs a parser for a document.
@@ -35,7 +37,7 @@ namespace PdfSharp.Pdf.IO
         {
             _document = document;
             _options = options;
-            _lexer = document._lexer ?? throw new ArgumentNullException(nameof(document), "Lexer not defined.");
+            _lexer = document.Lexer ?? throw new ArgumentNullException(nameof(document), "Lexer not defined.");
             _documentParser = this;
             _logger = logger ?? PdfSharpLogHost.PdfReadingLogger;
         }
@@ -307,12 +309,12 @@ namespace PdfSharp.Pdf.IO
 
                 case Symbol.Keyword:
                     // Should not come here anymore.
-                    ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+                    ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "", _lexer.DumpNeighborhoodOfPosition());
                     break;
 
                 default:
                     // Should not come here anymore.
-                    ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+                    ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "", _lexer.DumpNeighborhoodOfPosition());
                     break;
             }
             symbol = ScanNextToken();
@@ -421,8 +423,7 @@ namespace PdfSharp.Pdf.IO
         /// </summary>
         int GetStreamLength(PdfDictionary dict, SuppressExceptions? suppressObjectOrderExceptions)
         {
-            //if (dict.Elements["/F"] != null) // TODO #US373 Just a null check.
-            if (dict.Elements.HasValue("/F")) // #US373
+            if (dict.Elements.HasValue("/F"))
                 throw new NotImplementedException("File streams are not yet implemented.");
 #if TEST_CODE_
             // By uncommenting this and the label below,
@@ -443,7 +444,7 @@ namespace PdfSharp.Pdf.IO
             Debug.Assert(dict.Elements["/Type"]?.ToString() == "/XRef");
 #endif
             // Most common case first: Length is a direct integer.
-            var lengthItem = dict.Elements["/Length"]; // #US373 References handled below. Should we try GetValue here?
+            var lengthItem = dict.Elements["/Length"];
             if (lengthItem is PdfInteger pdfInteger)
             {
                 Debug.Assert(Convert.ToInt32(lengthItem) == pdfInteger.Value);
@@ -553,6 +554,22 @@ namespace PdfSharp.Pdf.IO
             var oldLength = streamLength;
             //_lexer.DetermineStreamLength(dict.Reference!.Position, streamLength - length, ref streamLength);
 
+#if true
+            // The reported length is wrong, so search the whole range this stream can possibly
+            // occupy: up to the object behind it, or up to the end of the file. This is the same
+            // upper limit that GetStreamLength uses for a stream without a '/Length' entry.
+            // A window of a few bytes would miss a stream that a producer app has grown without
+            // adjusting the entry.
+            var behindPosition = _document.IrefTable.GetPositionOfObjectBehind(dict, streamStart);
+            var limit = behindPosition != -1 ? behindPosition : _lexer.PdfLength;
+            var scanWindow = (int)(limit - streamStart);
+            if (scanWindow <= 0)
+            {
+                // No object behind this one that we know of. We're close to the EOF, so casting to int is OK here.
+                scanWindow = (int)(_lexer.PdfLength - streamStart);
+            }
+#else
+// DELETE 2026-12-31
             // Try to read 20 extra bytes in case reported stream length is too small.
             int scanWindow = streamLength + 20;
             // Make sure we do not try to read beyond EOF.
@@ -562,6 +579,7 @@ namespace PdfSharp.Pdf.IO
                 scanWindow = (int)(_lexer.PdfLength - streamStart);
                 Debug.Assert(scanWindow >= oldLength);
             }
+#endif
 
             streamLength = _lexer.DetermineStreamLength(streamStart, scanWindow, suppressObjectOrderExceptions);
             if (SuppressExceptions.HasError(suppressObjectOrderExceptions))
@@ -638,10 +656,48 @@ namespace PdfSharp.Pdf.IO
             {
                 var val = items[idx];
                 if (val is not PdfName)
+                {
+                    if (_options.DictionaryKeyNotAName == PdfReaderProblemBehavior.ThrowException)
                     ParserDiagnostics.ThrowParserException("Name expected."); // TODO_OLD L10N using PsMsgs
 
-                string key = val.ToString() ?? NRT.ThrowOnNull<string>();
+                    if (_options.DictionaryKeyNotAName == PdfReaderProblemBehavior.LogInformation ||
+                        _options.DictionaryKeyNotAName == PdfReaderProblemBehavior.LogWarning ||
+                        _options.DictionaryKeyNotAName == PdfReaderProblemBehavior.LogError)
+                    {
+                        switch (_options.DictionaryKeyNotAName)
+                        {
+                            case PdfReaderProblemBehavior.LogInformation:
+                                _logger.LogInformation("A PDF Name object was expected, but {stringValue} was found.", val.ToString());
+                                break;
 
+                            case PdfReaderProblemBehavior.LogWarning:
+                                _logger.LogWarning("A PDF Name object was expected, but {stringValue} was found.", val.ToString());
+                                break;
+
+                            case PdfReaderProblemBehavior.LogError:
+                                _logger.LogError("A PDF Name object was expected, but {stringValue} was found.", val.ToString());
+                                break;
+                        }
+                    }
+
+                    string str = val switch
+                    {
+                        PdfString stringValue => stringValue.Value,
+                        PdfInteger intValue => intValue.ToString(),
+                        PdfLongInteger intValue => intValue.ToString(),
+                        _ => Fail()
+                    };
+
+                    string Fail()
+                    {
+                        ParserDiagnostics.ThrowParserException("Name expected.");
+                        return null;
+                    }
+
+                    val = PdfName.FromString(str);
+                }
+
+                string key = val.ToString() ?? NRT.ThrowOnNull<string>();
                 val = items[idx + 1];
                 if (includeReferences && val is PdfReference reference)
                 {
@@ -778,7 +834,7 @@ namespace PdfSharp.Pdf.IO
                     //case Symbol.StartXRef:
                     //case Symbol.Eof:
                     default:
-                        ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+                        ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "", _lexer.DumpNeighborhoodOfPosition());
                         SkipCharsUntil(stopSymbol);
                         return items;
                 }
@@ -853,7 +909,7 @@ namespace PdfSharp.Pdf.IO
         {
             Symbol current = ScanNextToken(symbol == Symbol.ObjRef);
             if (symbol != current)
-                ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+                ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "Expected a symbol.", _lexer.DumpNeighborhoodOfPosition());
             return current;
         }
 
@@ -864,7 +920,7 @@ namespace PdfSharp.Pdf.IO
         {
             var symbol = ScanNextToken(false);
             if (symbol != Symbol.Name)
-                ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+                ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "Expected a name.", _lexer.DumpNeighborhoodOfPosition());
             return _lexer.Token;
         }
 
@@ -895,7 +951,7 @@ namespace PdfSharp.Pdf.IO
                 _lexer.Position = position;
                 return n;
             }
-            ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+            ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "Expected an integer.", _lexer.DumpNeighborhoodOfPosition());
             return 0;
         }
 
@@ -916,7 +972,7 @@ namespace PdfSharp.Pdf.IO
             if (symbol is Symbol.LongInteger)
                 throw new PdfReaderException("File too large"); // Should not come here.
 #endif
-            ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+            ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "Expected an integer (size).", _lexer.DumpNeighborhoodOfPosition());
             return 0;
         }
 
@@ -955,7 +1011,7 @@ namespace PdfSharp.Pdf.IO
 
                     // Decrypt file level object.
                     if (!withoutDecrypting)
-                        _document.EffectiveSecurityHandler?.DecryptObject(pdfObject);
+                        SecurityManager.GetEffectiveSecurityHandler(_document)?.DecryptObject(pdfObject);
                 }
 
                 // Set maximum object number.
@@ -1346,7 +1402,7 @@ namespace PdfSharp.Pdf.IO
 
             // Implementation note 18 Appendix  H:
             // Acrobat viewers require only that the %%EOF marker appear somewhere within the last 1024 bytes of the file.
-            int idx;
+            SizeType idx;
             if (length <= 1030)
             {
                 // Reading the final 30 bytes should work for all files. But often it does not.
@@ -1365,6 +1421,10 @@ namespace PdfSharp.Pdf.IO
             // SAP sometimes creates files with a size of several MByte and places 'startxref' somewhere in the middle...
             if (idx == -1)
             {
+#if true
+                idx = _lexer.FindLastMarker("startxref");
+#else
+// DELETE 2026-12-31
                 PdfSharpLogHost.Logger.LogError("Cannot find 'startxref' within the last 1024 bytes of the PDF file.");
                 // If 'startxref' was still not found yet, read the file completely.
                 if (length > int.MaxValue)
@@ -1376,6 +1436,7 @@ namespace PdfSharp.Pdf.IO
                 string trail = _lexer.ScanRawString(0, (int)length);
 
                 idx = trail.LastIndexOf("startxref", StringComparison.Ordinal);
+#endif
 
                 if (idx == -1)
                     throw new Exception("The StartXRef table could not be found, the file cannot be opened.");
@@ -1385,7 +1446,35 @@ namespace PdfSharp.Pdf.IO
 
             ReadSymbol(Symbol.StartXRef);
             // Read position behind 'startxref'.
-            _lexer.Position = ReadSize();
+            var xrefPosition = ReadSize();
+
+            try
+            {
+                ReadTrailerChain(xrefPosition);
+            }
+            catch (Exception ex) when (_options.RecoverBrokenCrossReferenceTable)
+            {
+                // The table does not describe the file. Locate the objects instead and build
+                // a table from them. A well-formed file never reaches this path.
+                PdfSharpLogHost.Logger.LogError(ex,
+                    "Reading the cross-reference table failed. Trying to rebuild it from the objects in the file.");
+
+                ResetCrossReferenceInformation();
+                _document.Trailer = TryRecoverCrossReferenceTable(_document.IrefTable)!;
+
+                // Report the original problem if the file cannot be rebuilt either.
+                if (_document.Trailer == null!)
+                    throw;
+            }
+            return _document.Trailer;
+        }
+
+        /// <summary>
+        /// Reads the trailer at the specified position and all previous ones.
+        /// </summary>
+        void ReadTrailerChain(SizeType position)
+        {
+            _lexer.Position = position;
 
             // Read all trailers.
             PdfTrailer? newerTrailer = null;
@@ -1411,7 +1500,6 @@ namespace PdfSharp.Pdf.IO
                 _lexer.Position = prev;
                 newerTrailer = trailer;
             }
-            return _document.Trailer;
         }
 
         /// <summary>
@@ -1493,7 +1581,7 @@ namespace PdfSharp.Pdf.IO
                         return trailer;
                     }
                     else
-                        ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, _lexer.DumpNeighborhoodOfPosition());
+                        ParserDiagnostics.HandleUnexpectedToken(_lexer.Token, "Expected a PDF trailer.", _lexer.DumpNeighborhoodOfPosition());
                 }
             }
             // ReSharper disable once RedundantIfElseBlock because of code readability.
@@ -1818,7 +1906,7 @@ namespace PdfSharp.Pdf.IO
             // Instead, enumerate Keys and get value via Elements[key], which should be O(1).
             foreach (var key in dictionary.Elements.Keys)
             {
-                var value = dictionary.Elements[key]; // #US373 References handled below.
+                var value = dictionary.Elements[key];
 
                 switch (value)
                 {

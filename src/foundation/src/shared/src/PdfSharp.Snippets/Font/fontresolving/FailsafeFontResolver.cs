@@ -29,8 +29,7 @@ namespace PdfSharp.Snippets.Font
 
             // No use of LoggerMessages here because this code is only for
             // demonstration purposes.
-            PdfSharpLogHost.FontManagementLogger.LogWarning(
-                $"{typefaceName} was substituted by a SegoeWP font.");
+            PdfSharpLogHost.FontManagementLogger.LogWarning($"{typefaceName} was substituted by a SegoeWP font.");
 
             return result;
         }

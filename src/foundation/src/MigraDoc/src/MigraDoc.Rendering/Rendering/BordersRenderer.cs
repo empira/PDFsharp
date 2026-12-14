@@ -81,7 +81,7 @@ namespace MigraDoc.Rendering
                 //if (!border._width.IsNull)
                 //if (border.Values.Width is not null)
                 if (!values.Width.IsValueNullOrEmpty())
-                    return (float_)values.Width!.Value.Point;
+                    return (float)values.Width!.Value.Point;
 
                 //if (!border._color.IsNull || !border._style.IsNull || border.Visible)
                 //if (border.Values.Color is not null || border.Values.Style is not null || border.Visible)
@@ -90,7 +90,7 @@ namespace MigraDoc.Rendering
                     //if (!_borders._width.IsNull)
                     //if (_borders.Values.Width is not null)
                     if (!_borders.Values.Width.IsValueNullOrEmpty())
-                        return (float_)(_borders.Values.Width!.Value.Point);
+                        return (float)(_borders.Values.Width!.Value.Point);
 
                     return 0.5f;
                 }
@@ -105,7 +105,7 @@ namespace MigraDoc.Rendering
                 //if (!_borders._width.IsNull)
                 //if (_borders.Values.Width is not null)
                 if (!values.Width.IsValueNullOrEmpty())
-                    return (float_)(values.Width!.Value.Point);
+                    return (float)(values.Width!.Value.Point);
 
                 //if (!_borders._color.IsNull || !_borders._style.IsNull || _borders.Visible)
                 //if (_borders.Values.Color is not null || _borders.Values.Style is not null || _borders.Visible)
@@ -131,11 +131,7 @@ namespace MigraDoc.Rendering
             left += borderWidth / 2;
             var pen = GetPen(type);
             if (pen != null)
-#if PSGFX
-                _gfx.DrawLine(pen, new(left, top + height), new(left, top));
-#else
                 _gfx.DrawLine(pen, left, top + height, left, top);
-#endif
         }
 
         /// <summary>
@@ -154,11 +150,7 @@ namespace MigraDoc.Rendering
             top += borderWidth / 2;
             var pen = GetPen(type);
             if (pen != null)
-#if PSGFX
-                _gfx.DrawLine(pen, new(left + width, top), new(left, top));
-#else
                 _gfx.DrawLine(pen, left + width, top, left, top);
-#endif
         }
 
         internal void RenderDiagonally(BorderType type, XUnitPt left, XUnitPt top, XUnitPt width, XUnitPt height)
@@ -167,25 +159,6 @@ namespace MigraDoc.Rendering
             if (borderWidth == 0)
                 return;
 
-#if PSGFX
-            //XGraphicsState state = _gfx.Save();
-            //_gfx.IntersectClip(new XRect(left, top, width, height));
-
-            //if (type == BorderType.DiagonalDown)
-            //{
-            //    var pen = GetPen(type);
-            //    if (pen != null)
-            //        _gfx.DrawLine(pen, left, top, left + width, top + height);
-            //}
-            //else if (type == BorderType.DiagonalUp)
-            //{
-            //    var pen = GetPen(type);
-            //    if (pen != null)
-            //        _gfx.DrawLine(pen, left, top + height, left + width, top);
-            //}
-
-            //_gfx.Restore(state);
-#else
             XGraphicsState state = _gfx.Save();
             _gfx.IntersectClip(new XRect(left, top, width, height));
 
@@ -203,7 +176,6 @@ namespace MigraDoc.Rendering
             }
 
             _gfx.Restore(state);
-#endif
         }
 
         internal void RenderRounded(RoundedCorner roundedCorner, XUnitPt x, XUnitPt y, XUnitPt width, XUnitPt height)
@@ -232,20 +204,6 @@ namespace MigraDoc.Rendering
 
             switch (roundedCorner)
             {
-#if PSGFX
-                case RoundedCorner.TopLeft:
-                    //_gfx.DrawArc(borderPen, new XRect(x, y, ellipseWidth, ellipseHeight), 180, 90);
-                    break;
-                case RoundedCorner.TopRight:
-                    //_gfx.DrawArc(borderPen, new XRect(x - width, y, ellipseWidth, ellipseHeight), 270, 90);
-                    break;
-                case RoundedCorner.BottomRight:
-                    //_gfx.DrawArc(borderPen, new XRect(x - width, y - height, ellipseWidth, ellipseHeight), 0, 90);
-                    break;
-                case RoundedCorner.BottomLeft:
-                    //_gfx.DrawArc(borderPen, new XRect(x, y - height, ellipseWidth, ellipseHeight), 90, 90);
-                    break;
-#else
                 case RoundedCorner.TopLeft:
                     _gfx.DrawArc(borderPen, new XRect(x, y, ellipseWidth, ellipseHeight), 180, 90);
                     break;
@@ -258,7 +216,6 @@ namespace MigraDoc.Rendering
                 case RoundedCorner.BottomLeft:
                     _gfx.DrawArc(borderPen, new XRect(x, y - height, ellipseWidth, ellipseHeight), 90, 90);
                     break;
-#endif
             }
         }
 
@@ -272,7 +229,7 @@ namespace MigraDoc.Rendering
             var style = GetStyle(type);
             switch (style)
             {
-#if PSGFX
+#if PSG  // TODO Use PSG pen styles, no extensions.
                 case BorderStyle.DashDot:
                     //pen.DashStyle = XDashStyle.DashDot;
                     break;

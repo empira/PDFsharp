@@ -88,7 +88,7 @@ namespace PdfSharp.Internal.OpenType
         public int glyphCount;                 // = (length - (16 + 4 * 2 * segCount)) / 2;
         public ushort[] glyphIdArray = null!;  // Glyph index array (arbitrary length)
 
-        public CMap4(OpenTypeFontFace fontData, WinEncodingId encodingId)
+        public CMap4(OpenTypeFont fontData, WinEncodingId encodingId)
             : base(fontData, "----")
         {
             this.encodingId = encodingId;
@@ -167,7 +167,7 @@ namespace PdfSharp.Internal.OpenType
 
         public SequentialMapGroup[] groups = null!;
 
-        public CMap12(OpenTypeFontFace fontData, WinEncodingId encodingId)
+        public CMap12(OpenTypeFont fontData, WinEncodingId encodingId)
             : base(fontData, "----")
         {
             this.encodingId = encodingId;
@@ -225,7 +225,7 @@ namespace PdfSharp.Internal.OpenType
         /// <summary>
         /// Initializes a new instance of the <see cref="CMapTable"/> class.
         /// </summary>
-        public CMapTable(OpenTypeFontFace fontData)
+        public CMapTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -321,7 +321,7 @@ namespace PdfSharp.Internal.OpenType
         // Helper array that contains just the glyphIds for the baseGlyphRecords.
         private int[] glyphRecordsHelperArray = [];
 
-        public ColorTable(OpenTypeFontFace fontData)
+        public ColorTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read(fontData);
@@ -335,7 +335,7 @@ namespace PdfSharp.Internal.OpenType
             return null;
         }
 
-        void Read(OpenTypeFontFace fontData)
+        void Read(OpenTypeFont fontData)
         {
             try
             {
@@ -395,15 +395,15 @@ namespace PdfSharp.Internal.OpenType
         public ushort numColorRecords;  // Total number of color records, combined for all palettes.
         public uint colorRecordsArrayOffset;  // Offset from the beginning of CPAL table to the first ColorRecord.
         public ushort[] colorRecordIndices = [];  // Index of each palette’s first color record in the combined color record array.
-        public OTColor[] colorRecords = [];
+        public OpenTypeColor[] colorRecords = [];
 
-        public ColorPalletTable(OpenTypeFontFace fontData)
+        public ColorPalletTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read(fontData);
         }
 
-        void Read(OpenTypeFontFace fontData)
+        void Read(OpenTypeFont fontData)
         {
             try
             {
@@ -420,14 +420,14 @@ namespace PdfSharp.Internal.OpenType
                 {
                     colorRecordIndices[idx] = fontData.ReadUShort();
                 }
-                colorRecords = new OTColor[numColorRecords];
+                colorRecords = new OpenTypeColor[numColorRecords];
                 for (int idx = 0; idx < numColorRecords; idx++)
                 {
                     var blue = fontData.ReadByte();
                     var green = fontData.ReadByte();
                     var red = fontData.ReadByte();
                     var alpha = fontData.ReadByte();
-                    colorRecords[idx] = OTColor.FromArgb(alpha, red, green, blue);
+                    colorRecords[idx] = OpenTypeColor.FromArgb(alpha, red, green, blue);
                 }
             }
             catch (Exception ex)
@@ -461,7 +461,7 @@ namespace PdfSharp.Internal.OpenType
         public short indexToLocFormat; // 0 for short offsets, 1 for long
         public short glyphDataFormat; // 0 for current format
 
-        public FontHeaderTable(OpenTypeFontFace fontData)
+        public FontHeaderTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -524,7 +524,7 @@ namespace PdfSharp.Internal.OpenType
         public short metricDataFormat;
         public ushort numberOfHMetrics;
 
-        public HorizontalHeaderTable(OpenTypeFontFace fontData)
+        public HorizontalHeaderTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -566,7 +566,7 @@ namespace PdfSharp.Internal.OpenType
         public ushort advanceWidth;
         public short leftSideBearing;
 
-        public HorizontalMetrics(OpenTypeFontFace fontData)
+        public HorizontalMetrics(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -598,7 +598,7 @@ namespace PdfSharp.Internal.OpenType
         public HorizontalMetrics[] HorzMetrics = null!;
         public FWord[] LeftSideBearing = null!;
 
-        public HorizontalMetricsTable(OpenTypeFontFace fontData)
+        public HorizontalMetricsTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -688,7 +688,7 @@ namespace PdfSharp.Internal.OpenType
         public short metricDataFormat;
         public ushort numOfLongVerMetrics;
 
-        public VerticalHeaderTable(OpenTypeFontFace fontData)
+        public VerticalHeaderTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -733,7 +733,7 @@ namespace PdfSharp.Internal.OpenType
         public ushort advanceHeight;
         public short topSideBearing;
 
-        public VerticalMetrics(OpenTypeFontFace fontData)
+        public VerticalMetrics(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -767,7 +767,7 @@ namespace PdfSharp.Internal.OpenType
         public VerticalMetrics[] VertMetrics = null!;
         public FWord[] TopSideBearing = null!;
 
-        public VerticalMetricsTable(OpenTypeFontFace fontData)
+        public VerticalMetricsTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -855,7 +855,7 @@ namespace PdfSharp.Internal.OpenType
         public ushort maxComponentElements;
         public ushort maxComponentDepth;
 
-        public MaximumProfileTable(OpenTypeFontFace fontData)
+        public MaximumProfileTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -911,20 +911,20 @@ namespace PdfSharp.Internal.OpenType
 
         /// <summary>
         /// Get the OpenType family name.
-        /// This is the FamilyName in FontFace.
+        /// This is the FamilyName in Font.
         /// </summary>
-        public string OTFamilyName = "";
+        public string FamilyName = "";
 
         /// <summary>
         /// Get the OpenType subfamily name.
-        /// This is the FaceName in FontFace.
+        /// This is the FaceName in Font.
         /// </summary>
-        public string OTSubfamilyName = "";
+        public string SubfamilyName = "";
 
         /// <summary>
         /// Get the OpenType full font name.
         /// </summary>
-        public string OTFullFontName = "";
+        public string FullFontName = "";
 
         /// <summary>
         /// All en-US names of the name table.
@@ -937,7 +937,7 @@ namespace PdfSharp.Internal.OpenType
 
         byte[] bytes = null!;
 
-        public NameTable(OpenTypeFontFace fontData)
+        public NameTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -955,7 +955,7 @@ namespace PdfSharp.Internal.OpenType
                 FontData.Position = DirectoryEntry.Offset;
 #endif
                 bytes = new byte[DirectoryEntry.PaddedLength];
-                Buffer.BlockCopy(FontData.OTFontSource.Bytes, DirectoryEntry.Offset, bytes, 0, DirectoryEntry.Length);
+                Buffer.BlockCopy(FontData.FontSource.Bytes, DirectoryEntry.Offset, bytes, 0, DirectoryEntry.Length);
 
                 format = FontData.ReadUShort();
                 count = FontData.ReadUShort();
@@ -970,7 +970,7 @@ namespace PdfSharp.Internal.OpenType
                 {
                     var nrec = ReadNameRecord();
                     byte[] value = new byte[nrec.length];
-                    Buffer.BlockCopy(FontData.OTFontSource.Bytes, DirectoryEntry.Offset + stringOffset + nrec.offset, value, 0, nrec.length);
+                    Buffer.BlockCopy(FontData.FontSource.Bytes, DirectoryEntry.Offset + stringOffset + nrec.offset, value, 0, nrec.length);
 
                     //De/bug.WriteLine(nrec.platformID.ToString());
 
@@ -987,8 +987,8 @@ namespace PdfSharp.Internal.OpenType
                         // as defined by OS/2.fsSelection bit settings).
                         if (nrec.nameID == NameId.FamilyName && nrec.languageID == EnglishUS)
                         {
-                            if (String.IsNullOrEmpty(OTFamilyName))
-                                OTFamilyName = Encoding.BigEndianUnicode.GetString(value, 0, value.Length);
+                            if (String.IsNullOrEmpty(FamilyName))
+                                FamilyName = Encoding.BigEndianUnicode.GetString(value, 0, value.Length);
                         }
 
                         // Font Subfamily name. The Font Subfamily name distinguishes the font in a 
@@ -999,20 +999,20 @@ namespace PdfSharp.Internal.OpenType
                         // this position.
                         if (nrec.nameID == NameId.SubfamilyName && nrec.languageID == EnglishUS)
                         {
-                            if (String.IsNullOrEmpty(OTSubfamilyName))
-                                OTSubfamilyName = Encoding.BigEndianUnicode.GetString(value, 0, value.Length);
+                            if (String.IsNullOrEmpty(SubfamilyName))
+                                SubfamilyName = Encoding.BigEndianUnicode.GetString(value, 0, value.Length);
                         }
 
                         // Full font name; a combination of strings 1 and 2, or a similar human-readable
                         // variant. If string 2 is "Regular", it is sometimes omitted from name ID 4.
                         if (nrec.nameID == NameId.FullName && nrec.languageID == EnglishUS)
                         {
-                            if (String.IsNullOrEmpty(OTFullFontName))
-                                OTFullFontName = Encoding.BigEndianUnicode.GetString(value, 0, value.Length);
+                            if (String.IsNullOrEmpty(FullFontName))
+                                FullFontName = Encoding.BigEndianUnicode.GetString(value, 0, value.Length);
                         }
                     }
                 }
-                Debug.Assert(!String.IsNullOrEmpty(OTFamilyName));
+                Debug.Assert(!String.IsNullOrEmpty(FamilyName));
             }
             catch (Exception ex)
             {
@@ -1100,7 +1100,7 @@ namespace PdfSharp.Internal.OpenType
         public ushort usBreakChar;
         public ushort usMaxContext;
 
-        public OS2Table(OpenTypeFontFace fontData)
+        public OS2Table(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -1185,7 +1185,7 @@ namespace PdfSharp.Internal.OpenType
         public ulong minMemType1;
         public ulong maxMemType1;
 
-        public PostScriptTable(OpenTypeFontFace fontData)
+        public PostScriptTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             Read();
@@ -1223,7 +1223,7 @@ namespace PdfSharp.Internal.OpenType
 
         FWord[] array = default!; // List of n values referenceable by instructions. n is the number of FWORD items that fit in the size of the table.
 
-        public ControlValueTable(OpenTypeFontFace fontData)
+        public ControlValueTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             DirectoryEntry.Tag = TableTagNames.Cvt;
@@ -1258,7 +1258,7 @@ namespace PdfSharp.Internal.OpenType
 
         byte[] bytes = null!; // Instructions. n is the number of BYTE items that fit in the size of the table.
 
-        public FontProgram(OpenTypeFontFace fontData)
+        public FontProgram(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             DirectoryEntry.Tag = TableTagNames.Fpgm;
@@ -1294,7 +1294,7 @@ namespace PdfSharp.Internal.OpenType
 
         byte[] bytes = null!; // Set of instructions executed whenever point size or font or transformation change. n is the number of BYTE items that fit in the size of the table.
 
-        public ControlValueProgram(OpenTypeFontFace fontData)
+        public ControlValueProgram(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             DirectoryEntry.Tag = TableTagNames.Prep;
@@ -1326,7 +1326,7 @@ namespace PdfSharp.Internal.OpenType
     {
         public const string Tag = TableTagNames.GSUB;
 
-        public GlyphSubstitutionTable(OpenTypeFontFace fontData)
+        public GlyphSubstitutionTable(OpenTypeFont fontData)
             : base(fontData, Tag)
         {
             DirectoryEntry.Tag = TableTagNames.GSUB;

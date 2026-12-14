@@ -72,7 +72,7 @@ namespace MigraDoc.Rendering
             var pen = new XPen(GetColor(), width);
             pen.DashStyle = (_lineFormat?.DashStyle ?? NRT.ThrowOnNull<DashStyle>()) switch
             {
-#if PSGFX
+#if PSG  // TODO define a using
                 DashStyle.Dash => XDashStyles.Dash,
                 DashStyle.DashDot => XDashStyles.DashDot,
                 DashStyle.DashDotDot => XDashStyles.DashDotDot,

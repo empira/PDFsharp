@@ -16,7 +16,7 @@ namespace PdfSharp.Pdf.Filters
         // Reference:     3.3.7  DCTDecode Filter / Page 84
         // Reference 2.0: 7.4.8  DCTDecode filter / Page 48
 
-        // Implemented as a hack to read the ISO_32000-2_2020(en).pdf file.
+        // Implemented as a stub to read the ISO_32000-2_2020(en).pdf file.
 
         /// <summary>
         /// Returns a copy of the input data.

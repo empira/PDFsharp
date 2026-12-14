@@ -4,7 +4,7 @@
 using PdfSharp.Pdf.Internal;
 using PdfSharp.Pdf.IO;
 
-// v7.0.0 TODO review
+// v7.0.0 Ready
 
 namespace PdfSharp.Pdf.Advanced
 {

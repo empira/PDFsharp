@@ -143,22 +143,7 @@ namespace PdfSharp.Internal
             new("Only known crypt filters or Identity filter can be defined as default.");
         #endregion
 
-        #region SASLprep
-        public static ArgumentException ArgumentException_WrappingSASLprepException(Exception innerException) =>
-            new("An error occurred while processing the password.", innerException);
-
-        public static ArgumentException ArgumentException_SASLprepProhibitedCharacter(int codePoint, int position) =>
-            new($"Prohibited character '0x{codePoint:X}' at position {position}.");
-
-        public static ArgumentException ArgumentException_SASLprepProhibitedUnassignedCodepoint(int codePoint, int position) =>
-            new($"Prohibited unassigned code point '0x{codePoint:X}' at position {position}.");
-
-        public static ArgumentException ArgumentException_SASLprepRandALCatAndLCatCharacters() =>
-            new("Violation of bidirectional character requirements. String contains RandALCat characters, but also LCat characters.");
-
-        public static ArgumentException ArgumentException_SASLprepRandALCatButFirstOrLastDivergent() =>
-            new("Violation of bidirectional character requirements. String contains RandALCat characters, but the first or last character is not RandALCat.");
-        #endregion
+        // The  SASLprep stuff moved to PdfSharp.Shared assembly.
 
         #endregion
     }

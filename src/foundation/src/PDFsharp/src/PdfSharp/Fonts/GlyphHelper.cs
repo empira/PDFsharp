@@ -31,8 +31,8 @@ namespace PdfSharp.Fonts
         {
             // BMP code points are in cmap table type 4 and the rest in type 12.
             return codePoint < UnicodeHelper.UnicodePlane01Start
-                ? font.OpenTypeDescriptor.BmpCodepointToGlyphIndex((char)codePoint)
-                : font.OpenTypeDescriptor.CodepointToGlyphIndex(codePoint);
+                ? font.OtFontDescriptor.BmpCodepointToGlyphIndex((char)codePoint)
+                : font.OtFontDescriptor.CodepointToGlyphIndex(codePoint);
         }
 
         /// <summary>
@@ -42,7 +42,7 @@ namespace PdfSharp.Fonts
         /// <param name="font">The font to be used.</param>
         /// <param name="s">The string to be mapped.</param>
         public static CodePointGlyphIndexPair[] GlyphIndicesFromString(string s, XFont font)
-            => font.OpenTypeDescriptor.GlyphIndicesFromString(s);
+            => font.OtFontDescriptor.GlyphIndicesFromString(s);
 
 #if true_
         /// <summary>

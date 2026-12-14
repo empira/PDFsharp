@@ -8,6 +8,7 @@
 //using PdfSharp.Snippets.Font;
 
 using PdfSharp.Fonts;
+using PdfSharp.Fonts.Internal;
 using PdfSharp.UniversalAccessibility;
 using Features = PdfSharp.Features.PdfSharpFeatures;
 
@@ -19,15 +20,9 @@ namespace PdfSharp.Features
         {
             // Set AGPL license.
             PdfSharpLicense.SetAgplLicense();
-
 #if CORE
             GlobalFontSettings.UseWindowsFontsUnderWindows = true;
 #endif
-            Memory<byte> m = null;
-            ReadOnlyMemory<byte> rom = null;
-            Span<byte> s = null;
-            ReadOnlySpan<byte> ros = null;
-
             var features = new PdfSharpFeatures();
             // Set a logger factory.
             //Feature.SetDefaultLoggerFactory();
@@ -48,9 +43,9 @@ namespace PdfSharp.Features
 
             // Drawing/text
             //features[PdfSharpFeatures.Names.Drawing_text_SurrogateChars__Surrogates].Run();
-            features[PdfSharpFeatures.Names.Drawing_text_SymbolFonts__Symbols].Run();
+            //features[PdfSharpFeatures.Names.Drawing_text_SymbolFonts__Symbols].Run();
 
-            features[PdfSharpFeatures.Names.Font_encoding_Encodings_AnsiEncoding].Run();
+            //features[PdfSharpFeatures.Names.Font_encoding_Encodings_AnsiEncoding].Run();
 
             // Pdf/annotations
 
@@ -71,9 +66,9 @@ namespace PdfSharp.Features
 
             // Drawing.text
             //new Features.Drawing.AutoFontEncoding().Ensure_one_PdfFontDescriptor_per_FontFace();
-            new Features.Drawing.AutoFontEncoding().Test2();
-            new Features.Drawing.AutoFontEncoding().MeasureString_Test();
-            //new Features.Drawing.Encodings().Ansi();
+            //new Features.Drawing.AutoFontEncoding().Test2();
+            //new Features.Drawing.AutoFontEncoding().MeasureString_Test();
+            ////new Features.Drawing.Encodings().Ansi();
             //new Features.Drawing.SurrogateChars().Test1();
 
             //new Features.Drawing.NotoSans().Load_all_Noto_Sans();
@@ -87,7 +82,7 @@ namespace PdfSharp.Features
             // Font
             //new FontSelection().HelloWord1Test();
             //new FontResolvers().TestSegoeWpFontResolver();
-            //new FontResolvers().TestExoticFontResolver();
+            new FontResolvers().TestExoticFontResolver();  // simulation
             //new FontSelection().DefaultFontConstructionTest();
             //new FontSelection().FontFamilyConstructionTest();
             //new FontSelection().FrutigerFontsTest();
@@ -109,6 +104,8 @@ namespace PdfSharp.Features
 
             //RotisWinAnsiTester.RotisWinAnsiTest();
             //RenderInstalledFonts.RenderInstalledFontsTest();
+
+            var dump = FontFactoryHack.GetFontCachesState();
         }
     }
 }

@@ -17,7 +17,6 @@
     # Grammar by example archive => Move to PDFsharp.Lab
     "archives/grammar-by-example/GBE.zip"
     "archives/samples-1.5/samples-1.5.zip"
-    "license/license.zip"
 )
 
 $source = "https://assets.pdfsharp.net/"
@@ -80,3 +79,6 @@ foreach ($folder in $folderList) {
 
 # Remove the folder.
 Remove-Item "$destination/temp" -Recurse
+
+# Remove obsolete assets.
+# Remove-Item "$destination/license/bin/6.5.0/PdfSharp.License.dll"  -ErrorAction Ignore | Out-Null

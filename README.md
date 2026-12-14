@@ -4,15 +4,15 @@
 > This project is actively maintained by the PDFsharp Team.  
 > Professional assistance for production is available upon request.
 
-# PDFsharp & MigraDoc 7
+# PDFsharp & MigraDoc 7 (Preview 3)
 
-Version **7.0.0 Preview 2**  
-Published **2026-10-13**
+Version **7.0.0 Preview 3**  
+Published **2026-12-14**
 
-This is a preview version of the **PDFsharp** project, the main project of PDFsharp & MigraDoc 7 with updates for C# 12 and .NET 8, .NET 9, and .NET 10.
+This is a preview version of the **PDFsharp** project, the main project of PDFsharp & MigraDoc 7 with updates for C# 12 and .NET 8, .NET 9, .NET 10, and .NET 11.
 
-PDFsharp: Copyright (c) 2005-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
-MigraDoc: Copyright (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany
+PDFsharp: Copyright (c) 2005-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany  
+MigraDoc: Copyright (c) 2001-2026 empira Software GmbH, Troisdorf (Cologne Area), Germany  
 Published Open Source under [AGPL and Commercial License](https://docs.pdfsharp.net/LICENSE.html)
 
 For more information see [docs.pdfsharp.net](https://docs.pdfsharp.net/)
@@ -25,9 +25,9 @@ Note that PowerShell 7 is required to execute the PowerShell scripts that come w
 
 ### Download assets first
 
-Assets like bitmaps, fonts, or PDF files are not part of the repository anymore.
-You must download them before compiling the solution for the first time.
-Use `download-assets.ps1` in the `dev` folder to create `assets` folder required for some unit tests and needed by some projects.
+Assets like bitmaps, fonts, PDF files, and the license assembly are not part of the repository.
+You must download them once manuelly before compiling the solution for the first time.
+Use `download-assets.ps1` in the `dev` folder to create `assets` folder required to build the solution.
 
 Execute
 

@@ -37,7 +37,7 @@ namespace Shared.TestApp
             ILogger logger = loggerFactory.CreateLogger<Program>();
 
             LogHost.Logger.TestMessage("------------------------------------------------------------------------------");
-            
+
             // Set AGPL license.
             PdfSharpLicense.SetAgplLicense();
 

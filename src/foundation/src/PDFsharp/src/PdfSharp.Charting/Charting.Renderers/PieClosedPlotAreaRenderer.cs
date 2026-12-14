@@ -45,14 +45,14 @@ namespace PdfSharp.Charting.Renderers
             XRect pieRect = cri.PlotAreaRendererInfo.Rect;
             if (textMeasure != 0)
             {
-                pieRect.X += (float_)textMeasure;
-                pieRect.Y += (float_)textMeasure;
-                pieRect.Width -= (float_)(2 * textMeasure);
-                pieRect.Height -= (float_)(2 * textMeasure);
+                pieRect.X += (float)textMeasure;
+                pieRect.Y += (float)textMeasure;
+                pieRect.Width -= (float)(2 * textMeasure);
+                pieRect.Height -= (float)(2 * textMeasure);
             }
 
             double startAngle = 270;
-            foreach (SectorRendererInfo sector in sri.PointRendererInfos)
+            foreach (var sector in (SectorRendererInfo[])sri.PointRendererInfos)
             {
                 if (!Double.IsNaN(sector.Point.Value) && sector.Point.Value != 0)
                 {

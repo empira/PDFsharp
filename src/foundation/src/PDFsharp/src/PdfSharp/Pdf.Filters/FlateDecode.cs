@@ -1,9 +1,10 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
-using System.IO.Compression;
 using Microsoft.Extensions.Logging;
+using PdfSharp.Internal.Imaging.Png.BigGustave;
 using PdfSharp.Logging;
+using System.IO.Compression;
 
 namespace PdfSharp.Pdf.Filters
 {
@@ -117,6 +118,14 @@ namespace PdfSharp.Pdf.Filters
             // Must call Close to ensure all bytes are written with .NET 4.6.2.
             // Works with .NET 6 even without Close. But when adding support for .NET 4.6.2, we searched a while until we found that only the Close was needed.
             zip.Close();
+
+            // Write Checksum of raw data.
+            var checksum = Adler32Checksum.Calculate(data, data.Length);
+
+            ms.WriteByte((byte)(checksum >> 24));
+            ms.WriteByte((byte)(checksum >> 16));
+            ms.WriteByte((byte)(checksum >> 8));
+            ms.WriteByte((byte)checksum);
 
             ms.Capacity = (int)ms.Length;
             return ms.GetBuffer();

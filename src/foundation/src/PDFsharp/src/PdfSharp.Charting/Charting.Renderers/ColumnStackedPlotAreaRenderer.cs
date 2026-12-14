@@ -2,8 +2,8 @@
 // See the LICENSE file in the solution root for more information.
 
 using PdfSharp.Diagnostics;
-#if PSGFX
-using PdfSharp.Graphics.Media.MatrixExtensions;
+#if PSG
+//using PdfSharp.Graphics.Media.MatrixExtensions;
 #else
 using PdfSharp.Drawing;
 #endif
@@ -11,7 +11,7 @@ using PdfSharp.Drawing;
 namespace PdfSharp.Charting.Renderers
 {
     /// <summary>
-    /// Represents a plot area renderer of stacked columns, i. e. all columns are drawn one on another.
+    /// Represents a plot area renderer of stacked columns, i.e. all columns are drawn one on another.
     /// </summary>
     class ColumnStackedPlotAreaRenderer : ColumnPlotAreaRenderer
     {
@@ -73,10 +73,10 @@ namespace PdfSharp.Charting.Renderers
                             yMax += y;
                         }
 
-                        points[0].X = (float_)x0; // upper left
-                        points[0].Y = (float_)y1;
-                        points[1].X = (float_)x1; // lower right
-                        points[1].Y = (float_)y0;
+                        points[0].X = (float)x0; // upper left
+                        points[0].Y = (float)y1;
+                        points[1].X = (float)x1; // lower right
+                        points[1].Y = (float)y0;
 
                         cri.PlotAreaRendererInfo.Matrix.TransformPoints(points);
 

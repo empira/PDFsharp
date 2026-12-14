@@ -1,10 +1,17 @@
 ﻿// PDFsharp - A .NET library for processing PDF
 // See the LICENSE file in the solution root for more information.
 
+using PdfSharp.Drawing.Internal;
+using PdfSharp.Fonts.Internal;
 using PdfSharp.Internal;
 using PdfSharp.Internal.Threading;
-using PdfSharp.Fonts.Internal;
+using PdfSharp.Pdf.Internal;
+//using PdfSharp.Internal.Threading;
+#if CORE
+//using PdfSharp.Drawing.Internal;
+#endif
 #if GDI
+//using PdfSharp.Drawing.Internal;
 using System.Drawing.Drawing2D;
 #endif
 #if WPF
@@ -15,19 +22,13 @@ using SysSize = System.Windows.Size;
 using SysRect = System.Windows.Rect;
 using WpfBrushes = System.Windows.Media.Brushes;
 #endif
-#if WUI
-using Windows.UI.Xaml.Media;
-using SysPoint = Windows.Foundation.Point;
-using SysSize = Windows.Foundation.Size;
-using SysRect = Windows.Foundation.Rect;
-#endif
 
 namespace PdfSharp.Drawing
 {
     /// <summary>
     /// Represents a series of connected lines and curves.
     /// </summary>
-    public sealed class XGraphicsPath
+    public sealed class XGraphicsPath : IXGraphicsPathInternals
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="XGraphicsPath"/> class.
@@ -45,7 +46,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = new PathGeometry();
 #endif
         }
@@ -82,7 +83,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Gets the current path figure.
         /// </summary>
@@ -149,7 +150,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             path.PathGeometry = PathGeometry.Clone();
 #endif
             return path;
@@ -1015,7 +1016,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Adds a rectangle with rounded corners to this path.
         /// </summary>
@@ -1106,7 +1107,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             double ex = ellipseWidth / 2;
             double ey = ellipseHeight / 2;
             StartFigure();
@@ -1259,7 +1260,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
 #if true
             PathGeometry.AddGeometry(new EllipseGeometry(new Rect(x, y, width, height)));
 #else
@@ -1308,7 +1309,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Adds a polygon to this path.
         /// </summary>
@@ -1363,7 +1364,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
 #if true
             PathGeometry.AddGeometry(GeometryHelper.CreatePolygonGeometry(XGraphics.MakePointArray(points), XFillMode.Alternate, true));
 #else
@@ -1437,7 +1438,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             const string message = "AddPie: This operation is not yet implemented in WPF build.";
             DiagnosticsHelper.HandleNotImplemented(message, Capabilities.Action.PathOperations);
 #endif
@@ -1455,7 +1456,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Adds a closed curve to this path.
         /// </summary>
@@ -1493,7 +1494,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Adds a closed curve to this path.
         /// </summary>
@@ -1538,7 +1539,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             tension /= 3;
 
             StartFigure();
@@ -1579,7 +1580,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry.AddGeometry(path.PathGeometry);
 #endif
         }
@@ -1605,7 +1606,7 @@ namespace PdfSharp.Drawing
         }
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
         /// Adds a text string to this path.
         /// </summary>
@@ -1817,7 +1818,7 @@ namespace PdfSharp.Drawing
 #if CORE
             DiagnosticsHelper.HandleNotImplemented(AddStringMessage, Capabilities.Action.GlyphsToPath);
 #endif
-#if GDI && !WPF
+#if GDI
             //Gfx.DrawString(text, font.Realize_GdiFont(), brush.RealizeGdiBrush(), rect,
             //  format != null ? format.RealizeGdiStringFormat() : null);
 
@@ -1834,7 +1835,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF && !GDI
+#if WPF
             if (family.WpfFamily == null)
                 throw new NotFiniteNumberException(PsMsgs.NotImplementedForFontsRetrievedWithFontResolver(family.Name));
 
@@ -1851,6 +1852,8 @@ namespace PdfSharp.Drawing
             double lineSpace = font.GetHeight();
             double cyAscent = lineSpace * font.CellAscent / font.CellSpace;
             double cyDescent = lineSpace * font.CellDescent / font.CellSpace;
+            double xHeight = lineSpace * font.OtFontDescriptor.XHeight / font.CellSpace;
+            double capHeight = lineSpace * font.OtFontDescriptor.CapHeight / font.CellSpace;
 
             bool bold = (style & XFontStyleEx.Bold) != 0;
             bool italic = (style & XFontStyleEx.Italic) != 0;
@@ -1978,7 +1981,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathFigure figure = PeekCurrentFigure;
             if (figure != null && figure.Segments.Count != 0)
                 figure.IsClosed = true;
@@ -2001,7 +2004,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathFigure figure = CurrentPathFigure;
             if (figure.Segments.Count != 0)
             {
@@ -2023,7 +2026,8 @@ namespace PdfSharp.Drawing
             {
                 _fillMode = value;
 #if CORE
-                // Nothing to do.
+                // Store FillMode.
+                CorePath.FillMode = _fillMode;
 #endif
 #if GDI
                 try
@@ -2033,7 +2037,7 @@ namespace PdfSharp.Drawing
                 }
                 finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
                 PathGeometry.FillRule = value == XFillMode.Winding ? FillRule.Nonzero : FillRule.EvenOdd;
 #endif
             }
@@ -2060,7 +2064,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = PathGeometry.GetFlattenedPathGeometry();
 #endif
         }
@@ -2082,7 +2086,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = PathGeometry.GetFlattenedPathGeometry();
             PathGeometry.Transform = new MatrixTransform(matrix.ToWpfMatrix());
 #endif
@@ -2105,7 +2109,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = PathGeometry.GetFlattenedPathGeometry();
             // TODO_OLD: matrix handling not yet tested
             if (!matrix.IsIdentity)
@@ -2133,7 +2137,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = PathGeometry.GetWidenedPathGeometry(pen.RealizeWpfPen());
 #endif
         }
@@ -2158,7 +2162,7 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = PathGeometry.GetWidenedPathGeometry(pen.RealizeWpfPen());
 #endif
         }
@@ -2180,21 +2184,23 @@ namespace PdfSharp.Drawing
             }
             finally { Locks.ExitGdiPlus(); }
 #endif
-#if WPF || WUI
+#if WPF
             PathGeometry = PathGeometry.GetWidenedPathGeometry(pen.RealizeWpfPen());
 #endif
         }
 
         /// <summary>
-        /// Grants access to internal objects of this class.
+        ///  Gets access to internal members.
         /// </summary>
-        public XGraphicsPathInternals Internals => new XGraphicsPathInternals(this);
+        public IXGraphicsPathInternals Internals => this;
 
 #if CORE
         /// <summary>
         /// Gets access to underlying Core graphics path.
         /// </summary>
         internal CoreGraphicsPath CorePath;
+
+        CoreGraphicsPath IXGraphicsPathInternals.CorePath => CorePath;
 
         const string AddStringMessage = "AddString: Converting a string into a graphical path is not available in Core build.";
 #endif
@@ -2206,11 +2212,28 @@ namespace PdfSharp.Drawing
         internal GraphicsPath GdipPath;
 #endif
 
-#if WPF || WUI
+#if WPF
         /// <summary>
-        /// Gets access to underlying WPF/WUI path geometry.
+        /// Gets access to underlying WPF path geometry.
         /// </summary>
         internal PathGeometry PathGeometry;
+#endif
+    }
+}
+
+namespace PdfSharp.Drawing.Internal
+{
+    /// <summary>
+    /// Allows access to internal stuff of XGraphicsPath without the need to pollute the public interface
+    /// with internal technical stuff.
+    /// </summary>
+    public interface IXGraphicsPathInternals
+    {
+#if CORE
+        /// <summary>
+        /// Gets the internal path.
+        /// </summary>
+        CoreGraphicsPath CorePath { get; }
 #endif
     }
 }

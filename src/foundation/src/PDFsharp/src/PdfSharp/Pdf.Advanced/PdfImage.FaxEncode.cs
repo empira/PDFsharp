@@ -353,7 +353,7 @@ namespace PdfSharp.Pdf.Advanced
         /// <param name="reader">The reader.</param>
         /// <param name="bitStart">The offset of the start bit.</param>
         /// <param name="bitEnd">The offset of the end bit.</param>
-        /// <param name="searchOne">If set to <c>true</c> searches "one" (i. e. white), otherwise searches black.</param>
+        /// <param name="searchOne">If set to <c>true</c> searches "one" (i.e. white), otherwise searches black.</param>
         /// <returns>The offset of the first non-matching bit.</returns>
         static uint FindDifference(BitReader reader, uint bitStart, uint bitEnd, bool searchOne)
         {
@@ -373,7 +373,7 @@ namespace PdfSharp.Pdf.Advanced
         /// <param name="reader">The reader.</param>
         /// <param name="bitStart">The offset of the start bit.</param>
         /// <param name="bitEnd">The offset of the end bit.</param>
-        /// <param name="searchOne">If set to <c>true</c> searches "one" (i. e. white), otherwise searches black.</param>
+        /// <param name="searchOne">If set to <c>true</c> searches "one" (i.e. white), otherwise searches black.</param>
         /// <returns>The offset of the first non-matching bit.</returns>
         static uint FindDifferenceWithCheck(BitReader reader, uint bitStart, uint bitEnd, bool searchOne)
         {
@@ -581,7 +581,7 @@ namespace PdfSharp.Pdf.Advanced
         /// </summary>
         /// <param name="imageBits">The in-memory bitmap file.</param>
         /// <param name="bytesFileOffset">The offset of the line to read.</param>
-        /// <param name="bits">The count of bits that may be read (i. e. the width of the image for normal usage).</param>
+        /// <param name="bits">The count of bits that may be read (i.e. the width of the image for normal usage).</param>
         internal BitReader(byte[] imageBits, uint bytesFileOffset, uint bits)
         {
             _imageBits = imageBits;

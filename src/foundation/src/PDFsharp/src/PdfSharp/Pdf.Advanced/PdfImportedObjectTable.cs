@@ -54,6 +54,16 @@ namespace PdfSharp.Pdf.Advanced
         }
 
         /// <summary>
+        /// Attempts to get the cloned object that corresponds to the specified external identifier.
+        /// </summary>
+        /// <param name="externalID">The object identifier in the foreign object.</param>
+        /// <param name="iref">The cross-reference to the clone of the foreign object if the method returns true.</param>
+        public bool TryGetValue(PdfObjectID externalID, out PdfReference? iref)
+        {
+            return _externalIDs.TryGetValue(externalID.ToString(), out iref);
+        }
+
+        /// <summary>
         /// Adds a cloned object to this table.
         /// </summary>
         /// <param name="externalID">The object identifier in the foreign object.</param>
