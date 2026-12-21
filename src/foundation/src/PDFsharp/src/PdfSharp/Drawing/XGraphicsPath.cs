@@ -140,7 +140,7 @@ namespace PdfSharp.Drawing
         {
             var path = (XGraphicsPath)MemberwiseClone();
 #if CORE
-            CorePath = new CoreGraphicsPath(CorePath);
+            path.CorePath = new CoreGraphicsPath(CorePath);
 #endif
 #if GDI
             try
