@@ -1994,7 +1994,7 @@ namespace PdfSharp.Drawing
         public void StartFigure()
         {
 #if CORE
-            // Nothing to do.
+            CorePath.StartFigure();
 #endif
 #if GDI
             try

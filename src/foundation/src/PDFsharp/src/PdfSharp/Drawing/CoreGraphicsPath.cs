@@ -32,6 +32,16 @@ namespace PdfSharp.Drawing.Internal   // TODO #FOLDER
         {
             _points = [.. path._points];
             _types = [.. path._types];
+            _startNewFigure = path._startNewFigure;
+        }
+
+        /// <summary>
+        /// Starts a new figure without closing the current figure.
+        /// The next point added to the path begins the new figure.
+        /// </summary>
+        public void StartFigure()
+        {
+            _startNewFigure = true;
         }
 
         /// <summary>
@@ -39,10 +49,10 @@ namespace PdfSharp.Drawing.Internal   // TODO #FOLDER
         /// </summary>
         public void MoveOrLineTo(double x, double y)
         {
-            // Make a MoveTo if there is no previous subpath or the previous subpath was closed.
+            // Make a MoveTo if a new figure was started, there is no previous subpath, or the previous subpath was closed.
             // Otherwise, make a LineTo.
             // ReSharper disable once UseIndexFromEndExpression
-            if (_types.Count == 0 || (_types[_types.Count - 1] & PathPointTypeCloseSubpath) == PathPointTypeCloseSubpath)
+            if (_startNewFigure || _types.Count == 0 || (_types[_types.Count - 1] & PathPointTypeCloseSubpath) == PathPointTypeCloseSubpath)
                 MoveTo(x, y);
             else
                 LineTo(x, y, false);
@@ -55,6 +65,7 @@ namespace PdfSharp.Drawing.Internal   // TODO #FOLDER
         {
             _points.Add(new XPoint(x, y));
             _types.Add(PathPointTypeStart);
+            _startNewFigure = false;
         }
 
         /// <summary>
@@ -291,5 +302,6 @@ namespace PdfSharp.Drawing.Internal   // TODO #FOLDER
 
         readonly List<XPoint> _points = new();
         readonly List<byte> _types = new();
+        bool _startNewFigure;
     }
 }
